@@ -119,7 +119,9 @@ export async function startPrivateCapture({
     const status = result?.properties?.status;
     if (status === "Succeeded") return { status, execution: execution.name };
     if (!["Running", "Processing", "Pending"].includes(status)) {
-      throw new Error("Capture execution did not succeed; inspect private receipts before any retry.");
+      // A terminal non-success is definite (the run is over), unlike the uncertain errors above.
+      throw Object.assign(new Error("Capture execution did not succeed; inspect private receipts before any retry."),
+        { code: "execution-failed" });
     }
     await sleep(Math.min(15000, Math.max(0, deadline - now())));
   }

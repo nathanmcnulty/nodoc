@@ -1,0 +1,110 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import test from "node:test";
+import { jsonBytes, sha256 } from "../private-capture-store.mjs";
+import { portfolioEntryPlan, selectPortfolioPlan, validatePortfolioPlan } from "../private-capture-job.mjs";
+import { runCaptureRotation, rotationSummary } from "../run-capture-rotation.mjs";
+import { buildPortfolioPlan, entryTimeoutSeconds } from "../build-capture-portfolio.mjs";
+import { repoRoot } from "../spec-quality-lib.mjs";
+
+function portfolio(ids = ["m365-admin", "teams", "purview"]) {
+  return { schemaVersion: 2, portfolioId: "monthly", sourceRevision: "a".repeat(40),
+    tenantId: "00000000-0000-0000-0000-000000000000", targetId: "job-local",
+    entries: ids.map(id => ({ id, specId: id, recipe: `tools/capture-recipes/${id}-deep.json`, recipeSha256: "b".repeat(64), timeoutSeconds: 900 })) };
+}
+
+function memoryStore(initial = {}) {
+  const data = new Map(Object.entries(initial));
+  return { data, async get(key) { return data.get(key) ?? null; } };
+}
+
+function stage(store, value) {
+  const bytes = jsonBytes(value), digest = sha256(bytes);
+  store.data.set(`plans/${digest}.json`, bytes);
+  return digest;
+}
+
+// Simulates the Azure job: claim the selected entry and write its outcome.
+function fakeJob(store, value, period, outcomes = {}) {
+  return async () => {
+    const plan = await selectPortfolioPlan({ portfolio: value, store, period });
+    const planDigest = sha256(jsonBytes(plan));
+    store.data.set(`runs/${plan.runId}/started.json`, jsonBytes({ runId: plan.runId }));
+    const status = outcomes[plan.runId] ?? "capture-completed";
+    store.data.set(`runs/${plan.runId}/completed.json`, jsonBytes({ status,
+      reason: status === "blocked" ? "authentication-required" : "independent-review-required",
+      planDigest, archiveDigest: "c".repeat(64), reused: false }));
+    if (status === "blocked") throw Object.assign(new Error("failed"), { code: "execution-failed" });
+  };
+}
+
+test("portfolio entries derive per-month v1 plans and reject ambiguous entries", async () => {
+  const value = portfolio();
+  validatePortfolioPlan(value);
+  assert.equal(portfolioEntryPlan(value, value.entries[1], "2026-12").runId, "monthly-2026-12-teams");
+  assert.throws(() => portfolioEntryPlan(value, value.entries[0], "2026-13"));
+  assert.throws(() => validatePortfolioPlan(portfolio(["teams", "teams"])));
+  assert.throws(() => validatePortfolioPlan({ ...value, extra: true }));
+  assert.throws(() => validatePortfolioPlan({ ...value, entries: [{ ...value.entries[0], timeoutSeconds: 2701 }] }));
+
+  const store = memoryStore({ "runs/monthly-2026-12-m365-admin/started.json": Buffer.from("{}") });
+  assert.equal((await selectPortfolioPlan({ portfolio: value, store, period: "2026-12" })).runId, "monthly-2026-12-teams");
+  assert.equal((await selectPortfolioPlan({ portfolio: value, store, period: "2027-01" })).runId, "monthly-2027-01-m365-admin");
+});
+
+test("rotation runs every unclaimed entry once, continues past failed executions and resumes", async () => {
+  const value = portfolio(), store = memoryStore(), digest = stage(store, value), period = "2026-12";
+  let starts = 0;
+  const job = fakeJob(store, value, period, { "monthly-2026-12-teams": "blocked" });
+  const start = async options => { starts += 1; assert.equal(options.planDigest, digest); await job(); };
+  const result = await runCaptureRotation({ jobId: "job", planDigest: digest, store, period, budgetMs: 10 * 60 * 60 * 1000, start, log() {} });
+  assert.equal(starts, 3);
+  assert.equal(result.failed, 1);
+  assert.deepEqual(result.entries.map(entry => entry.outcome.status), ["capture-completed", "blocked", "capture-completed"]);
+  assert.match(rotationSummary(result), /\| teams \| blocked \| authentication-required \|/u);
+
+  const again = await runCaptureRotation({ jobId: "job", planDigest: digest, store, period, budgetMs: 10 * 60 * 60 * 1000, start, log() {} });
+  assert.equal(starts, 3, "a completed month is a no-op");
+  assert.equal(again.entries.length, 3);
+});
+
+test("rotation stops on budget, uncertain starts and unclaimed executions", async () => {
+  const value = portfolio(), period = "2026-12";
+  let store = memoryStore(), digest = stage(store, value), clock = 0;
+  const job = fakeJob(store, value, period);
+  const timed = await runCaptureRotation({ jobId: "job", planDigest: digest, store, period, budgetMs: 100 * 60 * 1000,
+    now: () => clock, start: async () => { clock += 40 * 60 * 1000; await job(); }, log() {} });
+  assert.deepEqual(timed.entries.map(entry => entry.claimed), [true, false, false]);
+
+  store = memoryStore(); digest = stage(store, value);
+  await assert.rejects(runCaptureRotation({ jobId: "job", planDigest: digest, store, period, budgetMs: 1e9,
+    start: async () => { throw new Error("uncertain"); }, log() {} }), /uncertain/u);
+  await assert.rejects(runCaptureRotation({ jobId: "job", planDigest: digest, store, period, budgetMs: 1e9,
+    start: async () => {}, log() {} }), /not claimed/u);
+  store.data.set(`plans/${digest}.json`, Buffer.from("{}"));
+  await assert.rejects(runCaptureRotation({ jobId: "job", planDigest: digest, store, period, budgetMs: 1e9, log() {} }), /integrity/u);
+});
+
+test("portfolio builder pins committed recipe bytes and rejects templated recipes", async () => {
+  const recipeBytes = await readFile(path.join(repoRoot, "tools/capture-recipes/teams-deep.json"));
+  const list = { portfolioId: "monthly", entries: [{ id: "teams", specId: "teams", recipe: "tools/capture-recipes/teams-deep.json" }] };
+  const built = await buildPortfolioPlan({ list, revision: "a".repeat(40), tenantId: "00000000-0000-0000-0000-000000000000",
+    readBlob: async () => recipeBytes });
+  assert.equal(built.entries[0].recipeSha256, sha256(recipeBytes));
+  assert.equal(built.entries[0].timeoutSeconds, entryTimeoutSeconds(JSON.parse(recipeBytes.toString("utf8").replace(/^\uFEFF/u, "")).actions.length));
+  assert.equal(entryTimeoutSeconds(1), 600);
+  assert.equal(entryTimeoutSeconds(500), 2700);
+  const templated = Buffer.from(recipeBytes.toString("utf8").replace('"url": "https://admin.teams.microsoft.com"', '"url": "https://admin.teams.microsoft.com/${TenantId}"'));
+  assert.notDeepEqual(templated, recipeBytes);
+  await assert.rejects(buildPortfolioPlan({ list, revision: "a".repeat(40), tenantId: "00000000-0000-0000-0000-000000000000",
+    readBlob: async () => templated }), /template variables/u);
+});
+
+test("checked-in monthly portfolio covers distinct inventory specs", async () => {
+  const list = JSON.parse(await readFile(path.join(repoRoot, "infra/azure-capture/monthly-portfolio.json"), "utf8"));
+  const { buildSpecInventory } = await import("../spec-quality-lib.mjs");
+  const specs = new Set((await buildSpecInventory()).map(spec => spec.specId));
+  assert.equal(new Set(list.entries.map(entry => entry.id)).size, list.entries.length);
+  for (const entry of list.entries) assert.ok(specs.has(entry.specId), entry.specId);
+});

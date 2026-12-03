@@ -44,6 +44,7 @@ param browserNoSandbox bool = false
 
 var containerName = 'capture-private'
 var blobDataContributorRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'ba92f5b4-2d11-453d-a403-e96b0029c9fe')
+var blobDataReaderRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '2a2b9908-6ea1-4ae2-8e65-a410df84e7d1')
 var keyVaultCryptoUserRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '12338af0-0e69-4776-bea7-57ae8d297424')
 var jobsOperatorRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'b9a307c4-5aa3-4b52-ba60-2b17c136cd7b')
 var passkeyEnabled = !empty(passkeyCredential) && !empty(passkeyKeyName)
@@ -241,6 +242,19 @@ resource jobStarter 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!
     roleDefinitionId: jobsOperatorRole
     principalId: starterPrincipalId
     principalType: 'ServicePrincipal'
+  }
+}
+
+// The rotation runner only reads the staged plan and per-run claim/outcome receipts, never archives.
+resource starterReceiptReader 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!empty(starterPrincipalId)) {
+  scope: container
+  name: guid(container.id, starterPrincipalId, blobDataReaderRole)
+  properties: {
+    roleDefinitionId: blobDataReaderRole
+    principalId: starterPrincipalId
+    principalType: 'ServicePrincipal'
+    conditionVersion: '2.0'
+    condition: '((!(ActionMatches{\'Microsoft.Storage/storageAccounts/blobServices/containers/blobs/read\'})) OR (@Resource[Microsoft.Storage/storageAccounts/blobServices/containers/blobs:path] StringLike \'plans/*\' OR @Resource[Microsoft.Storage/storageAccounts/blobServices/containers/blobs:path] StringLike \'runs/*/started.json\' OR @Resource[Microsoft.Storage/storageAccounts/blobServices/containers/blobs:path] StringLike \'runs/*/completed.json\'))'
   }
 }
 

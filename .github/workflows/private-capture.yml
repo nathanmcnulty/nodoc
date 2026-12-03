@@ -1,12 +1,10 @@
 name: Start approved private capture
 
 on:
+  schedule:
+    # Days 1-3 so a rotation interrupted by the 6-hour runner limit resumes on the next day.
+    - cron: "17 9 1-3 * *"
   workflow_dispatch:
-    inputs:
-      plan_digest:
-        description: "SHA-256 of the approved private plan already configured on the manual Azure Job"
-        required: true
-        type: string
 
 permissions:
   contents: read
@@ -16,11 +14,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  start:
+  rotate:
     if: github.ref == 'refs/heads/main' && vars.NODOC_PRIVATE_CAPTURE_ENABLED == 'true'
     environment: private-capture
     runs-on: ubuntu-latest
-    timeout-minutes: 70
+    timeout-minutes: 355
     permissions:
       contents: read
       id-token: write
@@ -31,13 +29,20 @@ jobs:
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version-file: .node-version
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       - uses: azure/login@8216e11d8cd9b42fe925c852af8e76311ff067ac # v2
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-      - name: Start once and wait for the configured job
+      - name: Run this month's unclaimed portfolio entries
         env:
+          AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+          AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
           CAPTURE_JOB_ID: ${{ vars.CAPTURE_JOB_ID }}
-          CAPTURE_PLAN_DIGEST: ${{ inputs.plan_digest }}
-        run: node tools/start-private-capture.mjs
+          CAPTURE_PLAN_DIGEST: ${{ vars.CAPTURE_PLAN_DIGEST }}
+          CAPTURE_BLOB_SERVICE_URL: ${{ vars.CAPTURE_BLOB_SERVICE_URL }}
+          CAPTURE_BLOB_CONTAINER: ${{ vars.CAPTURE_BLOB_CONTAINER }}
+          CAPTURE_ROTATION_BUDGET_MINUTES: "330"
+        run: node tools/run-capture-rotation.mjs

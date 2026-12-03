@@ -70,46 +70,79 @@ start access effectively grants access to the job identity and its data.
 Use a narrowly scoped operator role. The optional GitHub OIDC integration below
 starts the job without giving it any GitHub credential.
 
-## Low-cost manual CI orchestration
+## Monthly CI rotation
 
 `.github/workflows/private-capture.yml` is separate from monthly public review
-and publication. It has **no schedule**, no AI, no artifact upload and no
-GitHub write permission. It runs only from `main`, after the repository
-variable `NODOC_PRIVATE_CAPTURE_ENABLED` is explicitly set to `true`. Nothing
-in this increment enables it.
+and publication. It has no AI, no artifact upload and no GitHub write
+permission. It runs only from `main`, only while the repository variable
+`NODOC_PRIVATE_CAPTURE_ENABLED` is `true`, at 09:17 UTC on days 1-3 of each
+month and on manual dispatch.
 
-After deployment and browser qualification, an owner must configure the
-`private-capture` GitHub environment with required reviewers, main-only
-deployment restrictions and variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`,
-`AZURE_SUBSCRIPTION_ID`, `CAPTURE_JOB_ID` (the full ARM job resource ID).
-Create a federated OIDC trust bound to that repository/environment. Supplying
-its service principal object ID as `starterPrincipalId` grants it Container Apps
-Jobs Operator at that job's scope only (read/start the job and read executions).
-It needs no Blob, vault, registry or GitHub write permission. Starting a job
-is nevertheless sensitive: Azure's start API supports overrides, so its
-principal is effectively trusted to use the job identity. GitHub environment
-protection and restricted workflow changes are essential, not a substitute for
-Azure authorization.
+The job is pinned (`CAPTURE_PLAN_DIGEST`) to a staged **portfolio plan**
+(`schemaVersion: 2`) instead of a single plan. Each Azure execution derives an
+ordinary single-capture plan for the current UTC month with run ID
+`<portfolioId>-<YYYY-MM>-<entryId>`, runs the first entry that has no
+`runs/<runId>/started.json` claim, and exits without capturing when every entry
+is claimed. Each spec therefore gets exactly one attempt per month, and
+claim/archive/restore semantics are unchanged. Restore or recover one entry with
+`--plan-digest <portfolio> --restore --entry <id> --period YYYY-MM`.
 
-The dispatch input is only the approved plan SHA-256. The script checks the
-job's configured plan, immutable image reference, manual trigger, single
-replica, no retries and bounded timeout before issuing **one start without
-overrides**. It supports both immediate and asynchronous start responses, polls
-for at most 65 minutes, and bounds each Azure request and token call to 60
-seconds. The execution template must report the same plan and image
-before success is accepted. A concurrent Azure configuration edit can still
-race the start; a detected mismatch fails without claiming capture success
-or retrying. CLI output and configuration are never echoed. It does not stage
-plans, modify resources, read secrets or publish coverage. A successful Azure
-execution is not a fresh-coverage or tenant-authentication claim; inspect the
-private completed receipt and perform independent review.
+`tools/run-capture-rotation.mjs` starts executions one at a time until the month
+is fully claimed or less than 66 minutes of its 330-minute budget remains; the
+day-2 and day-3 runs continue an unfinished rotation and are no-ops otherwise.
+A terminal failed execution (blocked capture) moves on to the next entry; an
+uncertain start response or an execution that did not claim its entry stops
+the run. It re-mints a GitHub OIDC token before every entry because federated
+Azure CLI sessions expire after about an hour. The step summary lists each
+entry's status and reason, and the run fails if any entry is blocked or
+interrupted so it can be reviewed privately.
 
+The entries live in `infra/azure-capture/monthly-portfolio.json`. Recipes must
+be job-local (no `${...}` template variables, since the job passes none) and
+carry no expiring operation approval. Rebuild and restage after every image
+publication, because the plan pins the image's source revision:
+
+```powershell
+node tools/build-capture-portfolio.mjs --revision <image source revision> --tenant <tenant id> --out <private dir>\portfolio.json
+node tools/private-capture-job.mjs --stage --plan <private dir>\portfolio.json
+```
+
+Then deploy with the new image and `capturePlanDigest`, and update the
+`private-capture` environment variable `CAPTURE_PLAN_DIGEST` to match.
+Per-entry timeouts are `clamp(actions x 25 s + 300 s, 600 s, 2700 s)`.
+
+The `private-capture` GitHub environment needs main-only deployment
+restrictions and variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`,
+`AZURE_SUBSCRIPTION_ID`, `CAPTURE_JOB_ID` (the full ARM job resource ID),
+`CAPTURE_PLAN_DIGEST`, `CAPTURE_BLOB_SERVICE_URL` and `CAPTURE_BLOB_CONTAINER`.
+A required reviewer would block scheduled runs, so unattended operation relies
+on the branch restriction, restricted workflow changes and the kill-switch
+variable. Create a federated OIDC trust bound to that repository/environment.
+Supplying its service principal object ID as `starterPrincipalId` grants it
+Container Apps Jobs Operator at that job's scope only, plus Storage Blob Data
+Reader on the private container with an ABAC condition limiting blob reads to
+`plans/*`, `runs/*/started.json` and `runs/*/completed.json` (no listing, no
+archives). It needs no write, vault, registry or GitHub permission. Starting a
+job is nevertheless sensitive: Azure's start API supports overrides, so its
+principal is effectively trusted to use the job identity.
+
+Each start checks the job's configured plan, immutable image reference, manual
+trigger, single replica, no retries and bounded timeout before issuing **one
+start without overrides**, polls for at most 65 minutes, and bounds each Azure
+request to 60 seconds. The execution template must report the same plan and
+image before success is accepted. CLI output and configuration are never
+echoed. It does not stage plans, modify resources, read secrets or publish
+coverage. A successful execution is not a fresh-coverage claim; inspect the
+private completed receipts and perform independent review.
 Cancellation, transport failure or timeout does **not** prove the Azure job
 stopped. Inspect its executions and private claim before another dispatch.
 No automatic restart or retry is attempted. CI concurrency complements rather
 than replaces the runtime's Blob lease.
 
-Jobs are manual and have no idle capture replicas. Consumption grants are
+Jobs are manual and have no idle capture replicas. The 19-entry monthly
+portfolio measured from the pilot rate (about 13 s per recipe action) is roughly
+2.5 execution-hours, about 18,000 vCPU-seconds at 2 vCPU, which is about a tenth
+of the monthly Consumption free grant. Consumption grants are
 subscription-wide, not a promise of zero cost; running replicas, Blob requests,
 storage/version/soft-delete overhead, optional logs and CI minutes can still
 be billed. No paid registry, private endpoint or dedicated workload profile is

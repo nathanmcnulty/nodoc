@@ -22,6 +22,57 @@ export function validateCapturePlan(plan) {
   return plan;
 }
 
+const periodPattern = /^\d{4}-(?:0[1-9]|1[0-2])$/u;
+
+export function capturePeriod(date = new Date()) {
+  return date.toISOString().slice(0, 7);
+}
+
+// One entry per execution: the rotation derives an ordinary v1 plan with a per-month run ID, so
+// claim, archive and restore semantics are unchanged and each month gets exactly one attempt per entry.
+export function portfolioEntryPlan(portfolio, entry, period) {
+  if (!periodPattern.test(period ?? "")) throw new Error("Invalid capture period.");
+  return validateCapturePlan({
+    schemaVersion: 1, runId: `${portfolio.portfolioId}-${period}-${entry.id}`, sourceRevision: portfolio.sourceRevision,
+    specId: entry.specId, recipe: entry.recipe, recipeSha256: entry.recipeSha256, tenantId: portfolio.tenantId,
+    targetId: portfolio.targetId, timeoutSeconds: entry.timeoutSeconds,
+  });
+}
+
+export function validatePortfolioPlan(portfolio) {
+  const keys = ["schemaVersion", "portfolioId", "sourceRevision", "tenantId", "targetId", "entries"];
+  const entryKeys = ["id", "specId", "recipe", "recipeSha256", "timeoutSeconds"].sort().join();
+  if (!portfolio || Object.keys(portfolio).sort().join() !== keys.sort().join() || portfolio.schemaVersion !== 2
+    || !/^[a-z0-9][a-z0-9-]{0,23}$/u.test(portfolio.portfolioId)
+    || !Array.isArray(portfolio.entries) || portfolio.entries.length < 1 || portfolio.entries.length > 60
+    || portfolio.entries.some(entry => !entry || Object.keys(entry).sort().join() !== entryKeys || !/^[a-z0-9][a-z0-9-]{0,39}$/u.test(entry.id))
+    || new Set(portfolio.entries.map(entry => entry.id)).size !== portfolio.entries.length) {
+    throw new Error("Invalid private capture portfolio.");
+  }
+  for (const entry of portfolio.entries) portfolioEntryPlan(portfolio, entry, "2000-01");
+  return portfolio;
+}
+
+export async function portfolioStatus({ portfolio, store, period }) {
+  const entries = [];
+  for (const entry of validatePortfolioPlan(portfolio).entries) {
+    const plan = portfolioEntryPlan(portfolio, entry, period);
+    const started = await store.get(`runs/${plan.runId}/started.json`, 1024 * 1024);
+    const completed = started ? await store.get(`runs/${plan.runId}/completed.json`, 1024 * 1024) : null;
+    let outcome = null;
+    if (completed) {
+      const { status, reason } = readCompleted(completed, sha256(jsonBytes(plan)));
+      outcome = { status, reason };
+    }
+    entries.push({ id: entry.id, specId: entry.specId, runId: plan.runId, plan, claimed: Boolean(started), outcome });
+  }
+  return entries;
+}
+
+export async function selectPortfolioPlan({ portfolio, store, period }) {
+  return (await portfolioStatus({ portfolio, store, period })).find(entry => !entry.claimed)?.plan ?? null;
+}
+
 export async function verifyCaptureSource(plan) {
   validateCapturePlan(plan);
   let revision;
@@ -254,6 +305,7 @@ async function main() {
   const { values } = parseArgs({ options: {
     plan: { type: "string" }, "plan-digest": { type: "string" }, directory: { type: "string" },
     stage: { type: "boolean", default: false }, restore: { type: "boolean", default: false }, recover: { type: "boolean", default: false },
+    entry: { type: "string" }, period: { type: "string" },
   } });
   if ([values.stage, values.restore, values.recover].filter(Boolean).length > 1) throw new Error("Select one operation.");
   const planDigest = values["plan-digest"] ?? process.env.CAPTURE_PLAN_DIGEST;
@@ -269,7 +321,25 @@ async function main() {
     if (!bytes || sha256(bytes) !== planDigest) throw new Error("Private plan integrity failed.");
   } else throw new Error("Supply a private --plan or --plan-digest.");
   if (bytes.length > 1024 * 1024) throw new Error("Private plan exceeds the size limit.");
-  const plan = validateCapturePlan(JSON.parse(bytes));
+  const parsed = JSON.parse(bytes);
+  let plan;
+  if (parsed?.schemaVersion === 2) {
+    const portfolio = validatePortfolioPlan(parsed);
+    if (values.stage) plan = portfolio;
+    else if (values.restore || values.recover) {
+      const entry = portfolio.entries.find(candidate => candidate.id === values.entry);
+      if (!entry) throw new Error("Select a portfolio --entry and --period to restore or recover.");
+      plan = portfolioEntryPlan(portfolio, entry, values.period);
+    } else {
+      const period = capturePeriod();
+      plan = await selectPortfolioPlan({ portfolio, store, period });
+      if (!plan) {
+        console.log(`Private capture portfolio complete for ${period}; nothing captured.`);
+        return;
+      }
+      console.log(`Private capture portfolio entry: ${plan.runId}`);
+    }
+  } else plan = validateCapturePlan(parsed);
   if (values.stage) {
     const normalized = jsonBytes(plan), digest = sha256(normalized);
     await store.put(`plans/${digest}.json`, normalized);
