@@ -29,8 +29,24 @@ param capturePlanDigest string
 @description('Opt in to paid Log Analytics ingestion. Private evidence and bounded driver diagnostics remain in Blob either way.')
 param enableLogAnalytics bool = false
 
+@description('Public passkey credential record (credentialId, userHandle, userName, keyVault reference). It must not contain private key material; signing stays in Key Vault.')
+@secure()
+param passkeyCredential string = ''
+
+@description('Name of the non-exportable Key Vault key registered as the lab account passkey. The job identity may only sign with this key.')
+param passkeyKeyName string = ''
+
+@description('Object ID of the GitHub OIDC service principal allowed to start this job and read its executions. Empty grants nothing.')
+param starterPrincipalId string = ''
+
+@description('Disable the Chromium sandbox only if the hosting platform cannot provide the namespaces it requires.')
+param browserNoSandbox bool = false
+
 var containerName = 'capture-private'
 var blobDataContributorRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'ba92f5b4-2d11-453d-a403-e96b0029c9fe')
+var keyVaultCryptoUserRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '12338af0-0e69-4776-bea7-57ae8d297424')
+var jobsOperatorRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'b9a307c4-5aa3-4b52-ba60-2b17c136cd7b')
+var passkeyEnabled = !empty(passkeyCredential) && !empty(passkeyKeyName)
 
 resource identity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
   name: '${namePrefix}-identity'
@@ -103,6 +119,21 @@ resource storageAccess 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   }
 }
 
+resource passkeyKey 'Microsoft.KeyVault/vaults/keys@2023-07-01' existing = if (passkeyEnabled) {
+  parent: vault
+  name: passkeyKeyName
+}
+
+resource passkeySigning 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (passkeyEnabled) {
+  scope: passkeyKey
+  name: guid(vault.id, passkeyKeyName, identity.id, keyVaultCryptoUserRole)
+  properties: {
+    roleDefinitionId: keyVaultCryptoUserRole
+    principalId: identity.properties.principalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
 resource logs 'Microsoft.OperationalInsights/workspaces@2023-09-01' = if (enableLogAnalytics) {
   name: '${namePrefix}-logs'
   location: location
@@ -149,6 +180,12 @@ resource job 'Microsoft.App/jobs@2025-01-01' = {
         parallelism: 1
         replicaCompletionCount: 1
       }
+      secrets: passkeyEnabled ? [
+        {
+          name: 'passkey-credential'
+          value: passkeyCredential
+        }
+      ] : []
     }
     template: {
       containers: [
@@ -159,7 +196,7 @@ resource job 'Microsoft.App/jobs@2025-01-01' = {
             cpu: json('2.0')
             memory: '4Gi'
           }
-          env: [
+          env: concat([
             {
               name: 'AZURE_CLIENT_ID'
               value: identity.properties.clientId
@@ -180,13 +217,33 @@ resource job 'Microsoft.App/jobs@2025-01-01' = {
               name: 'CAPTURE_KEY_VAULT_URI'
               value: vault.properties.vaultUri
             }
-          ]
+            {
+              name: 'CAPTURE_BROWSER_NO_SANDBOX'
+              value: browserNoSandbox ? '1' : '0'
+            }
+          ], passkeyEnabled ? [
+            {
+              name: 'CAPTURE_PASSKEY_CREDENTIAL'
+              secretRef: 'passkey-credential'
+            }
+          ] : [])
         }
       ]
     }
   }
 }
 
+resource jobStarter 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!empty(starterPrincipalId)) {
+  scope: job
+  name: guid(job.id, starterPrincipalId, jobsOperatorRole)
+  properties: {
+    roleDefinitionId: jobsOperatorRole
+    principalId: starterPrincipalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
+output jobId string = job.id
 output jobName string = job.name
 output blobContainerName string = container.name
 output managedIdentityClientId string = identity.properties.clientId

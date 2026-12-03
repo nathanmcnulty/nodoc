@@ -111,8 +111,18 @@ jobs:
         run: docker build --build-arg SOURCE_REVISION="$GITHUB_SHA" -f infra/azure-capture/Dockerfile -t nodoc-capture:test .
       - name: Exercise the image with synthetic data and no external network
         run: |
-          docker run --rm --network none --entrypoint node nodoc-capture:test --test /app/tools/tests/private-capture.test.mjs /app/tools/tests/start-private-capture.test.mjs
+          docker run --rm --network none --entrypoint node nodoc-capture:test --test /app/tools/tests/private-capture.test.mjs /app/tools/tests/private-capture-browser.test.mjs /app/tools/tests/start-private-capture.test.mjs
           docker run --rm --network none --entrypoint chromium nodoc-capture:test --version
+      - name: Verify pinned PowerShell Passkey module and headed Chromium CDP without credentials
+        run: |
+          docker run --rm --network none --entrypoint pwsh nodoc-capture:test -NoLogo -NoProfile -NonInteractive -Command \
+            'Import-Module $env:CAPTURE_PASSKEY_MODULE -ErrorAction Stop; if (-not (Get-Command Invoke-EntraPasskeyLogin -ErrorAction SilentlyContinue)) { exit 1 }; $PSVersionTable.PSVersion.ToString()'
+          if docker run --rm --network none --entrypoint xvfb-run nodoc-capture:test -a node /app/tools/private-capture-browser.mjs --self-test; then
+            echo "Chromium sandbox available under the default container runtime."
+          else
+            echo "::notice::Chromium sandbox unavailable under the default container runtime; verifying the documented no-sandbox fallback."
+            docker run --rm --network none -e CAPTURE_BROWSER_NO_SANDBOX=1 --entrypoint xvfb-run nodoc-capture:test -a node /app/tools/private-capture-browser.mjs --self-test
+          fi
       - name: Start isolated synthetic Blob storage
         run: |
           key="$(printf %s 'nodoc-synthetic-storage-test-key-only' | base64 -w0)"

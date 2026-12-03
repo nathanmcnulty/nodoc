@@ -1,10 +1,10 @@
 # Azure private capture host
 
-This is an **undeployed, manual-trigger infrastructure template** with a
-buildable capture image, private Blob archive/restore adapter and separately
-reviewed coverage publisher. Nothing has been deployed or scheduled. No portal
-session, secrets or CI-to-Azure identity has been provisioned. Offline tests
-and a container build do not qualify unattended portal capture.
+This is a **manual-trigger infrastructure template** with a buildable capture
+image, unattended job-local browser sign-in for a dedicated lab account, private
+Blob archive/restore adapter and separately reviewed coverage publisher. Nothing
+in this template schedules captures. Offline tests and a container build do not
+qualify unattended portal capture; only a reviewed live run does.
 
 ## Resources and boundaries
 
@@ -14,7 +14,9 @@ and a container build do not qualify unattended portal capture.
   lease shared by all captures in the container. A failed renewal stops the
   active subprocess tree; a conflicting start fails rather than stealing it.
 - A user-assigned managed identity gets Storage Blob Data Contributor on only
-  the private `capture-private` container, and no Key Vault data access.
+  the private `capture-private` container. When `passkeyKeyName` is supplied it
+  also gets Key Vault Crypto User scoped to **that one key** (sign only through
+  Key Vault; the key is non-exportable), and no secret access.
   Blob contributor includes delete and overwrite, so it is not an
   append-only evidence store. No registry is provisioned or granted access;
   the supplied image must be publicly pullable.
@@ -50,7 +52,10 @@ evidence, logs and running jobs incur costs even without a schedule.
    supplying its immutable digest.
 3. Decide and approve a tenant sign-in and MFA/Conditional Access model for
    authenticated portal sessions. Managed identity authenticates to Azure,
-   not to the Microsoft admin portals. Never bypass MFA or weaken policy.
+   not to the Microsoft admin portals. The supported model is a **dedicated,
+   least-privileged lab account** with a passkey whose private key is a
+   non-exportable Key Vault key (see *Unattended browser sign-in*). Never
+   bypass MFA or weaken policy, and never use a personal or production account.
 4. Approve each scoped capture recipe and its evidence handling; do not renew
    observation dates or fabricate approvals.
 5. Decide which credentials are needed, who provisions and rotates them in Key
@@ -77,10 +82,10 @@ After deployment and browser qualification, an owner must configure the
 `private-capture` GitHub environment with required reviewers, main-only
 deployment restrictions and variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`,
 `AZURE_SUBSCRIPTION_ID`, `CAPTURE_JOB_ID` (the full ARM job resource ID).
-Create a federated OIDC trust bound to that repository/environment and grant
-the CI identity only the job read/start and execution read operations at that
-job's scope. It needs no Blob, vault, registry or GitHub write permission.
-These grants are owner steps, not provisioned by this template. Starting a job
+Create a federated OIDC trust bound to that repository/environment. Supplying
+its service principal object ID as `starterPrincipalId` grants it Container Apps
+Jobs Operator at that job's scope only (read/start the job and read executions).
+It needs no Blob, vault, registry or GitHub write permission. Starting a job
 is nevertheless sensitive: Azure's start API supports overrides, so its
 principal is effectively trusted to use the job identity. GitHub environment
 protection and restricted workflow changes are essential, not a substitute for
@@ -138,12 +143,13 @@ az deployment group create --resource-group "<approved-resource-group>" --parame
 
 The runtime uses `AZURE_CLIENT_ID` for managed identity and
 the `CAPTURE_BLOB_SERVICE_URL`, `CAPTURE_BLOB_CONTAINER` and
-`CAPTURE_KEY_VAULT_URI` environment variables. Key Vault is reserved for a
-separately approved authentication integration; the runtime does not fetch
-secrets or bootstrap a login. `CAPTURE_PLAN_DIGEST` selects a private plan whose
-bytes must match that SHA-256. The public job environment contains no plan body.
+`CAPTURE_KEY_VAULT_URI` environment variables. The optional
+`CAPTURE_PASSKEY_CREDENTIAL` job secret holds only the public passkey record
+and key reference used for job-local sign-in. `CAPTURE_PLAN_DIGEST` selects a
+private plan whose bytes must match that SHA-256. The public job environment
+contains no plan body.
 
-### Build and provide the browser session
+### Build the image
 
 From a clean checkout, build a local image (this does not publish or deploy it):
 
@@ -152,15 +158,45 @@ $revision = git rev-parse HEAD
 docker build --build-arg "SOURCE_REVISION=$revision" -f infra\azure-capture\Dockerfile -t nodoc-capture:local .
 ```
 
-The image has Node, Chromium and the existing discovery tools. It runs as an
-unprivileged user with read-only application files, and writes only under
-`/work`. Its entrypoint **attaches** to an already prepared Chromium target on
-`127.0.0.1:9222`; it does not launch or authenticate a browser. A privately
-operated browser can share the container network namespace (or be an approved
-sidecar). The template does not provision that session/sidecar. Never expose
-unauthenticated CDP publicly, copy a normal desktop browser profile, disable
-Chromium's sandbox to get past a failure, or weaken MFA/Conditional Access.
-Provisioning and acceptance of this authenticated browser are still owner-gated.
+The manual, `main`-only `Publish private capture image` workflow builds the
+same image with the commit as its revision, pushes it to GHCR and reports the
+`@sha256` reference to pin as `captureImage`. The package must be made public
+once so Container Apps can pull it without registry credentials.
+
+The image has Node, headed Chromium under Xvfb (so CDP reports a regular
+Chrome product), PowerShell 7.6 and the `research-passkeys` Passkey module,
+both pinned by SHA-256. It runs as an unprivileged user with read-only
+application files, and writes only under `/work`.
+
+### Unattended browser sign-in
+
+A plan with `"targetId": "job-local"` makes the job sign in before capture:
+
+1. The managed identity obtains a Key Vault token. A PowerShell helper signs
+   the WebAuthn assertion with the registered non-exportable key and returns
+   only the `login.microsoftonline.com`/`login.microsoft.com` session cookies,
+   in memory, over stdout. No private key, token or cookie is logged or archived.
+2. The job launches Chromium with a fresh profile in the runtime directory
+   (outside evidence) and loopback-only CDP, then hands the cookies to it.
+3. The browser proves its own identity: a `prompt=none` PKCE authorization is
+   redeemed and the ID token's tenant, account, audience, `state` and `nonce`
+   must match the plan and credential. Otherwise the run blocks.
+4. The recipe entry URL is opened. Only the expected account tile and the
+   stay-signed-in prompt are answered; any other interaction (MFA, consent,
+   Conditional Access) blocks the run.
+
+Any failure is a `blocked`/`authentication-required` outcome whose only
+retained detail is a coarse stage name in `driver-error.private.json`. The
+browser never inherits managed-identity, credential or token variables, and is
+closed with its profile when the driver stops. Other target IDs keep the
+attach-only behavior for an externally prepared browser.
+
+Chromium keeps its sandbox by default. CI reports whether the sandbox works in
+the default container runtime. Set `browserNoSandbox=true` only when the host
+cannot provide the namespaces it needs; that job is ephemeral, unprivileged and
+only visits the recipe's Microsoft portal. Never expose CDP beyond loopback,
+copy a desktop browser profile, or weaken MFA/Conditional Access to make sign-in
+succeed.
 
 ### Private plan and execution
 
@@ -176,15 +212,16 @@ Every value below is an example, not approval or a usable tenant session:
   "recipe": "tools/capture-recipes/m365-admin-deep.json",
   "recipeSha256": "0000000000000000000000000000000000000000000000000000000000000000",
   "tenantId": "00000000-0000-0000-0000-000000000000",
-  "targetId": "approved-chromium-target-id",
+  "targetId": "job-local",
   "timeoutSeconds": 900
 }
 ```
 
 Use the image's exact source revision and the SHA-256 of the approved recipe
-bytes. `tenantId` is an **operator-supplied audit label**, not proof of the
-browser's active tenant. Independently confirm the active tenant and the
-recipe-specific identity controls before approving the plan. The runner binds
+bytes. With `job-local`, `tenantId` is the tenant the browser must prove before
+capture. With an externally prepared target it is only an **operator-supplied
+audit label**; independently confirm the active tenant and the recipe-specific
+identity controls before approving such a plan. The runner binds
 the exact tab and preserves the existing recipe, approval, auth, action-budget
 and read-only-operation checks. A plan neither renews an expired approval nor
 permits writes. A target ID from an old browser is not silently replaced.
@@ -258,11 +295,11 @@ environment, not CI tokens or managed-identity configuration. Its `HOME`,
 of the evidence root, removed when the driver/analysis stops. Before archival,
 the job rejects unexpected top-level content; only `capture`, `bundle-cache`,
 `refresh-cache`, `refresh`, `ledger.jsonl`, bounded driver logs/errors and the
-cloud receipt are accepted. Keep any browser
-profile, credential or authentication scratch files in a **separate sibling
-directory outside that evidence root**; this job still creates none. The
-archive walks the allowed output roots recursively, so never place authentication
-material there or treat it as an authentication working directory.
+cloud receipt are accepted. The job-local browser profile and authentication
+scratch files live in that **separate runtime sibling outside the evidence
+root** and are deleted afterwards. The archive walks the allowed output roots
+recursively, so never place authentication material there or treat it as an
+authentication working directory.
 
 Before invoking a driver, `runs/<runId>/started.json` claims the exact plan.
 After the driver stops, its output, bounded private diagnostics, refresh
