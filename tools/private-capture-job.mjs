@@ -94,7 +94,7 @@ export async function verifyCaptureSource(plan) {
 
 export function captureArguments(plan, directory) {
   return ["--portal", plan.specId, "--recipe", path.join(repoRoot, plan.recipe), "--phase", "all",
-    "--profile", "bounded", "--operation-ceiling", "observe-only",
+    "--profile", "bounded", "--operation-ceiling", "observe-only", "--novelty-advisory",
     "--target-id", plan.targetId,
     "--cdp-endpoint", "http://127.0.0.1:9222", "--expected-product", "Chrome",
     "--artifacts", path.join(directory, "capture"), "--ledger-path", path.join(directory, "ledger.jsonl"),

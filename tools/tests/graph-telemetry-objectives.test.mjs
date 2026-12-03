@@ -71,3 +71,26 @@ test("Graph product objectives exclude shell traffic and require a successful re
   assert.equal(result.status, "objective-incomplete");
   assert.deepEqual(result.failedChecks, ["new-enriched-product-operations"]);
 });
+
+test("Novelty-advisory refreshes report missing new operations without blocking, but still enforce coverage", () => {
+  const objectives = { contractRequired: true, minimumOperationCount: 2, minimumNewOperationCount: 2, minimumNewEnrichedProductOperationCount: 1, baselineOperationKeys: ["beta GET /me"] };
+  const telemetry = {
+    contractSnapshot: { commitSha: "a".repeat(40) },
+    contractVersions: ["beta", "v1.0"],
+    measurements: {},
+    operations: [
+      { version: "beta", method: "GET", path: "/me", statuses: [200] },
+      { version: "beta", method: "GET", path: "/new", statuses: [200] },
+    ],
+  };
+  const discovery = evaluateGraphTelemetryObjectives({ objectives, telemetry });
+  assert.equal(discovery.status, "objective-incomplete");
+  assert.deepEqual(discovery.failedChecks, ["new-operations", "new-enriched-product-operations"]);
+  const refresh = evaluateGraphTelemetryObjectives({ objectives, telemetry, noveltyAdvisory: true });
+  assert.equal(refresh.status, "productive");
+  assert.deepEqual(refresh.failedChecks, []);
+  assert.deepEqual(refresh.advisoryChecks, ["new-operations", "new-enriched-product-operations"]);
+  const broken = evaluateGraphTelemetryObjectives({ objectives, telemetry: { ...telemetry, operations: telemetry.operations.slice(1) }, noveltyAdvisory: true });
+  assert.equal(broken.status, "objective-incomplete");
+  assert.deepEqual(broken.failedChecks, ["operations"]);
+});

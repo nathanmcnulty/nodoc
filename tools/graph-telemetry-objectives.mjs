@@ -1,4 +1,6 @@
-export function evaluateGraphTelemetryObjectives({ objectives = null, telemetry = null } = {}) {
+export const NOVELTY_CHECKS = new Set(["new-operations", "new-enriched-product-operations"]);
+
+export function evaluateGraphTelemetryObjectives({ objectives = null, telemetry = null, noveltyAdvisory = false } = {}) {
   if (!objectives) return null;
   const operations = telemetry?.operations ?? [];
   const operationKeys = operations.map((entry) => `${entry.version} ${entry.method} ${entry.path}`);
@@ -40,7 +42,10 @@ export function evaluateGraphTelemetryObjectives({ objectives = null, telemetry 
     { name: "enriched-operations", required: Number(objectives.minimumEnrichedOperationCount ?? 0) > 0, satisfied: measurements.enrichedOperationCount >= Number(objectives.minimumEnrichedOperationCount ?? 0) },
     { name: "checkpoints", required: Number(objectives.minimumCheckpointCount ?? 0) > 0, satisfied: measurements.checkpointCount >= Number(objectives.minimumCheckpointCount ?? 0) },
   ];
-  const failedChecks = checks.filter((entry) => entry.required && !entry.satisfied).map((entry) => entry.name);
+  // Recurring refreshes revalidate known surfaces, so novelty is reported but never blocks them.
+  const unmet = checks.filter((entry) => entry.required && !entry.satisfied).map((entry) => entry.name);
+  const failedChecks = noveltyAdvisory ? unmet.filter((name) => !NOVELTY_CHECKS.has(name)) : unmet;
+  const advisoryChecks = noveltyAdvisory ? unmet.filter((name) => NOVELTY_CHECKS.has(name)) : [];
   const status = failedChecks.length === 0
     ? "productive"
     : objectives.contractRequired && !contractAvailable
@@ -53,6 +58,7 @@ export function evaluateGraphTelemetryObjectives({ objectives = null, telemetry 
     status,
     contractAvailable,
     failedChecks,
+    advisoryChecks,
     measurements,
     newOperationKeys,
     newEnrichedProductOperationKeys,
