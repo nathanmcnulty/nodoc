@@ -110,6 +110,10 @@ node tools/private-capture-job.mjs --stage --plan <private dir>\portfolio.json
 Then deploy with the new image and `capturePlanDigest`, and update the
 `private-capture` environment variable `CAPTURE_PLAN_DIGEST` to match.
 Per-entry timeouts are `clamp(actions x 25 s + 300 s, 600 s, 2700 s)`.
+The job runs the driver with `--novelty-advisory`: a recurring refresh
+revalidates known surfaces, so a recipe's new-operation minimums are recorded as
+`advisoryChecks` in `graph-telemetry-assessment.json` instead of blocking the
+entry. Contract, operation-count and checkpoint objectives still block.
 
 The `private-capture` GitHub environment needs main-only deployment
 restrictions and variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`,

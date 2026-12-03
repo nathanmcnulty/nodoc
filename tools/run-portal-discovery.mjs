@@ -226,6 +226,7 @@ function parseArgs(argv) {
     artifacts: null,
     groupedHandoffDir: null,
     includeAdjacent: false,
+    noveltyAdvisory: false,
     saturation: false,
     applySaturationStop: false,
     requireNovelty: false,
@@ -279,6 +280,8 @@ function parseArgs(argv) {
     const next = argv[index + 1];
     if (argument === "--include-adjacent") {
       args.includeAdjacent = true;
+    } else if (argument === "--novelty-advisory") {
+      args.noveltyAdvisory = true;
     } else if (argument === "--saturation") {
       args.saturation = true;
     } else if (argument === "--apply-saturation-stop") {
@@ -1866,6 +1869,7 @@ async function main() {
       graphTelemetryAssessment = evaluateGraphTelemetryObjectives({
         objectives: recipe.graphTelemetryObjectives,
         telemetry: graphTelemetry,
+        noveltyAdvisory: args.noveltyAdvisory,
       });
       if (graphTelemetryAssessment) {
         await writeFile(
