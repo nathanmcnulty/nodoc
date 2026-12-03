@@ -29,6 +29,12 @@ COPY specifications ./specifications
 COPY src/data ./src/data
 COPY src/generated ./src/generated
 COPY AGENT_DISCOVERY_RUNBOOK.md AGENT_DISCOVERY_PLAYBOOK.md PORTAL_DISCOVERY_AGENT_PROMPT.md REFRESH_STATUS.md ./
+# Graph inventory recipes classify operations against the current Graph OpenAPI contract. Only the
+# digest-verified operation indexes are kept; the large source YAML files are not needed at runtime.
+RUN NODE_OPTIONS=--max-old-space-size=6144 node tools/sync-graph-contract.mjs --output-dir /opt/nodoc/graph-contract > /dev/null \
+    && rm /opt/nodoc/graph-contract/*-openapi.yaml \
+    && chmod -R a+rX,a-w /opt/nodoc/graph-contract
+ENV NODOC_GRAPH_CONTRACT_DIR=/opt/nodoc/graph-contract
 ARG SOURCE_REVISION
 RUN printf '%s' "$SOURCE_REVISION" | grep -Eq '^[0-9a-f]{40}$' \
     && printf '%s\n' "$SOURCE_REVISION" > .capture-revision \

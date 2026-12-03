@@ -357,7 +357,9 @@ async function main() {
   if (result.status === "blocked") process.exitCode = 2;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main().catch(() => {
-  console.error("Private capture failed. Preserve the private work directory and inspect private storage; do not blindly retry.");
+if (process.argv[1] === fileURLToPath(import.meta.url)) main().catch(error => {
+  // Only the top-level message is printed; causes may carry service responses and stay out of job logs.
+  const message = typeof error?.message === "string" ? error.message.replace(/[^\x20-\x7e]/gu, "").slice(0, 200) : "unknown";
+  console.error(`Private capture failed (${message}). Preserve the private work directory and inspect private storage; do not blindly retry.`);
   process.exitCode = 1;
 });

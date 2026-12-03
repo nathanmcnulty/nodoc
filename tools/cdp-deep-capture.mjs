@@ -4420,6 +4420,7 @@ async function main() {
           : await navigateRoot(action.value);
         actionResults.push({
           actionIndex: index,
+          ...(action.allowCanonicalRedirect ? { allowCanonicalRedirect: true } : {}),
           page: pageLabel,
           required: action.required,
           result: navigationResult,
