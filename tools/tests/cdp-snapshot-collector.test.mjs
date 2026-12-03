@@ -1,7 +1,28 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { isDomCapableTarget } from "../cdp-deep-capture.mjs";
 import { collectCdpDomSnapshots } from "../cdp-snapshot-collector.mjs";
+
+test("detached DOM targets are skipped instead of timing out every checkpoint", async () => {
+  const evaluated = [];
+  const snapshots = await collectCdpDomSnapshots({
+    sessionEntries: new Map([
+      [null, { targetType: "page", attached: true }],
+      ["live", { targetType: "iframe", attached: true }],
+      ["detached", { targetType: "iframe", attached: false }],
+      ["legacy", { targetType: "iframe" }],
+    ]).entries(),
+    isDomCapableTarget,
+    evaluateSnapshot: async (sessionId) => {
+      evaluated.push(sessionId);
+      return { title: String(sessionId) };
+    },
+    schemaVersion: 2,
+  });
+  assert.deepEqual(evaluated, [null, "live", "legacy"]);
+  assert.deepEqual(snapshots.map(({ sessionId }) => sessionId), ["root", "live", "legacy"]);
+});
 
 test("DOM target snapshots run concurrently while preserving session order and errors", async () => {
   let active = 0;
