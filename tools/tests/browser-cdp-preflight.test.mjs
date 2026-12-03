@@ -92,6 +92,21 @@ test("fails closed when target identity churns", async () => {
   finally { restore(); await new Promise((resolve) => server.close(resolve)); }
 });
 
+test("waits for a single-page target URL to settle without changing target identity", async () => {
+  const restore = installWebSocket();
+  let count = 0;
+  const server = createServer((request, response) => {
+    response.setHeader("content-type", "application/json");
+    if (request.url === "/json/version") response.end(JSON.stringify({ Browser: "Microsoft Edge", Protocol: "1.3", webSocketDebuggerUrl: "ws://browser" }));
+    else response.end(JSON.stringify([target({ url: `https://config.office.com/officeSettings/inventory${++count < 3 ? `?step=${count}` : ""}` })]));
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const result = await runBrowserCdpPreflight({ endpoint: `http://127.0.0.1:${server.address().port}`, matchHosts: ["config.office.com"], stabilityMs: 20, pollMs: 5, timeoutMs: 1000 });
+    assert.equal(result.target.url, "https://config.office.com/officeSettings/inventory");
+  } finally { restore(); await new Promise((resolve) => server.close(resolve)); }
+});
+
 test("rejects product mismatch, non-loopback endpoints, and authentication targets", async () => {
   const restore = installWebSocket();
   const cdp = await mockCdp([target()], "Google Chrome/140.0");

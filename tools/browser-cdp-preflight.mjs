@@ -202,13 +202,22 @@ export async function runBrowserCdpPreflight({
     if (authFailure) fail(authFailure);
     return { identity, evaluation };
   };
-  const first = await list();
-  const deadline = Date.now() + stabilityMs;
+  let first = await list();
+  const settleDeadline = Date.now() + Math.max(timeoutMs, stabilityMs);
+  let deadline = Date.now() + stabilityMs;
   let latest = first;
   while (Date.now() < deadline) {
     await delay(Math.min(pollMs, Math.max(1, deadline - Date.now())));
     latest = await list();
-    if (JSON.stringify(latest.identity) !== JSON.stringify(first.identity)) fail("target identity changed during stability interval.");
+    if (latest.identity.id !== first.identity.id || latest.identity.webSocketDebuggerUrl !== first.identity.webSocketDebuggerUrl) {
+      fail("target identity changed during stability interval.");
+    }
+    // A single-page portal may still be settling its route or title; restart the window within the timeout.
+    if (latest.identity.url !== first.identity.url || latest.identity.title !== first.identity.title) {
+      if (Date.now() + stabilityMs > settleDeadline) fail("target did not settle during stability interval.");
+      first = latest;
+      deadline = Date.now() + stabilityMs;
+    }
   }
   return {
     browser: String(version.Browser),
