@@ -1,8 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { isDomCapableTarget } from "../cdp-deep-capture.mjs";
+import { bundleFilename, isDomCapableTarget } from "../cdp-deep-capture.mjs";
 import { collectCdpDomSnapshots } from "../cdp-snapshot-collector.mjs";
+
+test("bundle filenames are always valid private archive keys", () => {
+  const hash = "a".repeat(64);
+  for (const url of ["https://x.test/_app.js", "https://x.test/~vendor~main.js", "https://x.test/.hidden.js", "https://x.test/@scope/%7Ex.mjs", "https://x.test/"]) {
+    assert.match(bundleFilename(url, hash), /^[A-Za-z0-9][A-Za-z0-9._-]{0,120}$/u, url);
+  }
+  assert.equal(bundleFilename("https://x.test/_app.js", hash), "app-aaaaaaaaaaaa.js");
+});
 
 test("detached DOM targets are skipped instead of timing out every checkpoint", async () => {
   const evaluated = [];

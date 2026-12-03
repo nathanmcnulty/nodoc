@@ -134,7 +134,13 @@ export async function archiveDirectory(store, directory, binding) {
   let totalBytes = 0;
   async function visit(relative = "") {
     for (const name of (await readdir(path.join(directory, relative))).sort()) {
-      const key = validKey(relative ? `${relative}/${name}` : name);
+      const relativeKey = relative ? `${relative}/${name}` : name;
+      let key;
+      try { key = validKey(relativeKey); }
+      catch (error) {
+        // Local file names are safe to report; this pinpoints the producer of an unarchivable path.
+        throw new Error(`Invalid private object key: ${JSON.stringify(relativeKey.slice(0, 120))}`, { cause: error });
+      }
       const filename = path.join(directory, key);
       await assertNoRefreshLinks(filename);
       const stat = await lstat(filename);
