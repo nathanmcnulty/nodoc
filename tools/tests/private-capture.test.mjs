@@ -248,12 +248,20 @@ test("driver home and temporary files are isolated outside evidence and removed"
     import { writeFileSync } from "node:fs";
     writeFileSync(process.env.HOME + "/synthetic-auth.tmp", "synthetic");
     console.log(JSON.stringify({home: process.env.HOME, temp: process.env.TEMP,
-      tmp: process.env.TMP, tmpdir: process.env.TMPDIR, azure: process.env.AZURE_CLIENT_ID ?? null}));
+      tmp: process.env.TMP, tmpdir: process.env.TMPDIR, azure: process.env.AZURE_CLIENT_ID ?? null,
+      contract: process.env.NODOC_GRAPH_CONTRACT_DIR ?? null}));
     process.exitCode = 1;
   `);
+  const previousContract = process.env.NODOC_GRAPH_CONTRACT_DIR;
+  process.env.NODOC_GRAPH_CONTRACT_DIR = path.join(root, "graph-contract");
+  t.after(() => {
+    if (previousContract === undefined) delete process.env.NODOC_GRAPH_CONTRACT_DIR;
+    else process.env.NODOC_GRAPH_CONTRACT_DIR = previousContract;
+  });
   const outcome = await executeCapture(plan(), directory, new AbortController().signal, { driver });
   assert.equal(outcome.status, "blocked");
   const runtime = JSON.parse((await readFile(path.join(directory, "driver-private.log"), "utf8")).trim());
+  assert.equal(runtime.contract, path.join(root, "graph-contract"), "the image's Graph contract reaches the driver");
   assert.equal(path.dirname(runtime.home), root);
   assert.notEqual(runtime.home, directory);
   assert.equal(runtime.home, runtime.temp);
