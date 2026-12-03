@@ -61,7 +61,10 @@ export async function portfolioStatus({ portfolio, store, period }) {
     const completed = started ? await store.get(`runs/${plan.runId}/completed.json`, 1024 * 1024) : null;
     let outcome = null;
     if (completed) {
-      const { status, reason } = readCompleted(completed, sha256(jsonBytes(plan)));
+      // A month's claim may predate a redeploy at a newer revision; bind to the claimed plan.
+      const claim = JSON.parse(started);
+      if (claim?.runId !== plan.runId || !digestPattern.test(claim.planDigest ?? "")) throw new Error("Completed run binding mismatch.");
+      const { status, reason } = readCompleted(completed, claim.planDigest);
       outcome = { status, reason };
     }
     entries.push({ id: entry.id, specId: entry.specId, runId: plan.runId, plan, claimed: Boolean(started), outcome });

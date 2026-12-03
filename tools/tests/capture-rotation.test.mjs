@@ -30,7 +30,7 @@ function fakeJob(store, value, period, outcomes = {}) {
   return async () => {
     const plan = await selectPortfolioPlan({ portfolio: value, store, period });
     const planDigest = sha256(jsonBytes(plan));
-    store.data.set(`runs/${plan.runId}/started.json`, jsonBytes({ runId: plan.runId }));
+    store.data.set(`runs/${plan.runId}/started.json`, jsonBytes({ runId: plan.runId, planDigest, sourceRevision: plan.sourceRevision }));
     const status = outcomes[plan.runId] ?? "capture-completed";
     store.data.set(`runs/${plan.runId}/completed.json`, jsonBytes({ status,
       reason: status === "blocked" ? "authentication-required" : "independent-review-required",
@@ -67,6 +67,22 @@ test("rotation runs every unclaimed entry once, continues past failed executions
   const again = await runCaptureRotation({ jobId: "job", planDigest: digest, store, period, budgetMs: 10 * 60 * 60 * 1000, start, log() {} });
   assert.equal(starts, 3, "a completed month is a no-op");
   assert.equal(again.entries.length, 3);
+});
+
+test("a mid-month redeploy at a new revision keeps earlier outcomes and runs only unclaimed entries", async () => {
+  const store = memoryStore(), period = "2026-12", original = portfolio(["m365-admin", "teams"]);
+  stage(store, original);
+  await fakeJob(store, original, period)();
+  assert.equal((await selectPortfolioPlan({ portfolio: original, store, period })).runId, "monthly-2026-12-teams");
+
+  const redeployed = { ...portfolio(["m365-admin", "teams"]), sourceRevision: "d".repeat(40) };
+  const digest = stage(store, redeployed);
+  let starts = 0;
+  const job = fakeJob(store, redeployed, period);
+  const result = await runCaptureRotation({ jobId: "job", planDigest: digest, store, period, budgetMs: 1e9,
+    start: async () => { starts += 1; await job(); }, log() {} });
+  assert.equal(starts, 1);
+  assert.deepEqual(result.entries.map(entry => entry.outcome.status), ["capture-completed", "capture-completed"]);
 });
 
 test("rotation stops on budget, uncertain starts and unclaimed executions", async () => {
