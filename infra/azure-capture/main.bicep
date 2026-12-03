@@ -31,7 +31,6 @@ param enableLogAnalytics bool = false
 
 var containerName = 'capture-private'
 var blobDataContributorRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'ba92f5b4-2d11-453d-a403-e96b0029c9fe')
-var keyVaultSecretsUserRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '4633458b-17de-408a-b874-0445c86b69e6')
 
 resource identity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
   name: '${namePrefix}-identity'
@@ -99,16 +98,6 @@ resource storageAccess 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   name: guid(container.id, identity.id, blobDataContributorRole)
   properties: {
     roleDefinitionId: blobDataContributorRole
-    principalId: identity.properties.principalId
-    principalType: 'ServicePrincipal'
-  }
-}
-
-resource vaultAccess 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  scope: vault
-  name: guid(vault.id, identity.id, keyVaultSecretsUserRole)
-  properties: {
-    roleDefinitionId: keyVaultSecretsUserRole
     principalId: identity.properties.principalId
     principalType: 'ServicePrincipal'
   }

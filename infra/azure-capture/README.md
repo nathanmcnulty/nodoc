@@ -14,8 +14,8 @@ and a container build do not qualify unattended portal capture.
   lease shared by all captures in the container. A failed renewal stops the
   active subprocess tree; a conflicting start fails rather than stealing it.
 - A user-assigned managed identity gets Storage Blob Data Contributor on only
-  the private `capture-private` container and Key Vault Secrets User on only
-  this vault. Blob contributor includes delete and overwrite, so it is not an
+  the private `capture-private` container, and no Key Vault data access.
+  Blob contributor includes delete and overwrite, so it is not an
   append-only evidence store. No registry is provisioned or granted access;
   the supplied image must be publicly pullable.
 - The storage account rejects anonymous blob access and shared-key
@@ -59,8 +59,8 @@ evidence, logs and running jobs incur costs even without a schedule.
 6. Approve the offline validation, independent review, public projection and
    publication process described below before any private capture begins.
 
-The deployment principal needs permission to create the resources and the two
-scoped role assignments. Job start can override an image or command: granting
+The deployment principal needs permission to create the resources and the
+scoped Blob role assignment. Job start can override an image or command: granting
 start access effectively grants access to the job identity and its data.
 Use a narrowly scoped operator role. The optional GitHub OIDC integration below
 starts the job without giving it any GitHub credential.
@@ -89,8 +89,9 @@ Azure authorization.
 The dispatch input is only the approved plan SHA-256. The script checks the
 job's configured plan, immutable image reference, manual trigger, single
 replica, no retries and bounded timeout before issuing **one start without
-overrides**. It polls for at most 65 minutes; each Azure CLI call is bounded
-to 60 seconds, and the execution template must report the same plan and image
+overrides**. It supports both immediate and asynchronous start responses, polls
+for at most 65 minutes, and bounds each Azure request and token call to 60
+seconds. The execution template must report the same plan and image
 before success is accepted. A concurrent Azure configuration edit can still
 race the start; a detected mismatch fails without claiming capture success
 or retrying. CLI output and configuration are never echoed. It does not stage
@@ -237,8 +238,10 @@ sum after encoding; `uniqueStoredBytes` counts each referenced object once;
 `objectCount` counts distinct objects; `manifestBytes` is the exact manifest
 length. These are retained payload sizes, **not incremental uploads, Azure
 billing or cross-run totals**. Plans, run markers, locks, older shared objects,
-Blob metadata, versions and soft-deleted data are additional storage. Create-only
-upload plus readback also incurs requests even for already stored objects.
+Blob metadata, versions and soft-deleted data are additional storage. Within
+one archive, duplicate files have distinct manifest entries but are compressed,
+uploaded and read back only once per distinct payload. Each new archive verifies
+its objects again, even if an earlier run already stored them.
 
 Retain all lossless evidence needed for restoration and audit. There is no
 automatic deletion/lifecycle rule: old content-addressed objects can still be

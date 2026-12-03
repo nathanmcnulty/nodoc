@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { startPrivateCapture } from "../start-private-capture.mjs";
+import { createAzureRequester, startPrivateCapture } from "../start-private-capture.mjs";
 
 const jobId = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/synthetic/providers/Microsoft.App/jobs/synthetic-job";
 const planDigest = "a".repeat(64);
@@ -12,7 +12,9 @@ function job() {
       env: [{ name: "CAPTURE_PLAN_DIGEST", value: planDigest }] }] },
   } };
 }
-function harness({ configured = job(), statuses = ["Running", "Succeeded"], startError = false, executionTemplate = configured.properties.template } = {}) {
+function harness({ configured = job(), statuses = ["Running", "Succeeded"], startError = false,
+  startResponse = { status: 200, body: { name: "synthetic-execution" } },
+  operationResponses = [], executionTemplate = configured.properties.template } = {}) {
   let time = 0;
   const calls = [];
   return { jobId, planDigest, now: () => time, sleep: async ms => { time += ms; }, calls,
@@ -20,10 +22,11 @@ function harness({ configured = job(), statuses = ["Running", "Succeeded"], star
       calls.push({ method, url });
       if (url.includes("/start?")) {
         if (startError) throw new Error("uncertain start");
-        return { name: "synthetic-execution" };
+        return startResponse;
       }
-      if (url.includes("/executions/")) return { properties: { status: statuses.shift() ?? "Running", template: executionTemplate } };
-      return configured;
+      if (url.includes("/operationResults/")) return operationResponses.shift();
+      if (url.includes("/executions/")) return { status: 200, body: { properties: { status: statuses.shift() ?? "Running", template: executionTemplate } } };
+      return { status: 200, body: configured };
     } };
 }
 
@@ -32,6 +35,53 @@ test("manual start uses no overrides, polls bounded execution and never publishe
   assert.deepEqual(await startPrivateCapture(options), { status: "Succeeded", execution: "synthetic-execution" });
   assert.equal(options.calls.filter(call => call.method === "post").length, 1);
   assert.ok(options.calls.every(call => call.url.startsWith(`https://management.azure.com${jobId}`)));
+});
+
+test("asynchronous accepted start polls its ARM location without issuing a second start", async () => {
+  const location = `${jobId}/operationResults/synthetic?api-version=2025-01-01`;
+  const options = harness({ startResponse: { status: 202, location }, operationResponses: [
+    { status: 202, location: null }, { status: 200, body: { name: "synthetic-execution" } },
+  ] });
+  assert.equal((await startPrivateCapture(options)).status, "Succeeded");
+  assert.equal(options.calls.filter(call => call.method === "post").length, 1);
+  assert.equal(options.calls.filter(call => call.url.includes("/operationResults/")).length, 2);
+});
+
+test("uncertain asynchronous starts reject unsafe locations, incomplete results and timeout without retry", async () => {
+  for (const location of [null, "https://example.invalid/collect", "https://management.azure.com/subscriptions/11111111-1111-1111-1111-111111111111/providers/Microsoft.App/operationResults/x"]) {
+    const options = harness({ startResponse: { status: 202, location } });
+    await assert.rejects(startPrivateCapture(options), /uncertain/);
+    assert.equal(options.calls.filter(call => call.method === "post").length, 1);
+    assert.equal(options.calls.length, 2);
+  }
+  const location = `${jobId}/operationResults/synthetic`;
+  const incomplete = harness({ startResponse: { status: 202, location }, operationResponses: [{ status: 200, body: { status: "Succeeded" } }] });
+  await assert.rejects(startPrivateCapture(incomplete), /uncertain/);
+  const timeout = harness({ startResponse: { status: 202, location } });
+  await assert.rejects(startPrivateCapture({ ...timeout, timeoutMs: 1 }), /uncertain/);
+  assert.equal(timeout.calls.filter(call => call.method === "post").length, 1);
+});
+
+test("Azure transport preserves 202 location and suppresses response details on failure", async () => {
+  const calls = [];
+  const request = createAzureRequester({
+    token: async () => "synthetic-token",
+    send: async (url, options) => {
+      calls.push({ url, options });
+      return new Response(null, { status: 202, headers: { location: `${jobId}/operationResults/synthetic` } });
+    },
+  });
+  const response = await request("post", `https://management.azure.com${jobId}/start`);
+  assert.equal(response.status, 202);
+  assert.match(response.location, /operationResults/);
+  assert.equal(response.body, null);
+  assert.equal(calls[0].options.body, undefined);
+  assert.equal(calls[0].options.redirect, "error");
+  const failure = createAzureRequester({ token: async () => "synthetic-token", send: async () => {
+    throw new Error("private diagnostic");
+  } });
+  await assert.rejects(failure("get", "https://management.azure.com/"), error =>
+    error.message === "Azure capture control request failed; inspect the approved Azure resource privately.");
 });
 
 test("rejects unsafe configuration and wrong plans before starting", async () => {

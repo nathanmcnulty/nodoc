@@ -288,7 +288,7 @@ test("capture lease prevents overlap and failed renewal aborts the active worker
 test("real discovery driver returns a blocked receipt without bypassing recipe or browser gates", async t => {
   const root = await temporary(t), directory = path.join(root, "real-driver");
   await mkdir(directory);
-  const result = await executeCapture(plan(), directory, new AbortController().signal);
+  const result = await executeCapture({ ...plan(), timeoutSeconds: 60 }, directory, new AbortController().signal);
   assert.equal(result.status, "blocked");
   const log = await readFile(path.join(directory, "driver-private.log"));
   assert.ok(log.length > 0);

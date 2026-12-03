@@ -130,6 +130,7 @@ export async function openPrivateBlobStore(env = process.env) {
 export async function archiveDirectory(store, directory, binding) {
   directory = await privateRefreshDirectory(directory);
   const entries = [];
+  const verified = new Map();
   let totalBytes = 0;
   async function visit(relative = "") {
     for (const name of (await readdir(path.join(directory, relative))).sort()) {
@@ -145,10 +146,14 @@ export async function archiveDirectory(store, directory, binding) {
       totalBytes += bytes.length;
       if (totalBytes > archiveLimits.totalBytes) throw new Error("Private archive total byte limit exceeded.");
       const digest = sha256(bytes);
-      const compressed = gzipSync(bytes, { level: 6 });
-      const payload = compressed.length < bytes.length ? compressed : bytes;
-      const storage = { version: 1, codec: payload === bytes ? "identity" : "gzip", bytes: payload.length, sha256: sha256(payload) };
-      await store.put(objectKey({ storage }), payload);
+      let storage = verified.get(digest);
+      if (!storage) {
+        const compressed = gzipSync(bytes, { level: 6 });
+        const payload = compressed.length < bytes.length ? compressed : bytes;
+        storage = { version: 1, codec: payload === bytes ? "identity" : "gzip", bytes: payload.length, sha256: sha256(payload) };
+        await store.put(objectKey({ storage }), payload);
+        verified.set(digest, storage);
+      }
       entries.push({ path: key, bytes: bytes.length, sha256: digest, storage });
     }
   }

@@ -28,7 +28,7 @@ test("offline sizing counts unique encoded payloads, distinct manifests and atte
   assert.ok(report.manifestBytes > 0);
   assert.equal(report.retainedBytes, report.manifestBytes + 3);
   assert.equal(report.estimatedCapacityUsdPerMonth, report.retainedBytes / 2 ** 30 * 0.02);
-  assert.ok(report.archivePutCalls >= report.uniqueBlobs);
+  assert.equal(report.archivePutCalls, 5); // shared data is verified once per snapshot, not per filename
   assert.deepEqual((await readdir(first)).sort(), ["one", "two"]);
   assert.deepEqual((await readdir(root)).sort(), ["first", "second"]);
 });
