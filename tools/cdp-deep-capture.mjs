@@ -2259,16 +2259,18 @@ function slugify(value) {
   return (normalized || "seeded-link").slice(0, 60);
 }
 
-function bundleFilename(scriptUrl, contentHash) {
+export function bundleFilename(scriptUrl, contentHash) {
   let basename = "bundle";
   try {
     basename = path.posix.basename(new URL(scriptUrl).pathname) || basename;
   } catch {
     basename = path.basename(String(scriptUrl || "")) || basename;
   }
+  // Archive keys must start alphanumeric, so names like "_app.js" or "~vendor.js" lose their prefix.
   const safeBasename = basename
     .replace(/\.(?:m?js)$/iu, "")
     .replace(/[^A-Za-z0-9._-]+/gu, "-")
+    .replace(/^[^A-Za-z0-9]+/u, "")
     .slice(0, 80) || "bundle";
   return `${safeBasename}-${contentHash.slice(0, 12)}.js`;
 }
