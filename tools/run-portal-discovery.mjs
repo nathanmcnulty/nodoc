@@ -265,7 +265,9 @@ function parseArgs(argv) {
     seedArtifacts: null,
     targetId: null,
     bundleCacheDir: null,
-    graphContractDir: process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, "nodoc-cdp", "graph-contract") : null,
+    graphContractDir: process.env.NODOC_GRAPH_CONTRACT_DIR
+      ? path.resolve(process.env.NODOC_GRAPH_CONTRACT_DIR)
+      : process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, "nodoc-cdp", "graph-contract") : null,
     graphContractDisabled: false,
     supervisionTimeoutMs: 120000,
     captureSupervisionTimeoutMs: 900000,
