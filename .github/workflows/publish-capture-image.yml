@@ -1,0 +1,41 @@
+name: Publish private capture image
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-capture-image
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the credential-free capture image
+        run: |
+          docker build --build-arg SOURCE_REVISION="$GITHUB_SHA" \
+            --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
+            --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
+            -f infra/azure-capture/Dockerfile -t "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/nodoc-capture:${GITHUB_SHA}" .
+      - name: Push and report the digest to pin in the Azure job
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/nodoc-capture:${GITHUB_SHA}"
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$image"
+          digest="$(docker inspect --format '{{index .RepoDigests 0}}' "$image")"
+          docker logout ghcr.io
+          echo "Pinned image: $digest"
+          echo "Pin \`$digest\` as captureImage; the image revision is \`$GITHUB_SHA\`." >> "$GITHUB_STEP_SUMMARY"

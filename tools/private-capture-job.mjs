@@ -6,6 +6,8 @@ import { parseArgs } from "node:util";
 import { repoRoot, buildSpecInventory } from "./spec-quality-lib.mjs";
 import { assertNoRefreshLinks, privateRefreshDirectory } from "./portal-refresh-paths.mjs";
 import { archiveAccounting, archiveDirectory, digestPattern, jsonBytes, openPrivateBlobStore, readArchiveManifest, restoreArchive, sha256 } from "./private-capture-store.mjs";
+import { prepareSignedInBrowser } from "./private-capture-browser.mjs";
+import { validateRecipeTargetMetadata } from "./portal-discovery-recipe.mjs";
 
 export function validateCapturePlan(plan) {
   const keys = ["schemaVersion", "runId", "sourceRevision", "specId", "recipe", "recipeSha256", "tenantId", "targetId", "timeoutSeconds"];
@@ -46,12 +48,34 @@ export function captureArguments(plan, directory) {
     "--capture-supervision-timeout-ms", String(plan.timeoutSeconds * 1000)];
 }
 
+// A plan targeting "job-local" asks the job to launch its own browser and sign in the dedicated
+// lab account; the real CDP target ID is only known after launch.
+export const jobLocalTarget = "job-local";
+
+async function prepareJobBrowser(plan, runtime) {
+  const { entryUrl } = validateRecipeTargetMetadata(JSON.parse(await readFile(path.join(repoRoot, plan.recipe), "utf8")));
+  return prepareSignedInBrowser({ plan, runtime, entryUrl });
+}
+
 // The cloud supervisor owns the entire subprocess tree. Child diagnostics never enter job logs.
-export async function executeCapture(plan, directory, signal, { driver = path.join(repoRoot, "tools", "run-portal-discovery.mjs"), refreshPortfolio = null } = {}) {
+export async function executeCapture(plan, directory, signal, { driver = path.join(repoRoot, "tools", "run-portal-discovery.mjs"), refreshPortfolio = null, prepareBrowser = prepareJobBrowser } = {}) {
   const runtime = await mkdtemp(path.join(path.dirname(directory), ".capture-runtime-"));
+  let browser = null;
   try {
-    return await executeWithRuntime(plan, directory, signal, { driver, refreshPortfolio, runtime });
+    let targetId = plan.targetId;
+    if (targetId === jobLocalTarget) {
+      try { browser = await prepareBrowser(plan, runtime); }
+      catch (error) {
+        // Only a coarse stage name is retained; cookies, tokens and identity claims never reach evidence.
+        const stage = /^[a-z-]{1,40}$/u.test(error?.stage ?? "") ? error.stage : "browser-preparation";
+        await writeFile(path.join(directory, "driver-error.private.json"), jsonBytes({ stage }), { flag: "wx", mode: 0o600 });
+        return { status: "blocked", reason: "authentication-required" };
+      }
+      targetId = browser.targetId;
+    }
+    return await executeWithRuntime({ ...plan, targetId }, directory, signal, { driver, refreshPortfolio, runtime });
   } finally {
+    await browser?.close();
     await rm(runtime, { recursive: true, force: true });
   }
 }
