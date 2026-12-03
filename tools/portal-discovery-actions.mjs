@@ -57,8 +57,13 @@ export function normalizeRecipeAction(action) {
     action.scope && action.scope !== "any"
       ? `${rawType}-${String(action.scope).trim()}`
       : rawType;
+  const parsed = parseActionSpec(`${scopedType}=${action.value ?? ""}`);
+  if (action.allowCanonicalRedirect !== undefined && (parsed.type !== "navigate" || typeof action.allowCanonicalRedirect !== "boolean")) {
+    throw new Error("allowCanonicalRedirect must be a boolean on a navigate action.");
+  }
   return {
-    ...parseActionSpec(`${scopedType}=${action.value ?? ""}`),
+    ...parsed,
+    ...(action.allowCanonicalRedirect === true ? { allowCanonicalRedirect: true } : {}),
     highValue: action.highValue === true,
     optional: action.optional === true,
     required: Boolean(action.required),
