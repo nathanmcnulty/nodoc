@@ -3,7 +3,7 @@ FROM node:24.22.1-bookworm-slim
 # Headed Chromium runs under Xvfb so CDP reports a regular Chrome product. PowerShell and the
 # Passkey module are pinned by digest; signing happens in Key Vault and no private key enters the image.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends chromium ca-certificates git tini xvfb xauth libicu72 \
+    && apt-get install -y --no-install-recommends chromium ca-certificates git tini xvfb libicu72 \
     && rm -rf /var/lib/apt/lists
 ADD --checksum=sha256:e261cabc91c78a9afe8d1e5f24731ab0d38204735ab2ec94b0af55102652e10d \
     https://github.com/PowerShell/PowerShell/releases/download/v7.6.10/powershell-7.6.10-linux-x64.tar.gz /tmp/powershell.tar.gz
@@ -19,6 +19,7 @@ ADD --checksum=sha256:2a952e630f89300f30d3ee4527ca7b04b062d474ad9275f59b18cae423
 RUN chmod -R a+rX,a-w /opt/nodoc
 ENV CAPTURE_PASSKEY_MODULE=/opt/nodoc/Passkey/Passkey.psd1 \
     CAPTURE_BROWSER=/usr/bin/chromium \
+    CAPTURE_XVFB=/usr/bin/Xvfb \
     POWERSHELL_TELEMETRY_OPTOUT=1
 WORKDIR /app
 COPY package.json package-lock.json ./
@@ -36,4 +37,4 @@ RUN printf '%s' "$SOURCE_REVISION" | grep -Eq '^[0-9a-f]{40}$' \
     && chmod -R a-w /app
 USER node
 WORKDIR /work
-ENTRYPOINT ["/usr/bin/tini", "-g", "--", "xvfb-run", "-a", "-s", "-screen 0 1600x1000x24 -nolisten tcp", "node", "/app/tools/private-capture-job.mjs"]
+ENTRYPOINT ["/usr/bin/tini", "-g", "--", "node", "/app/tools/private-capture-job.mjs"]

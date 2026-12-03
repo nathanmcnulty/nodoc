@@ -120,7 +120,64 @@ async function getJson(url, fetchImpl, timeoutMs = 5000) {
   return response.json();
 }
 
+function stopProcessGroup(child, exited) {
+  return (async () => {
+    if (child.exitCode !== null || child.signalCode !== null) return;
+    const signal = name => {
+      try { process.platform === "win32" ? child.kill() : process.kill(-child.pid, name); }
+      catch (error) { if (error.code !== "ESRCH") throw error; }
+    };
+    signal("SIGTERM");
+    if (await Promise.race([exited.then(() => true), delay(5000).then(() => false)])) return;
+    signal("SIGKILL");
+    await Promise.race([exited, delay(5000)]);
+  })();
+}
+
+// Xvfb reports its display number on fd 3 only once it accepts clients, avoiding xvfb-run's readiness race.
+export async function startVirtualDisplay({ executable, spawnImpl = spawn, timeoutMs = 15000 }) {
+  const child = spawnImpl(executable, ["-displayfd", "3", "-screen", "0", "1600x1000x24", "-nolisten", "tcp"], {
+    stdio: ["ignore", "ignore", "ignore", "pipe"], env: { PATH: process.env.PATH ?? "/usr/bin:/bin" }, detached: true,
+  });
+  const exited = new Promise(resolve => { child.once("exit", resolve); child.once("error", resolve); });
+  let closing;
+  const close = () => closing ??= stopProcessGroup(child, exited);
+  const display = await new Promise(resolve => {
+    let output = "";
+    const finish = value => { clearTimeout(timer); resolve(value); };
+    const timer = setTimeout(() => finish(null), timeoutMs);
+    child.stdio[3]?.on("data", chunk => {
+      output += chunk;
+      const match = /^(\d+)\n/u.exec(output);
+      if (match) finish(`:${match[1]}`);
+    });
+    exited.then(() => finish(null));
+  });
+  child.stdio[3]?.destroy();
+  if (!display) {
+    await close();
+    throw new Error("Virtual display did not start.");
+  }
+  return { display, close };
+}
+
 export async function launchBrowser({ executable, profileDir, port = cdpPort, noSandbox = false, env = process.env, spawnImpl = spawn, fetchImpl = fetch, timeoutMs = 30000 }) {
+  // Headed Chromium (headless reports a HeadlessChrome product) needs a display; the image supplies Xvfb.
+  const virtualDisplay = !env.DISPLAY && env.CAPTURE_XVFB
+    ? await startVirtualDisplay({ executable: env.CAPTURE_XVFB, spawnImpl }) : null;
+  if (virtualDisplay) env = { ...env, DISPLAY: virtualDisplay.display };
+  let launched;
+  try { launched = await launchChromium({ executable, profileDir, port, noSandbox, env, spawnImpl, fetchImpl, timeoutMs }); }
+  catch (error) {
+    await virtualDisplay?.close();
+    throw error;
+  }
+  if (!virtualDisplay) return launched;
+  let closing;
+  return { ...launched, close: () => closing ??= launched.close().finally(() => virtualDisplay.close()) };
+}
+
+async function launchChromium({ executable, profileDir, port, noSandbox, env, spawnImpl, fetchImpl, timeoutMs }) {
   const args = [`--remote-debugging-port=${port}`, "--remote-debugging-address=127.0.0.1", `--user-data-dir=${profileDir}`,
     "--no-first-run", "--no-default-browser-check", "--disable-dev-shm-usage", "--password-store=basic",
     "--disable-background-networking", "--disable-sync", "--window-size=1600,1000",
@@ -134,17 +191,7 @@ export async function launchBrowser({ executable, profileDir, port = cdpPort, no
   const exited = new Promise(resolve => { child.once("exit", resolve); child.once("error", resolve); });
   const endpoint = `http://127.0.0.1:${port}`;
   let closing;
-  const close = () => closing ??= (async () => {
-    if (child.exitCode !== null || child.signalCode !== null) return;
-    const signal = name => {
-      try { process.platform === "win32" ? child.kill() : process.kill(-child.pid, name); }
-      catch (error) { if (error.code !== "ESRCH") throw error; }
-    };
-    signal("SIGTERM");
-    if (await Promise.race([exited.then(() => true), delay(5000).then(() => false)])) return;
-    signal("SIGKILL");
-    await Promise.race([exited, delay(5000)]);
-  })();
+  const close = () => closing ??= stopProcessGroup(child, exited);
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     if (child.exitCode !== null) break;

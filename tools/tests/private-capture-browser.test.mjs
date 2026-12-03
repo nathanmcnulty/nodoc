@@ -7,7 +7,7 @@ import { PassThrough } from "node:stream";
 import test from "node:test";
 import {
   AuthenticationRequiredError, openSignedInEntry, parsePasskeyCredential, prepareSignedInBrowser,
-  runPasskeySignIn, signInClientId, validateSessionCookies, verifyBrowserIdentity,
+  runPasskeySignIn, signInClientId, startVirtualDisplay, validateSessionCookies, verifyBrowserIdentity,
 } from "../private-capture-browser.mjs";
 import { executeCapture } from "../private-capture-job.mjs";
 
@@ -55,6 +55,21 @@ function tokenFetch(claimsFor) {
     return { ok: true, json: async () => ({ id_token: idToken(claimsFor(init)) }) };
   };
 }
+
+test("virtual display readiness comes from Xvfb's displayfd and a silent server is stopped", async () => {
+  const fakeXvfb = report => (command, args, options) => {
+    assert.deepEqual(options.stdio, ["ignore", "ignore", "ignore", "pipe"]);
+    assert.ok(args.includes("-displayfd") && args.includes("tcp"));
+    const child = new EventEmitter();
+    Object.assign(child, { pid: 4242, exitCode: null, signalCode: null, stdio: [null, null, null, new PassThrough()] });
+    if (report) setImmediate(() => child.stdio[3].write("7\n"));
+    else setImmediate(() => { child.exitCode = 1; child.emit("exit", 1); });
+    return child;
+  };
+  const started = await startVirtualDisplay({ executable: "/usr/bin/Xvfb", spawnImpl: fakeXvfb(true) });
+  assert.equal(started.display, ":7");
+  await assert.rejects(startVirtualDisplay({ executable: "/usr/bin/Xvfb", spawnImpl: fakeXvfb(false) }), /did not start/u);
+});
 
 test("passkey credentials must reference a non-exportable Key Vault key", () => {
   assert.equal(parsePasskeyCredential(JSON.stringify(credential)).userName, userName);
