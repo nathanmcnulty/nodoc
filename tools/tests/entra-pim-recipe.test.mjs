@@ -48,7 +48,14 @@ test("Entra PIM deep recipe uses observed href branches only", async () => {
     && action.type !== "click-contains"
     && action.scope !== "iframe"
   )));
-  assert.ok(clickActions.every((action) => action.required && action.scope === "root"));
+  assert.ok(clickActions.every((action) => action.scope === "root"));
+  // The overview link is absent once the portal canonicalizes to quickStart.
+  assert.ok(clickActions.every((action) => (
+    action.required === (action.value !== featureHrefs[0])
+  )));
+  assert.ok(actions
+    .filter((action) => action.type === "navigate")
+    .every((action) => action.allowCanonicalRedirect === true));
   assert.ok(actions
     .filter((action) => action.type === "wait-ms")
     .every((action) => Number(action.value) > 0 && Number(action.value) <= 3000));
