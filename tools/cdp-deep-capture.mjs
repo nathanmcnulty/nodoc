@@ -1842,12 +1842,14 @@ function requestFamily(request) {
   }
 }
 
-function isDomCapableTarget(sessionId, targetInfo) {
+export function isDomCapableTarget(sessionId, targetInfo) {
   if (sessionId === null) {
     return true;
   }
 
-  return ["iframe", "page"].includes(targetInfo?.targetType ?? "");
+  // Detached sessions stay registered for attribution but never answer commands;
+  // querying them costs a full CDP timeout on every checkpoint.
+  return targetInfo?.attached !== false && ["iframe", "page"].includes(targetInfo?.targetType ?? "");
 }
 
 async function evaluateJson(client, expression, sessionId = null, timeoutMs = runtimeEvaluateTimeoutMs) {
