@@ -156,7 +156,8 @@ resource environment 'Microsoft.App/managedEnvironments@2025-01-01' = {
         sharedKey: logs!.listKeys().primarySharedKey
       }
     } : {
-      destination: 'none'
+      // Omitted destination disables app log streaming; 'none' is rejected by the API.
+      destination: null
     }
   }
 }
