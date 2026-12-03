@@ -140,7 +140,7 @@ async function executeWithRuntime(plan, directory, signal, { driver, refreshPort
   const child = spawn(process.execPath, [driver, ...captureArguments(plan, directory)], {
     cwd: repoRoot, detached: process.platform !== "win32", stdio: ["ignore", "pipe", "pipe"],
     env: {
-      ...Object.fromEntries(["PATH", "SystemRoot", "DISPLAY"].filter(key => process.env[key]).map(key => [key, process.env[key]])),
+      ...Object.fromEntries(["PATH", "SystemRoot", "DISPLAY", "NODOC_GRAPH_CONTRACT_DIR"].filter(key => process.env[key]).map(key => [key, process.env[key]])),
       HOME: runtime, USERPROFILE: runtime, TEMP: runtime, TMP: runtime, TMPDIR: runtime,
     },
   });
