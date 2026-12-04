@@ -4,26 +4,14 @@
   "postActionSettleMs": 12000,
   "settleMs": 14000,
   "actions": [
-    "click-contains-root=Environments",
+    "navigate=https://admin.powerplatform.microsoft.com/manage/environments",
     "wait-ms=8000",
     "capture=environments",
-    "click-contains-root=Security",
+    "click-contains-root=Deployment",
     "wait-ms=8000",
-    "capture=security",
+    "capture=deployment",
     "click-contains-root=Licensing",
     "wait-ms=8000",
-    "capture=licensing",
-    "click-contains-root=Billing",
-    "wait-ms=8000",
-    "capture=billing",
-    "click-contains-root=Analytics",
-    "wait-ms=8000",
-    "capture=analytics",
-    "click-contains-root=Data policies",
-    "wait-ms=8000",
-    "capture=data-policies",
-    "click-contains-root=Copilot",
-    "wait-ms=8000",
-    "capture=copilot"
+    "capture=licensing"
   ]
 }
