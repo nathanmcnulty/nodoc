@@ -19,11 +19,15 @@
   "postActionSettleMs": 8000,
   "settleMs": 10000,
   "actions": [
-    "click-label-root=Compliance Manager",
-    "capture=compliance-manager",
-    "click-label-root=View details in Compliance Manager",
-    "capture=compliance-manager-detail",
     "click-label-root=Data Loss Prevention",
-    "capture=data-loss-prevention"
+    "capture=data-loss-prevention",
+    {
+      "type": "navigate",
+      "value": "https://purview.microsoft.com/compliancemanager/overviewpage",
+      "allowCanonicalRedirect": true
+    },
+    "capture=compliance-manager",
+    "click-label-root=Improvement actions",
+    "capture=compliance-manager-detail"
   ]
 }
