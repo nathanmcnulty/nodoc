@@ -14,6 +14,19 @@ const fixtureFetch = async url => url.includes("/commits/master")
   ? new Response(JSON.stringify({ sha: fixtureSha }), { status: 200 })
   : new Response(sourceBody(url.includes("/beta/") ? "beta" : "v1.0"), { status: 200 });
 
+test("Graph contract sync sends an optional token only to the commit lookup", async t => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "nodoc-graph-token-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const auth = [];
+  const fetchImpl = async (url, init) => { auth.push([url.includes("/commits/master"), init?.headers?.Authorization]); return fixtureFetch(url); };
+  await syncGraphContracts({ outputDir: path.join(root, "with"), fetchImpl, githubToken: "test-token" });
+  assert.deepEqual(auth.filter(([commit]) => commit).map(([, value]) => value), ["Bearer test-token"]);
+  assert.ok(auth.filter(([commit]) => !commit).every(([, value]) => value === undefined));
+  auth.length = 0;
+  await syncGraphContracts({ outputDir: path.join(root, "without"), fetchImpl, githubToken: null });
+  assert.ok(auth.every(([, value]) => value === undefined));
+});
+
 async function pinnedFixture(t) {
   const root = await mkdtemp(path.join(os.tmpdir(), "nodoc-pinned-graph-"));
   t.after(() => rm(root, { recursive: true, force: true }));

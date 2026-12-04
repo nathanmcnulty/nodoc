@@ -112,7 +112,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Build the capture image without credentials
-        run: docker build --build-arg SOURCE_REVISION="$GITHUB_SHA" -f infra/azure-capture/Dockerfile -t nodoc-capture:test .
+        env:
+          NODOC_GITHUB_API_TOKEN: ${{ github.token }}
+        run: docker build --secret id=github_api_token,env=NODOC_GITHUB_API_TOKEN --build-arg SOURCE_REVISION="$GITHUB_SHA" -f infra/azure-capture/Dockerfile -t nodoc-capture:test .
       - name: Exercise the image with synthetic data and no external network
         run: |
           docker run --rm --network none --entrypoint node nodoc-capture:test --test /app/tools/tests/private-capture.test.mjs /app/tools/tests/private-capture-browser.test.mjs /app/tools/tests/start-private-capture.test.mjs
