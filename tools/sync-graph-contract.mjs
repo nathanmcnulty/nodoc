@@ -42,7 +42,8 @@ async function loadContractPin(pinnedSpec) {
   return pin;
 }
 
-export async function syncGraphContracts({ outputDir, fetchImpl = fetch, pinnedSpec = null, commitSha = null } = {}) {
+export async function syncGraphContracts({ outputDir, fetchImpl = fetch, pinnedSpec = null, commitSha = null,
+  githubToken = process.env.NODOC_GITHUB_API_TOKEN || null } = {}) {
   if (!outputDir) throw new Error("Graph contract synchronization requires outputDir.");
   const pin = pinnedSpec ? await loadContractPin(pinnedSpec) : null;
   if (commitSha !== null) validateCommit(commitSha);
@@ -50,7 +51,9 @@ export async function syncGraphContracts({ outputDir, fetchImpl = fetch, pinnedS
   commitSha ??= pin?.commitSha ?? null;
   if (commitSha === null) {
     const commitResponse = await fetchImpl(`https://api.github.com/repos/${repository}/commits/master`, {
-      headers: { Accept: "application/vnd.github+json", "User-Agent": "nodoc-graph-contract-sync" },
+      // Optional token avoids the shared unauthenticated API rate limit on hosted runners.
+      headers: { Accept: "application/vnd.github+json", "User-Agent": "nodoc-graph-contract-sync",
+        ...(githubToken ? { Authorization: `Bearer ${githubToken}` } : {}) },
     });
     if (!commitResponse.ok) throw new Error(`Graph metadata commit lookup returned HTTP ${commitResponse.status}.`);
     const commit = await commitResponse.json();

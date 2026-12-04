@@ -25,8 +25,10 @@ jobs:
         with:
           persist-credentials: false
       - name: Build the credential-free capture image
+        env:
+          NODOC_GITHUB_API_TOKEN: ${{ github.token }}
         run: |
-          docker build --build-arg SOURCE_REVISION="$GITHUB_SHA" \
+          docker build --secret id=github_api_token,env=NODOC_GITHUB_API_TOKEN --build-arg SOURCE_REVISION="$GITHUB_SHA" \
             --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
             --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
             -f infra/azure-capture/Dockerfile -t "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/nodoc-capture:${GITHUB_SHA}" .
