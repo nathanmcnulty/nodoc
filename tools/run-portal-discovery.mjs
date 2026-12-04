@@ -82,7 +82,7 @@ import {
   validateGraphResearchQueue,
   validateGraphTelemetry,
 } from "./graph-telemetry.mjs";
-import { requireGraphContractCache } from "./graph-contract-cache.mjs";
+import { loadGraphContractCache, requireGraphContractCache } from "./graph-contract-cache.mjs";
 import { planExploration, validateExplorationFrontier, withExploration } from "./portal-discovery-exploration.mjs";
 import { evaluateGraphTelemetryObjectives } from "./graph-telemetry-objectives.mjs";
 
@@ -273,6 +273,7 @@ function parseArgs(argv) {
     graphContractDir: process.env.NODOC_GRAPH_CONTRACT_DIR
       ? path.resolve(process.env.NODOC_GRAPH_CONTRACT_DIR)
       : process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, "nodoc-cdp", "graph-contract") : null,
+    graphContractRequired: Boolean(process.env.NODOC_GRAPH_CONTRACT_DIR),
     graphContractDisabled: false,
     supervisionTimeoutMs: 120000,
     captureSupervisionTimeoutMs: 900000,
@@ -407,6 +408,7 @@ function parseArgs(argv) {
       index += 1;
     } else if (argument === "--graph-contract-dir" && next) {
       args.graphContractDir = path.resolve(next);
+      args.graphContractRequired = true;
       index += 1;
     } else if (argument === "--no-graph-contract") {
       args.graphContractDisabled = true;
@@ -1840,7 +1842,20 @@ async function main() {
         };
         await writeFile(path.join(args.artifacts, "representative-state-matrix.json"), `${JSON.stringify(representativeStateMatrix, null, 2)}\n`, "utf8");
       }
-      const graphContracts = args.graphContractDisabled ? null : await requireGraphContractCache(args.graphContractDir);
+      // An explicitly configured contract (job env or flag) or Graph objectives fail closed; otherwise a missing
+      // local cache is recorded as an explicit unavailable status rather than silently producing a null snapshot.
+      const graphContractRequired = args.graphContractRequired || (recipe?.graphTelemetryObjectives?.length ?? 0) > 0;
+      const graphContracts = args.graphContractDisabled
+        ? null
+        : graphContractRequired
+          ? await requireGraphContractCache(args.graphContractDir)
+          : await loadGraphContractCache(args.graphContractDir);
+      runState.graphContract = args.graphContractDisabled
+        ? { status: "disabled" }
+        : graphContracts
+          ? { status: "loaded", ...graphContracts.contractSnapshot }
+          : { status: "unavailable", reason: "Graph contract cache is missing; undocumented-candidate classification was skipped." };
+      if (runState.graphContract.status === "unavailable") process.stderr.write(`warning: ${runState.graphContract.reason}\n`);
       graphTelemetry = buildGraphTelemetry({ apiRecords: analysisApiRecords, ...(graphContracts ?? {}) });
       validateGraphTelemetry(graphTelemetry);
       await writeFile(
