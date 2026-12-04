@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "kind": "known-refresh-approval-review",
+  "gate": "automated-agent-review-v1",
+  "recipePath": "tools/capture-recipes/m365-admin-teams-concierge-body-20261030.json",
+  "specId": "m365-admin",
+  "packetSha256": "3384a005abbcec823b758748eeca8bc5b81f989f07e9d34efdf29a542a11fc8c",
+  "reviewed": {
+    "bindingDigest": "b20034456c4ff60b58e4cd3505330730dea3a4bc46c296cc1716ff639dcaa14d",
+    "recipeSha256": "58c3ab2e60750399fc417f50e65bfadf157be2fb0e1dd05bbd32178f96672e0d",
+    "approvalArtifact": "tools/frontier-approvals/m365-admin-teams-concierge-body-20261030.json",
+    "approvalDigest": "b7c1202fcbc8778f86f8f708c5cd16c64c7f7da49a3e30fe8aa1303b7d447f8f",
+    "approvalExpiresAt": "2026-10-31T11:29:02.214Z"
+  },
+  "codeChecks": {
+    "approvalDigestMatches": true,
+    "approvalExpired": true,
+    "executionBinding": "legacy-non-runnable",
+    "liveAuthorityRecorded": false,
+    "materialized": true,
+    "runtimeVariables": false,
+    "observeOnlyPolicy": true,
+    "responseBodyLimitsExplicit": false,
+    "inMonthlyPortfolio": false,
+    "privacy": {
+      "status": "pass",
+      "findings": []
+    },
+    "renewalEligible": false
+  },
+  "monthlyObservations": {
+    "source": "monthly-2026-12 private archive manifests (19-portal rotation, captured 2026-12-03)",
+    "method": "GET",
+    "host": "admin.microsoft.com",
+    "allRoutesObservedByMonthly": false,
+    "routeCoverage": [
+      {
+        "route": "/api/concierge/DefaultMinimizeSupportWidget",
+        "monthlyHits": []
+      }
+    ]
+  },
+  "author": {
+    "model": "copilot-auto-orchestrator"
+  },
+  "reviewer": {
+    "model": "claude-opus-5.5",
+    "reasoning": "xhigh",
+    "channel": "agent-subagent"
+  },
+  "decision": "retire",
+  "rationale": "codeChecks: renewalEligible=false (legacy-non-runnable, liveAuthorityRecorded=false, no explicit body limits); the approval is liveAuthorized=false with status 'VALIDATION-FIXTURE-ONLY-pending-actual-Luna-review-and-canonical-registration' and expired 2026-10-31T11:29Z. The December monthly rotation recorded no hit for GET admin.microsoft.com /api/concierge/DefaultMinimizeSupportWidget, so retirement leaves a monthly coverage gap for this Teams-dashboard-emitted operation. No freshObjective is recorded and the evaluation already holds a complete successful primary response, so recapture is unnecessary; a never-authorized fixture with no execution lane meets the retire policy. [monthly-coverage-gap]",
+  "reviewedAt": "2026-12-04T19:11:11.173Z",
+  "monthlyCoverageGap": true,
+  "reviewBatch": "batch-b"
+}

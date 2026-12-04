@@ -42,7 +42,7 @@
     "capture=m365-groups-current-shape"
   ],
   "knownOperationRefresh": {
-    "status": "active",
+    "status": "retired",
     "method": "GET",
     "host": "admin.cloud.microsoft",
     "routes": [
@@ -67,7 +67,12 @@
       "m365-groups-current-loop-user-goal-20261106"
     ],
     "approvalArtifact": "tools/frontier-approvals/m365-admin-shell-loop-20261106.json",
-    "approvalDigest": "80e5db9054dec88149637d2f4fa3818be9c07a7642eec0f74fa506db67588963"
+    "approvalDigest": "80e5db9054dec88149637d2f4fa3818be9c07a7642eec0f74fa506db67588963",
+    "retirement": {
+      "receiptPath": "tools/approval-reviews/m365-admin-shell-loop-20261106-20261204.json",
+      "receiptSha256": "52a167e1b9b94311245cb73a4b06d97956523a970a60138c35f8502d777dba59",
+      "reviewedAt": "2026-12-04T19:11:11.173Z"
+    }
   },
   "responseBodyLimits": {
     "perBodyBytes": 4194304,

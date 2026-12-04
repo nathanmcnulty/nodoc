@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "kind": "known-refresh-approval-review",
+  "gate": "automated-agent-review-v1",
+  "recipePath": "tools/capture-recipes/security-copilot-known-refresh-20261029.json",
+  "specId": "security-copilot",
+  "packetSha256": "db6127f3b9cce0dd490a944fd7e9891532ddc091169815d9f6ac7778ce2bb1f4",
+  "reviewed": {
+    "bindingDigest": "2ee2d5460d98f838d104d223067a695677778cd9148aabf4e810322fa229c69c",
+    "recipeSha256": "93292ffafe5e1cad408948c3098b4ae3fdde3c277e1932e1ee5e58548d81b4c9",
+    "approvalArtifact": "tools/frontier-approvals/security-copilot-refresh-20261029.json",
+    "approvalDigest": "21c9f5865ac444e10a05d232df643c7c89297e63fc832f986e4791c89cec51b2",
+    "approvalExpiresAt": "2026-10-31T08:00:00.000Z"
+  },
+  "codeChecks": {
+    "approvalDigestMatches": true,
+    "approvalExpired": true,
+    "executionBinding": "legacy-non-runnable",
+    "liveAuthorityRecorded": true,
+    "materialized": true,
+    "runtimeVariables": false,
+    "observeOnlyPolicy": true,
+    "responseBodyLimitsExplicit": false,
+    "inMonthlyPortfolio": false,
+    "privacy": {
+      "status": "pass",
+      "findings": []
+    },
+    "renewalEligible": false
+  },
+  "monthlyObservations": {
+    "source": "monthly-2026-12 private archive manifests (19-portal rotation, captured 2026-12-03)",
+    "method": "GET",
+    "host": "api.securityplatform.microsoft.com",
+    "allRoutesObservedByMonthly": true,
+    "routeCoverage": [
+      {
+        "route": "/provisioning/checkTenant",
+        "monthlyHits": [
+          {
+            "portal": "security-copilot",
+            "statuses": [
+              200
+            ],
+            "complete": true,
+            "capturedAt": "2026-12-03T14:42:40.757Z"
+          }
+        ]
+      }
+    ]
+  },
+  "author": {
+    "model": "copilot-auto-orchestrator"
+  },
+  "reviewer": {
+    "model": "claude-opus-5.5",
+    "reasoning": "xhigh",
+    "channel": "agent-subagent"
+  },
+  "decision": "retire",
+  "rationale": "codeChecks: legacy-non-runnable (no executionDigest), responseBodyLimitsExplicit false, renewalEligible false, so the expired approval cannot become a runnable contract and no run is planned. The December monthly rotation observed GET api.securityplatform.microsoft.com/provisioning/checkTenant on security-copilot with HTTP 200 and a complete body. Retire as superseded by the monthly lane, which now provides current status and body evidence.",
+  "reviewedAt": "2026-12-04T19:11:11.173Z",
+  "monthlyCoverageGap": false,
+  "reviewBatch": "batch-c"
+}

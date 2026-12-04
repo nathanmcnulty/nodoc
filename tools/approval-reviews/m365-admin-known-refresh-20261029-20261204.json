@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "kind": "known-refresh-approval-review",
+  "gate": "automated-agent-review-v1",
+  "recipePath": "tools/capture-recipes/m365-admin-known-refresh-20261029.json",
+  "specId": "m365-admin",
+  "packetSha256": "dcacf52c91f156f05373a0019edbb318885cde34e0d25ace3fa109da855a5bb9",
+  "reviewed": {
+    "bindingDigest": "aacc7e9f01986f25141f7252f1f4100ef3a4f7c343e8c7b4252ccaa1be3f3095",
+    "recipeSha256": "bd9e4a9b93585aa45d5c2dcaea9696a62c5e63ef37b8e4f406d9acd4095897ec",
+    "approvalArtifact": "tools/frontier-approvals/m365-admin-refresh-20261029.json",
+    "approvalDigest": "87fd0c9c232119cf942d695228dfc5da08440a22214813391bae89c8b7fc24f8",
+    "approvalExpiresAt": "2026-12-03T08:00:00.000Z"
+  },
+  "codeChecks": {
+    "approvalDigestMatches": true,
+    "approvalExpired": true,
+    "executionBinding": "bound",
+    "liveAuthorityRecorded": true,
+    "materialized": true,
+    "runtimeVariables": false,
+    "observeOnlyPolicy": true,
+    "responseBodyLimitsExplicit": true,
+    "inMonthlyPortfolio": false,
+    "privacy": {
+      "status": "pass",
+      "findings": []
+    },
+    "renewalEligible": true
+  },
+  "monthlyObservations": {
+    "source": "monthly-2026-12 private archive manifests (19-portal rotation, captured 2026-12-03)",
+    "method": "GET",
+    "host": "admin.cloud.microsoft",
+    "allRoutesObservedByMonthly": false,
+    "routeCoverage": [
+      {
+        "route": "/admin/api/groups/permissions",
+        "monthlyHits": []
+      }
+    ]
+  },
+  "author": {
+    "model": "copilot-auto-orchestrator"
+  },
+  "reviewer": {
+    "model": "claude-opus-5.5",
+    "reasoning": "xhigh",
+    "channel": "agent-subagent"
+  },
+  "decision": "retire",
+  "rationale": "codeChecks: renewalEligible=true (bound execution, materialized, no runtime variables, explicit body limits, privacy pass) with a matching approval digest that expired 2026-12-03T08:00Z, but renewal is not permitted because no scheduled or planned bounded run will consume it and the recipe is not in the monthly portfolio. The December rotation recorded no hit for GET admin.cloud.microsoft /admin/api/groups/permissions, so retirement leaves a monthly coverage gap; this contract is the only lane for that operation and can be reintroduced as a new approval when a run is actually planned. No freshObjective is recorded and the 2026-11-26 owner-authorized refresh already observed a complete 200 under executionDigest 6f49ac33, so recapture is not required; that terminal's pending independent re-review and unpromoted candidates remain separate follow-ups. [monthly-coverage-gap]",
+  "reviewedAt": "2026-12-04T19:11:11.173Z",
+  "monthlyCoverageGap": true,
+  "reviewBatch": "batch-b"
+}

@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "kind": "known-refresh-approval-review",
+  "gate": "automated-agent-review-v1",
+  "recipePath": "tools/capture-recipes/teams-gap-remediation-20261030.json",
+  "specId": "teams",
+  "packetSha256": "37178dd8c27b198387aafe246c776a781546cffaf1e101576614017a97620283",
+  "reviewed": {
+    "bindingDigest": "901f3c585168b2d85536078de40f6b9ac88bb172d21c14e9ac5c3f2742af9120",
+    "recipeSha256": "e6471e3e49a809635cca1d60733918d7342c3d431687581890a23de7282c25b0",
+    "approvalArtifact": "tools/frontier-approvals/teams-gap-remediation-20261030.json",
+    "approvalDigest": "7857fb9f84cb520903d4fa91cdfc23485bc3cb944ac23f0267c35fe19cd143f3",
+    "approvalExpiresAt": "2026-10-31T09:57:22.444Z"
+  },
+  "codeChecks": {
+    "approvalDigestMatches": true,
+    "approvalExpired": true,
+    "executionBinding": "legacy-non-runnable",
+    "liveAuthorityRecorded": true,
+    "materialized": true,
+    "runtimeVariables": false,
+    "observeOnlyPolicy": true,
+    "responseBodyLimitsExplicit": false,
+    "inMonthlyPortfolio": false,
+    "privacy": {
+      "status": "pass",
+      "findings": []
+    },
+    "renewalEligible": false
+  },
+  "monthlyObservations": {
+    "source": "monthly-2026-12 private archive manifests (19-portal rotation, captured 2026-12-03)",
+    "method": "GET",
+    "host": "noneu-admin.teams.microsoft.com",
+    "allRoutesObservedByMonthly": true,
+    "routeCoverage": [
+      {
+        "route": "/api/v1/userpreference",
+        "monthlyHits": [
+          {
+            "portal": "teams",
+            "statuses": [
+              204
+            ],
+            "complete": false,
+            "capturedAt": "2026-12-03T13:12:07.772Z"
+          }
+        ]
+      }
+    ]
+  },
+  "author": {
+    "model": "copilot-auto-orchestrator"
+  },
+  "reviewer": {
+    "model": "claude-opus-5.5",
+    "reasoning": "xhigh",
+    "channel": "agent-subagent"
+  },
+  "decision": "retire",
+  "rationale": "codeChecks: legacy-non-runnable, responseBodyLimitsExplicit false, renewalEligible false, and the approval status is proposal-only-not-issued-until-actual-independent-review-and-root-application, so it was never authorized. The December monthly rotation observed GET noneu-admin.teams.microsoft.com/api/v1/userpreference on teams with HTTP 204 (no body), while teams openapi.yml holds complete HTTP 200 bodies from 2026-10-29 and 2026-10-30 (request-5b1875b8cfa001a31562) and declares only 200/401/403 for this GET. The undeclared 204 is a spec-reconciliation item for the monthly evidence (no cause inferred), not a reason to run this proposal, since the monthly lane already supplies current status evidence. Retire as a never-issued proposal superseded by the monthly lane.",
+  "reviewedAt": "2026-12-04T19:11:11.173Z",
+  "monthlyCoverageGap": false,
+  "reviewBatch": "batch-c"
+}

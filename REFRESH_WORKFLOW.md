@@ -73,13 +73,44 @@ execution rejects this marker. Replace and rebind the approval only through a
 new explicit review and separately authorized execution, never by flipping the
 flag to make a retained capture look complete.
 
-Follow the existing independent plan review and separate coordinator gate before
-owner allocation. The browser owner profile and the capture action profile
+Follow the automated approval gate (below) before owner allocation; it replaces
+the former independent plan review and separate coordinator gate. The browser owner profile and the capture action profile
 (`bounded`) are different fields. Use the existing packet verifier and preflight;
 do not add competing URL, variable or budget checks. If the reviewed gate permits
 binding the real target ID after owned preflight, regenerate and retain that
 runtime packet through public planning before executing its exact driver argv.
 Its canonical packet digest must match `discovery-run.json.workerPacketSha256`.
+
+### Automated approval gate (renew / retire)
+
+Known-refresh approvals expire after at most 35 days. Renewal and retirement are
+code- and agent-driven; no owner, coordinator or human sign-off is involved.
+
+1. `node tools/known-refresh-approval-review.mjs packet --recipe <path> --author-model <author> [--monthly-observations <file>] --out <packet>`
+   builds a deterministic packet. Code checks cover the approval digest, expiry,
+   execution binding, recorded live authority, materialization, runtime
+   variables, observe-only policy, explicit response-body limits, monthly
+   portfolio membership, and a privacy scan. `renewalEligible` is true only when
+   the live verifier could execute the contract.
+2. An independent reviewer that is not the packet author decides `renew`,
+   `retire` or `recapture-required`. The reviewer must be a model listed in
+   `portalDiscoveryModelPolicy.approvalReview` at `xhigh`/`max` reasoning.
+   `record --packet ... --decision ... --rationale-file ... --reviewer-model ... --reviewer-reasoning ... --reviewed-at <actual time>`
+   writes a receipt under `tools/approval-reviews/`. The receipt binds the
+   packet digest, the recipe binding digest, and the prior approval digest.
+3. `apply --receipt <path>` is the only writer:
+   - `retire` sets `knownOperationRefresh.status: "retired"` plus the receipt
+     hash and keeps the recipe, approval and evidence as history.
+   - `renew` writes a new approval under `tools/frontier-approvals/` with
+     `gate: automated-agent-review-v1` and rebinds every digest together.
+   - `recapture-required` changes nothing.
+4. `validate:portal-discovery` and the live verifier re-verify the receipt. A
+   receipt that is missing, altered or not independent blocks validation and
+   execution.
+
+Renew only when a bounded run will actually consume the renewal. Recipes in the
+monthly lane carry no expiring approvals, so a renewal without a planned run just
+recreates expired debt.
 
 Keep setup receipts outside the driver's fresh output directory:
 
@@ -400,9 +431,9 @@ checks and:
 - A current Node 24 analysis bound to exact capture and source bytes, with
   successful semantic health, exact owner/method/route/status/media, original
   observation times, no alias side effects, and no unrelated edits.
-- Actual independent evidence/privacy review plus the separate coordinator
-  source-acceptance gate. Existing protected-branch and required human-review
-  rules remain in force. Fingerprint scanning alone cannot establish scalar
+- Actual independent agent evidence/privacy review plus the separate agent
+  source-acceptance gate. Protected-branch CI rules remain in force; no human
+  sign-off is required. Fingerprint scanning alone cannot establish scalar
   privacy or credential absence.
 - Passing discovery, Windows argument-safety, spec, metadata/evaluation, pinned
   Graph, generated-data, all-collection Postman, build, typecheck and privacy

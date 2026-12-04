@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "kind": "known-refresh-approval-review",
+  "gate": "automated-agent-review-v1",
+  "recipePath": "tools/capture-recipes/m365-apps-inventory-known-refresh-20261029.json",
+  "specId": "m365-apps-inventory",
+  "packetSha256": "bdbbbf8c6e8cc18cb302bd8e0c8615bdcca339d222555ff5bcc8de36dd2a2d5a",
+  "reviewed": {
+    "bindingDigest": "87af845ace1046bc45a8a7e8de26eaab0c7cab8aa97ff3fec409de376bc22fd4",
+    "recipeSha256": "d6b7c4e411e41b527cf8b0647fac58cf231f71163747c37e9016885af3f63aec",
+    "approvalArtifact": "tools/frontier-approvals/m365-apps-inventory-refresh-20261029.json",
+    "approvalDigest": "94df3c1b77f7649dcc56ae42bb54a5d40b5d1a1fa28735ef4f312d953acb67ab",
+    "approvalExpiresAt": "2026-10-31T08:00:00.000Z"
+  },
+  "codeChecks": {
+    "approvalDigestMatches": true,
+    "approvalExpired": true,
+    "executionBinding": "legacy-non-runnable",
+    "liveAuthorityRecorded": true,
+    "materialized": true,
+    "runtimeVariables": false,
+    "observeOnlyPolicy": true,
+    "responseBodyLimitsExplicit": false,
+    "inMonthlyPortfolio": false,
+    "privacy": {
+      "status": "pass",
+      "findings": []
+    },
+    "renewalEligible": false
+  },
+  "monthlyObservations": {
+    "source": "monthly-2026-12 private archive manifests (19-portal rotation, captured 2026-12-03)",
+    "method": "GET",
+    "host": "query.inventory.insights.office.net",
+    "allRoutesObservedByMonthly": false,
+    "routeCoverage": [
+      {
+        "route": "/inventory/api/Devices/GetDeviceSummary",
+        "monthlyHits": []
+      }
+    ]
+  },
+  "author": {
+    "model": "copilot-auto-orchestrator"
+  },
+  "reviewer": {
+    "model": "claude-opus-5.5",
+    "reasoning": "xhigh",
+    "channel": "agent-subagent"
+  },
+  "decision": "retire",
+  "rationale": "codeChecks: renewalEligible=false (legacy-non-runnable, no explicit body limits); the approval expired 2026-10-31 and the recipe is outside the monthly portfolio, so it has no execution lane. The December monthly rotation recorded no hit for GET query.inventory.insights.office.net /inventory/api/Devices/GetDeviceSummary, even though this recipe's states derive from m365-apps-inventory-deep.json, which the monthly m365-apps-inventory entry runs; retirement leaves a monthly coverage gap (absence does not establish removal). No freshObjective is recorded and the evaluation requires a new body/state objective before another capture, so retire rather than recapture. [monthly-coverage-gap]",
+  "reviewedAt": "2026-12-04T19:11:11.173Z",
+  "monthlyCoverageGap": true,
+  "reviewBatch": "batch-b"
+}

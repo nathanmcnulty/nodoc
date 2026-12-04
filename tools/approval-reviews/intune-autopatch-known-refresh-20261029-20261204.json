@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "kind": "known-refresh-approval-review",
+  "gate": "automated-agent-review-v1",
+  "recipePath": "tools/capture-recipes/intune-autopatch-known-refresh-20261029.json",
+  "specId": "intune-autopatch",
+  "packetSha256": "3d6baee1d749e90f97bd57f0da473c0329a043d7005be438c859cee7d91091f9",
+  "reviewed": {
+    "bindingDigest": "7c5ad2d1ae1f0e4c470125a40fc8c4d7199fbc6583816c0c1e57672f45c068a5",
+    "recipeSha256": "b3986f1d7d9d791cf2d50eb91e95baf96cda65e27b49ef3e845a5a7f1b8f90d6",
+    "approvalArtifact": "tools/frontier-approvals/intune-autopatch-refresh-20261029.json",
+    "approvalDigest": "435cb13e8b10e254eb44bbfd57acc21bea852f3994e716f45085b82e1aa3f73c",
+    "approvalExpiresAt": "2026-10-31T08:00:00.000Z"
+  },
+  "codeChecks": {
+    "approvalDigestMatches": true,
+    "approvalExpired": true,
+    "executionBinding": "legacy-non-runnable",
+    "liveAuthorityRecorded": true,
+    "materialized": true,
+    "runtimeVariables": false,
+    "observeOnlyPolicy": true,
+    "responseBodyLimitsExplicit": false,
+    "inMonthlyPortfolio": false,
+    "privacy": {
+      "status": "pass",
+      "findings": []
+    },
+    "renewalEligible": false
+  },
+  "monthlyObservations": {
+    "source": "monthly-2026-12 private archive manifests (19-portal rotation, captured 2026-12-03)",
+    "method": "GET",
+    "host": "services.autopatch.microsoft.com",
+    "allRoutesObservedByMonthly": true,
+    "routeCoverage": [
+      {
+        "route": "/tenant-management/v1/Enrollment/Starter/featureEnablementStatus",
+        "monthlyHits": [
+          {
+            "portal": "intune-portal",
+            "statuses": [
+              200
+            ],
+            "complete": false,
+            "capturedAt": "2026-12-03T10:04:35.543Z"
+          }
+        ]
+      }
+    ]
+  },
+  "author": {
+    "model": "copilot-auto-orchestrator"
+  },
+  "reviewer": {
+    "model": "claude-opus-5.5",
+    "reasoning": "xhigh",
+    "channel": "agent-subagent"
+  },
+  "decision": "retire",
+  "rationale": "codeChecks: renewalEligible=false and approvalExpired=true, executionBinding=legacy-non-runnable, responseBodyLimitsExplicit=false (runtimeVariables=false, privacy pass). Monthly coverage: GET services.autopatch.microsoft.com /tenant-management/v1/Enrollment/Starter/featureEnablementStatus was observed on 2026-12-03 with HTTP 200 only by the intune-portal run (complete=false; that run was recorded as blocked). The spec retains a 2026-10-29 HTTP 200 complete, hash-verified body for schema evidence, and no lane runs this recipe, so retire with no coverage gap; monthly coverage currently depends on a single blocked portal run and gives no shape.",
+  "reviewedAt": "2026-12-04T19:11:11.173Z",
+  "monthlyCoverageGap": false,
+  "reviewBatch": "batch-a"
+}

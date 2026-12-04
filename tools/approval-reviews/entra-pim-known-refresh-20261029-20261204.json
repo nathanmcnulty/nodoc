@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "kind": "known-refresh-approval-review",
+  "gate": "automated-agent-review-v1",
+  "recipePath": "tools/capture-recipes/entra-pim-known-refresh-20261029.json",
+  "specId": "entra-pim",
+  "packetSha256": "e4c612385c4cfb50f8a2744af7afdf0b4fd6c52b401e7dd98890fc2fd9208c84",
+  "reviewed": {
+    "bindingDigest": "027e760538e02c131052c0a3cba235aee45f5a463ac0e49124df712e543a3489",
+    "recipeSha256": "b237f8c761d16fbad5d7dfa94689d59275fb7b9015036d61e287bc72244accba",
+    "approvalArtifact": "tools/frontier-approvals/entra-pim-refresh-20261029.json",
+    "approvalDigest": "6db9f8a94fb7f3d94549b1bef5e9a75b957e9826b99622aa8a2338112ab4df87",
+    "approvalExpiresAt": "2026-10-31T08:00:00.000Z"
+  },
+  "codeChecks": {
+    "approvalDigestMatches": true,
+    "approvalExpired": true,
+    "executionBinding": "legacy-non-runnable",
+    "liveAuthorityRecorded": true,
+    "materialized": true,
+    "runtimeVariables": false,
+    "observeOnlyPolicy": true,
+    "responseBodyLimitsExplicit": false,
+    "inMonthlyPortfolio": false,
+    "privacy": {
+      "status": "pass",
+      "findings": []
+    },
+    "renewalEligible": false
+  },
+  "monthlyObservations": {
+    "source": "monthly-2026-12 private archive manifests (19-portal rotation, captured 2026-12-03)",
+    "method": "GET",
+    "host": "api.azrbac.mspim.azure.com",
+    "allRoutesObservedByMonthly": true,
+    "routeCoverage": [
+      {
+        "route": "/api/v2/privilegedAccess/aadRoles/roleAssignments",
+        "monthlyHits": [
+          {
+            "portal": "entra-iga",
+            "statuses": [
+              200
+            ],
+            "complete": false,
+            "capturedAt": "2026-12-03T10:00:47.918Z"
+          },
+          {
+            "portal": "entra-idgov",
+            "statuses": [
+              200
+            ],
+            "complete": false,
+            "capturedAt": "2026-12-03T14:30:16.231Z"
+          }
+        ]
+      }
+    ]
+  },
+  "author": {
+    "model": "copilot-auto-orchestrator"
+  },
+  "reviewer": {
+    "model": "claude-opus-5.5",
+    "reasoning": "xhigh",
+    "channel": "agent-subagent"
+  },
+  "decision": "retire",
+  "rationale": "codeChecks: renewalEligible=false and approvalExpired=true, executionBinding=legacy-non-runnable, responseBodyLimitsExplicit=false (runtimeVariables=false, privacy pass). Monthly coverage: GET api.azrbac.mspim.azure.com /api/v2/privilegedAccess/aadRoles/roleAssignments was observed on 2026-12-03 with HTTP 200 by the entra-iga and entra-idgov portals (complete=false), not by the entra-pim run. The spec retains 2026-10-29 complete, hash-verified 200 responses with populated value arrays for schema evidence, and no lane runs this recipe, so retire with no coverage gap; December provides operation/status freshness only, not shape.",
+  "reviewedAt": "2026-12-04T19:11:11.173Z",
+  "monthlyCoverageGap": false,
+  "reviewBatch": "batch-a"
+}

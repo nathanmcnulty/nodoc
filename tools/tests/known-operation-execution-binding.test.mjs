@@ -118,6 +118,8 @@ test('public planning preserves the unmaterialized blocker before allocating a l
   const input = JSON.parse(await readFile(path.join(repoRoot, 'tools/capture-recipes/m365-admin-shell-loop-20261106.json'), 'utf8'));
   input.knownOperationRefresh.approvalArtifact = 'approvals/known.json';
   input.knownOperationRefresh.approvalExpiresAt = '2099-01-01T00:00:00.000Z';
+  input.knownOperationRefresh.status = 'active';
+  delete input.knownOperationRefresh.retirement;
   const f = await approvedFixture(t, input);
   await f.save({...f.approval, materialized: false});
   await cp(path.join(repoRoot, 'tools'), path.join(f.root, 'tools'), {recursive: true, filter: filename => filename !== path.join(repoRoot, 'tools/tests')});
@@ -242,7 +244,7 @@ test('static metadata distinguishes historical non-runnable approval from new va
   ]) assert.throws(() => classifyKnownOperationExecutionApproval(approval, plan), /full execution approval binding/);
 });
 
-test('registered legacy CLI phase-plan rejects before emitting a worker packet or allocating a ledger', async t => {
+test('retired legacy recipe CLI phase-plan rejects before emitting a worker packet or allocating a ledger', async t => {
   const temporary = await mkdtemp(path.join(os.tmpdir(), 'nodoc-legacy-plan-'));
   t.after(() => rm(temporary, {recursive: true, force: true}));
   const artifacts = path.join(temporary, 'artifacts'), ledger = path.join(temporary, 'ledger.jsonl');
@@ -254,7 +256,7 @@ test('registered legacy CLI phase-plan rejects before emitting a worker packet o
     '--artifacts', artifacts, '--ledger-path', ledger,
   ], {cwd: repoRoot, encoding: 'utf8', maxBuffer: 4 * 1024 * 1024});
   assert.equal(result.status, 2);
-  assert.match(result.stderr, /full execution binding is missing or invalid before browser allocation/);
+  assert.match(result.stderr, /retired by a recorded approval review/);
   assert.equal(result.stdout.trim(), '');
   const state = JSON.parse(await readFile(path.join(artifacts, 'discovery-run.json'), 'utf8'));
   assert.equal(state.status, 'blocked');

@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "kind": "known-refresh-approval-review",
+  "gate": "automated-agent-review-v1",
+  "recipePath": "tools/capture-recipes/m365-admin-shell-loop-20261106.json",
+  "specId": "m365-admin",
+  "packetSha256": "dd18e3c92e0714771dfdc977cfdf6c15fa47d5ff868f3b6c4645c2115281a883",
+  "reviewed": {
+    "bindingDigest": "efc80863e7f1e32114ba72cd2a3883c9c1b301beeb002b0d7116ef5a0d6a5412",
+    "recipeSha256": "ae36aa40dcfbc9a8c55d2d3bd07e5434694f5bf7c09fa6069d240c3aafcd076c",
+    "approvalArtifact": "tools/frontier-approvals/m365-admin-shell-loop-20261106.json",
+    "approvalDigest": "80e5db9054dec88149637d2f4fa3818be9c07a7642eec0f74fa506db67588963",
+    "approvalExpiresAt": "2026-11-07T06:00:00.000Z"
+  },
+  "codeChecks": {
+    "approvalDigestMatches": true,
+    "approvalExpired": true,
+    "executionBinding": "bound",
+    "liveAuthorityRecorded": true,
+    "materialized": true,
+    "runtimeVariables": false,
+    "observeOnlyPolicy": true,
+    "responseBodyLimitsExplicit": true,
+    "inMonthlyPortfolio": false,
+    "privacy": {
+      "status": "pass",
+      "findings": []
+    },
+    "renewalEligible": true
+  },
+  "monthlyObservations": {
+    "source": "monthly-2026-12 private archive manifests (19-portal rotation, captured 2026-12-03)",
+    "method": "GET",
+    "host": "admin.cloud.microsoft",
+    "allRoutesObservedByMonthly": true,
+    "routeCoverage": [
+      {
+        "route": "/admin/api/navigation/darkmode",
+        "monthlyHits": [
+          {
+            "portal": "m365-admin",
+            "statuses": [
+              200
+            ],
+            "complete": true,
+            "capturedAt": "2026-12-03T09:27:57.608Z"
+          }
+        ]
+      }
+    ]
+  },
+  "author": {
+    "model": "copilot-auto-orchestrator"
+  },
+  "reviewer": {
+    "model": "claude-opus-5.5",
+    "reasoning": "xhigh",
+    "channel": "agent-subagent"
+  },
+  "decision": "retire",
+  "rationale": "codeChecks: renewalEligible=true (bound, materialized, no variables, explicit body limits, privacy pass) and the approval expired 2026-11-07T06:00Z, but no bounded run is scheduled to consume a renewal and the approval source status is still pending-actual-independent-review. The packet shows freshObjective=null, yet the approval source (m365-admin-shell-loop-20261106-source.json) records a freshObjective for current-session authentication and current-date shape/error drift beyond the retained October evidence. December evidence satisfies it: the monthly m365-admin portal observed the same GET admin.cloud.microsoft /admin/api/navigation/darkmode with a complete HTTP 200 on 2026-12-03, and the monthly lane recurs. The contract is therefore superseded by the monthly lane, so retire rather than renew or recapture.",
+  "reviewedAt": "2026-12-04T19:11:11.173Z",
+  "monthlyCoverageGap": false,
+  "reviewBatch": "batch-b"
+}

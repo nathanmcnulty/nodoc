@@ -20,6 +20,7 @@ import {
 import { evaluateDiscoverySaturation } from "./discovery-saturation.mjs";
 import { classifyGetProbeUrl } from "./discovery-safety.mjs";
 import { portalDiscoveryModelPolicy } from "./portal-discovery-model-policy.mjs";
+import { readVerifiedReceipt } from "./known-refresh-approval-review.mjs";
 import {
   captureRecipesByTitle,
   crawlMetadataByTitle,
@@ -68,6 +69,7 @@ import {
 import {
   buildKnownOperationRefreshPlan,
   hasUnmaterializedKnownOperationApproval,
+  isRetiredKnownOperationRefresh,
   evaluateKnownOperationRefreshEvidence,
   validateRepresentativeStateMatrix,
 } from "./portal-discovery-evidence-contract.mjs";
@@ -535,8 +537,8 @@ async function selectRecipe(specRecord, explicitRecipe, { requireNovelty = false
       if (recipe.knownOperationRefresh) defaultRecipes.delete(recipePath);
       if (recipe.portal === specRecord.title) {
         if (recipe.noveltyFrontier || recipe.noveltyStatus) noveltyRecipes.push(recipePath);
-        if (recipe.knownOperationRefresh) knownRefreshRecipes.push(recipePath);
-        else matchingDiscoveryRecipes.push(recipePath);
+        if (recipe.knownOperationRefresh && !isRetiredKnownOperationRefresh(recipe)) knownRefreshRecipes.push(recipePath);
+        else if (!recipe.knownOperationRefresh) matchingDiscoveryRecipes.push(recipePath);
       }
     } catch {
       // Recipe parsing is validated separately before capture.
@@ -904,7 +906,15 @@ export async function verifyKnownOperationRefreshApproval(plan, { root = repoRoo
     error.code = 'response-body-policy-unbound';
     throw error;
   }
-  if (approval.decision !== "accept-bounded-known-operation-refresh" || approval.workerModel !== portalDiscoveryModelPolicy.offlineReview.model || !portalDiscoveryModelPolicy.offlineReview.allowedReasoning.includes(approval.workerReasoning) || approval.refreshDigest !== plan.refreshDigest || approval.expiresAt !== plan.approvalExpiresAt || Date.parse(approval.expiresAt) <= Number(now)) throw new Error("known-operation approval binding or expiry is invalid before browser allocation.");
+  const policyModel = approval.workerModel === portalDiscoveryModelPolicy.offlineReview.model && portalDiscoveryModelPolicy.offlineReview.allowedReasoning.includes(approval.workerReasoning);
+  let agentReviewed = false;
+  if (approval.gate === portalDiscoveryModelPolicy.approvalReview.gate) {
+    // Renewals carry no human authority; the recorded agent-review receipt is the authority.
+    const { receipt } = await readVerifiedReceipt(root, approval.source?.artifactPath, approval.source?.artifactSha256, { decision: "renew" });
+    agentReviewed = approval.workerModel === receipt.reviewer.model && approval.workerReasoning === receipt.reviewer.reasoning
+      && approval.expiresAt === receipt.renewal.expiresAt && approval.liveAuthorized === true;
+  }
+  if (approval.decision !== "accept-bounded-known-operation-refresh" || !(policyModel || agentReviewed) || approval.refreshDigest !== plan.refreshDigest || approval.expiresAt !== plan.approvalExpiresAt || Date.parse(approval.expiresAt) <= Number(now)) throw new Error("known-operation approval binding or expiry is invalid before browser allocation.");
   const evidencePath = path.resolve(root, String(approval.source?.artifactPath ?? ""));
   const evidenceRelative = path.relative(root, evidencePath);
   if (!approval.source?.artifactPath || evidenceRelative.startsWith("..") || path.isAbsolute(evidenceRelative)) throw new Error("known-operation approval source escapes the repository.");
@@ -1349,7 +1359,7 @@ async function main() {
     }
     const derivedBaseline = deriveNoveltyBaseline(await loadBundledSpecification(path.resolve(repoRoot, specRecord.specPath)));
     noveltyPlan = buildNoveltyPlan(selectedRecipe, { required: args.requireNovelty, derivedBaseline });
-    knownOperationRefreshPlan = buildKnownOperationRefreshPlan(selectedRecipe, { required: args.requireKnownRefresh, baselineOperations: derivedBaseline.operations });
+    knownOperationRefreshPlan = buildKnownOperationRefreshPlan(selectedRecipe, { required: args.requireKnownRefresh || isRetiredKnownOperationRefresh(selectedRecipe), baselineOperations: derivedBaseline.operations });
     knownOperationRefreshApproval = await verifyKnownOperationRefreshApproval(knownOperationRefreshPlan, { requireLiveAuthority: args.phase !== "analyze" });
     actionBudget = buildActionBudget(selectedRecipe);
     try {

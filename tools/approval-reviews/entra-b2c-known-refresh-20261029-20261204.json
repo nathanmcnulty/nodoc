@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "kind": "known-refresh-approval-review",
+  "gate": "automated-agent-review-v1",
+  "recipePath": "tools/capture-recipes/entra-b2c-known-refresh-20261029.json",
+  "specId": "entra-b2c",
+  "packetSha256": "cc1e12019f25e434bc96cca611ce23eb24c06cad5d2daf6ac5a6fdcf00c35336",
+  "reviewed": {
+    "bindingDigest": "06b7ee8a6e85bb91f1acbb3e9169683c0e522bed9116e92519f4b6fb1444c2fb",
+    "recipeSha256": "19f0adbb70e070fab4a65f1ef891b0a50d360c5c14aa30791d40c687c79f63e4",
+    "approvalArtifact": "tools/frontier-approvals/entra-b2c-refresh-20261029.json",
+    "approvalDigest": "687c8dc122910f2f81d779ca233ddc0395261dfd7253c7330e18db7c3a709cb2",
+    "approvalExpiresAt": "2026-10-31T08:00:00.000Z"
+  },
+  "codeChecks": {
+    "approvalDigestMatches": true,
+    "approvalExpired": true,
+    "executionBinding": "legacy-non-runnable",
+    "liveAuthorityRecorded": true,
+    "materialized": true,
+    "runtimeVariables": false,
+    "observeOnlyPolicy": true,
+    "responseBodyLimitsExplicit": false,
+    "inMonthlyPortfolio": false,
+    "privacy": {
+      "status": "pass",
+      "findings": []
+    },
+    "renewalEligible": false
+  },
+  "monthlyObservations": {
+    "source": "monthly-2026-12 private archive manifests (19-portal rotation, captured 2026-12-03)",
+    "method": "GET",
+    "host": "main.b2cadmin.ext.azure.com",
+    "allRoutesObservedByMonthly": false,
+    "routeCoverage": [
+      {
+        "route": "/api/userAttribute/GetAvailableOutputClaimsList",
+        "monthlyHits": []
+      }
+    ]
+  },
+  "author": {
+    "model": "copilot-auto-orchestrator"
+  },
+  "reviewer": {
+    "model": "claude-opus-5.5",
+    "reasoning": "xhigh",
+    "channel": "agent-subagent"
+  },
+  "decision": "retire",
+  "rationale": "codeChecks: renewalEligible=false and approvalExpired=true, executionBinding=legacy-non-runnable, responseBodyLimitsExplicit=false (runtimeVariables=false, privacy pass). MONTHLY COVERAGE GAP: GetAvailableOutputClaimsList on main.b2cadmin.ext.azure.com was not observed in the 2026-12-03 rotation. Existing spec evidence (the 2026-10-30 feature-gated HTTP 400 with a complete error body) covers the reachable state, the success state needs an unauthorized tenant configuration change, and no lane executes this recipe, so retirement follows from policy. Track the gap alongside the entra-b2c gap-remediation retirement. [monthly-coverage-gap]",
+  "reviewedAt": "2026-12-04T19:11:11.173Z",
+  "monthlyCoverageGap": true,
+  "reviewBatch": "batch-a"
+}

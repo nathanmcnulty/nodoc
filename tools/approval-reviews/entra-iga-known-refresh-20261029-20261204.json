@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "kind": "known-refresh-approval-review",
+  "gate": "automated-agent-review-v1",
+  "recipePath": "tools/capture-recipes/entra-iga-known-refresh-20261029.json",
+  "specId": "entra-iga",
+  "packetSha256": "36fe70c1540ce5813bef046615e6beeea09b01cd508b139a5f2dd96dc35e09bc",
+  "reviewed": {
+    "bindingDigest": "1c34c2e0ca006cec08e8d576ec6e6179e6ad1d6de23435d607d1237acb2cc14e",
+    "recipeSha256": "0ef43ee3dbea6b37fb3e02a0990c9a2ed18ea9b91cea4853b8635d8975c1c92f",
+    "approvalArtifact": "tools/frontier-approvals/entra-iga-refresh-20261029.json",
+    "approvalDigest": "b9c8c5541c4904805b027350bb00be4d440931412ac6b780e17dac278b009103",
+    "approvalExpiresAt": "2026-10-31T08:00:00.000Z"
+  },
+  "codeChecks": {
+    "approvalDigestMatches": true,
+    "approvalExpired": true,
+    "executionBinding": "legacy-non-runnable",
+    "liveAuthorityRecorded": true,
+    "materialized": true,
+    "runtimeVariables": false,
+    "observeOnlyPolicy": true,
+    "responseBodyLimitsExplicit": false,
+    "inMonthlyPortfolio": false,
+    "privacy": {
+      "status": "pass",
+      "findings": []
+    },
+    "renewalEligible": false
+  },
+  "monthlyObservations": {
+    "source": "monthly-2026-12 private archive manifests (19-portal rotation, captured 2026-12-03)",
+    "method": "GET",
+    "host": "elm.iga.azure.com",
+    "allRoutesObservedByMonthly": true,
+    "routeCoverage": [
+      {
+        "route": "/api/v1/accessPackageCatalogs",
+        "monthlyHits": [
+          {
+            "portal": "entra-iga",
+            "statuses": [
+              200
+            ],
+            "complete": true,
+            "capturedAt": "2026-12-03T10:00:47.918Z"
+          }
+        ]
+      }
+    ]
+  },
+  "author": {
+    "model": "copilot-auto-orchestrator"
+  },
+  "reviewer": {
+    "model": "claude-opus-5.5",
+    "reasoning": "xhigh",
+    "channel": "agent-subagent"
+  },
+  "decision": "retire",
+  "rationale": "codeChecks: renewalEligible=false and approvalExpired=true, executionBinding=legacy-non-runnable, responseBodyLimitsExplicit=false (runtimeVariables=false, privacy pass). Monthly coverage: the entra-iga portal observed GET elm.iga.azure.com /api/v1/accessPackageCatalogs on 2026-12-03 with HTTP 200 and a complete response shape. The monthly lane supersedes this known-refresh contract and nothing would consume a renewal, so retire with no coverage gap.",
+  "reviewedAt": "2026-12-04T19:11:11.173Z",
+  "monthlyCoverageGap": false,
+  "reviewBatch": "batch-a"
+}

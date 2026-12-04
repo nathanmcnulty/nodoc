@@ -64,7 +64,7 @@
     }
   ],
   "knownOperationRefresh": {
-    "status": "active",
+    "status": "retired",
     "method": "GET",
     "host": "admin.cloud.microsoft",
     "routes": [
@@ -92,6 +92,11 @@
       "retained-state-provenance-20261030:m365-admin"
     ],
     "approvalArtifact": "tools/frontier-approvals/m365-admin-gap-remediation-20261030.json",
-    "approvalDigest": "a3ebe025495cbb30213158a5f0b0a0e46f6c07bacb389cdb7ce3f3a08fd18c0f"
+    "approvalDigest": "a3ebe025495cbb30213158a5f0b0a0e46f6c07bacb389cdb7ce3f3a08fd18c0f",
+    "retirement": {
+      "receiptPath": "tools/approval-reviews/m365-admin-gap-remediation-20261030-20261204.json",
+      "receiptSha256": "7e81cf463ffee87d1872d0510ceeabc486bde040202e27813062a6c0a195700b",
+      "reviewedAt": "2026-12-04T19:11:11.173Z"
+    }
   }
 }

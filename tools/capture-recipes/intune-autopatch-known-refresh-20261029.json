@@ -46,7 +46,7 @@
     "capture=autopatch-advanced-hub"
   ],
   "knownOperationRefresh": {
-    "status": "active",
+    "status": "retired",
     "method": "GET",
     "host": "services.autopatch.microsoft.com",
     "routes": [
@@ -74,6 +74,11 @@
       "checked-in-ui-state-intune-portal-deep"
     ],
     "approvalArtifact": "tools/frontier-approvals/intune-autopatch-refresh-20261029.json",
-    "approvalDigest": "435cb13e8b10e254eb44bbfd57acc21bea852f3994e716f45085b82e1aa3f73c"
+    "approvalDigest": "435cb13e8b10e254eb44bbfd57acc21bea852f3994e716f45085b82e1aa3f73c",
+    "retirement": {
+      "receiptPath": "tools/approval-reviews/intune-autopatch-known-refresh-20261029-20261204.json",
+      "receiptSha256": "8dbf858e6f5e3ab249ec6f06e5ccd4c64c78af30fdc7c5ac5fefc23e88c6d287",
+      "reviewedAt": "2026-12-04T19:11:11.173Z"
+    }
   }
 }

@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "kind": "known-refresh-approval-review",
+  "gate": "automated-agent-review-v1",
+  "recipePath": "tools/capture-recipes/purview-portal-known-refresh-20261029.json",
+  "specId": "purview-portal",
+  "packetSha256": "a18268a5a17ec24802af2c3acc61f62bfb5f2657e5007ea55e26e7071ccd38c5",
+  "reviewed": {
+    "bindingDigest": "0601c6cd84f5f3a1bcc77cdc048c9d4816438baf503031c992403f9264c36bd6",
+    "recipeSha256": "e3e4fc56a8fd9cf5f0b718ee659cbac43dd38edb72b69cc9c484eb6fce1acc48",
+    "approvalArtifact": "tools/frontier-approvals/purview-portal-refresh-20261029.json",
+    "approvalDigest": "6a84a4086d649ef445a77f52717b8d0a3362cf384b293f279a233caa7ca13df5",
+    "approvalExpiresAt": "2026-10-31T08:00:00.000Z"
+  },
+  "codeChecks": {
+    "approvalDigestMatches": true,
+    "approvalExpired": true,
+    "executionBinding": "legacy-non-runnable",
+    "liveAuthorityRecorded": true,
+    "materialized": true,
+    "runtimeVariables": false,
+    "observeOnlyPolicy": true,
+    "responseBodyLimitsExplicit": false,
+    "inMonthlyPortfolio": false,
+    "privacy": {
+      "status": "pass",
+      "findings": []
+    },
+    "renewalEligible": false
+  },
+  "monthlyObservations": {
+    "source": "monthly-2026-12 private archive manifests (19-portal rotation, captured 2026-12-03)",
+    "method": "GET",
+    "host": "purview.microsoft.com",
+    "allRoutesObservedByMonthly": true,
+    "routeCoverage": [
+      {
+        "route": "/api/v2/auth/GetCachedRoles",
+        "monthlyHits": [
+          {
+            "portal": "purview",
+            "statuses": [
+              200
+            ],
+            "complete": false,
+            "capturedAt": "2026-12-03T10:28:32.171Z"
+          },
+          {
+            "portal": "purview-portal",
+            "statuses": [
+              200
+            ],
+            "complete": true,
+            "capturedAt": "2026-12-03T10:32:58.121Z"
+          }
+        ]
+      }
+    ]
+  },
+  "author": {
+    "model": "copilot-auto-orchestrator"
+  },
+  "reviewer": {
+    "model": "claude-opus-5.5",
+    "reasoning": "xhigh",
+    "channel": "agent-subagent"
+  },
+  "decision": "retire",
+  "rationale": "codeChecks: legacy-non-runnable (no executionDigest), responseBodyLimitsExplicit false, renewalEligible false; the approval expired 2026-10-31 and no bounded run is planned to consume a renewal. The December monthly rotation observed GET purview.microsoft.com/api/v2/auth/GetCachedRoles with HTTP 200 on purview-portal (complete body) and on purview (body not complete), giving current status and body evidence. Retire as superseded by the monthly lane; renewal would only recreate expired-approval debt.",
+  "reviewedAt": "2026-12-04T19:11:11.173Z",
+  "monthlyCoverageGap": false,
+  "reviewBatch": "batch-c"
+}

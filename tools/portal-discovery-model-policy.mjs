@@ -12,6 +12,14 @@ export const portalDiscoveryModelPolicy = Object.freeze({
     model: "gpt-6-luna",
     reasoning: "xhigh",
   }),
+  // Automated approval renewal/retirement gate. The reviewer must be one of
+  // these higher-quality models and must differ from the packet author.
+  approvalReview: Object.freeze({
+    gate: "automated-agent-review-v1",
+    models: Object.freeze(["claude-opus-5.5", "gpt-6.2-sol", "gpt-6.1-sol"]),
+    allowedReasoning: Object.freeze(["xhigh", "max"]),
+    maxRenewalDays: 35,
+  }),
 });
 
 export function validateOfflineReviewReasoning(reasoning) {

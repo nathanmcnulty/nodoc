@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "kind": "known-refresh-approval-review",
+  "gate": "automated-agent-review-v1",
+  "recipePath": "tools/capture-recipes/purview-dlp-sit-remaining-three-20261105.json",
+  "specId": "purview",
+  "packetSha256": "f4149f023ac08be5270f9d3b470ad7aa7cde04ccdd3ed07f2ccee557d2e1f848",
+  "reviewed": {
+    "bindingDigest": "aef9a33b698c2b375b95087bebaff94a763e9ccad84c0407b986f5a453d9f054",
+    "recipeSha256": "ecf7d49a7b7fe60aed2d833142e9522c3558de343d890d82a656d6ad9569ae5d",
+    "approvalArtifact": "tools/frontier-approvals/purview-dlp-sit-remaining-three-20261105.json",
+    "approvalDigest": "04d1cd13628f37adf9c00ae8da19fa73eb1c170e40631859ed84cbd50a7b8039",
+    "approvalExpiresAt": "2026-11-06T05:45:00.000Z"
+  },
+  "codeChecks": {
+    "approvalDigestMatches": true,
+    "approvalExpired": true,
+    "executionBinding": "bound",
+    "liveAuthorityRecorded": false,
+    "materialized": true,
+    "runtimeVariables": true,
+    "observeOnlyPolicy": true,
+    "responseBodyLimitsExplicit": true,
+    "inMonthlyPortfolio": false,
+    "privacy": {
+      "status": "pass",
+      "findings": []
+    },
+    "renewalEligible": false
+  },
+  "monthlyObservations": {
+    "source": "monthly-2026-12 private archive manifests (19-portal rotation, captured 2026-12-03)",
+    "method": "GET",
+    "host": "purview.microsoft.com",
+    "allRoutesObservedByMonthly": true,
+    "routeCoverage": [
+      {
+        "route": "/apiproxy/di/find/DlpSensitiveInformationType",
+        "monthlyHits": [
+          {
+            "portal": "purview",
+            "statuses": [
+              200
+            ],
+            "complete": false,
+            "capturedAt": "2026-12-03T10:28:32.171Z"
+          },
+          {
+            "portal": "purview-portal",
+            "statuses": [
+              200
+            ],
+            "complete": false,
+            "capturedAt": "2026-12-03T10:32:58.121Z"
+          }
+        ]
+      }
+    ]
+  },
+  "author": {
+    "model": "copilot-auto-orchestrator"
+  },
+  "reviewer": {
+    "model": "claude-opus-5.5",
+    "reasoning": "xhigh",
+    "channel": "agent-subagent"
+  },
+  "decision": "retire",
+  "rationale": "codeChecks: renewalEligible=false because runtimeVariables=true and liveAuthorityRecorded=false, despite a bound execution and explicit body limits; the approval is liveAuthorized=false ('proposal-pending-actual-independent-review-and-separate-live-authority') and expired 2026-11-06T05:45Z. The December monthly rotation observed the same GET purview.microsoft.com /apiproxy/di/find/DlpSensitiveInformationType with HTTP 200 in purview and purview-portal, both complete=false. The evaluation already records four complete HTTP 200 bodies meeting the complete-body objective and no freshObjective exists, so retire as superseded by the monthly lane and never authorized.",
+  "reviewedAt": "2026-12-04T19:11:11.173Z",
+  "monthlyCoverageGap": false,
+  "reviewBatch": "batch-b"
+}

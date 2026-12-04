@@ -85,13 +85,36 @@ export function classifyKnownOperationExecutionApproval(approval, rawPlan, { has
   return unmaterialized ? 'unmaterialized-non-runnable' : 'bound';
 }
 
+// Review receipts bind everything an approval governs except the approval
+// pointer, expiry and lifecycle fields that applying the receipt rewrites.
+export function buildApprovalReviewBindingDigest(recipe) {
+  const projection = structuredClone(recipe);
+  delete projection.__resolvedVariableBindingsDigest;
+  if (projection.knownOperationRefresh) {
+    for (const key of ["approvalArtifact", "approvalDigest", "approvalExpiresAt", "status", "retirement"]) delete projection.knownOperationRefresh[key];
+  }
+  return digest(projection);
+}
+
+export function isRetiredKnownOperationRefresh(recipe) {
+  return recipe?.knownOperationRefresh?.status === "retired";
+}
+
 export function buildKnownOperationRefreshPlan(recipe, { required = false, baselineOperations = null } = {}) {
   const contract = recipe?.knownOperationRefresh;
   if (!contract) {
     if (required) fail("selected recipe does not declare knownOperationRefresh metadata.");
     return null;
   }
-  if (contract.status && contract.status !== "active") fail("knownOperationRefresh.status must be active while a refresh contract is runnable.");
+  if (contract.status === "retired") {
+    if (required) {
+      const error = new Error("knownOperationRefresh is retired by a recorded approval review; it is history and is never runnable.");
+      error.code = "known-refresh-retired";
+      throw error;
+    }
+    return null;
+  }
+  if (contract.status && contract.status !== "active") fail("knownOperationRefresh.status must be active or retired.");
   const method = String(contract.method ?? "").toUpperCase();
   if (!methods.has(method)) fail("knownOperationRefresh.method must be a valid observed HTTP method.");
   const host = String(contract.host ?? "").trim().toLowerCase();

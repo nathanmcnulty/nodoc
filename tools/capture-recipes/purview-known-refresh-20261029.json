@@ -52,7 +52,7 @@
     "capture=purview-compliance-manager"
   ],
   "knownOperationRefresh": {
-    "status": "active",
+    "status": "retired",
     "method": "GET",
     "host": "purview.microsoft.com",
     "routes": [
@@ -89,6 +89,11 @@
       "checked-in-ui-state-purview-graph-inventory"
     ],
     "approvalArtifact": "tools/frontier-approvals/purview-refresh-20261029.json",
-    "approvalDigest": "9640afb045a17ead93edb1771f3bbb52db19142c7957f0ec79bdd9060fafdce1"
+    "approvalDigest": "9640afb045a17ead93edb1771f3bbb52db19142c7957f0ec79bdd9060fafdce1",
+    "retirement": {
+      "receiptPath": "tools/approval-reviews/purview-known-refresh-20261029-20261204.json",
+      "receiptSha256": "d0d14f88da6f64fcb0176c415dca1a1f03b1e93401394857d305831036b52736",
+      "reviewedAt": "2026-12-04T19:11:11.173Z"
+    }
   }
 }

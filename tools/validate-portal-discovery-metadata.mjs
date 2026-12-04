@@ -17,11 +17,13 @@ import { buildNoveltyPlan } from "./portal-discovery-novelty.mjs";
 import { buildKnownOperationRefreshPlan, classifyKnownOperationExecutionApproval, isValidKnownOperationRefreshExpiryTimestamp } from "./portal-discovery-evidence-contract.mjs";
 import { validateActiveOperationPlan } from "./portal-discovery-operation-safety.mjs";
 import { validateReviewAttribution } from "./portal-discovery-model-policy.mjs";
+import { validateApprovalReviewState } from "./known-refresh-approval-review.mjs";
 import { validateSurfaces } from "./portal-discovery-surfaces.mjs";
 
 const legacyExecutionApprovals = new Set();
 const boundExecutionApprovals = new Set();
 const unmaterializedExecutionApprovals = new Set();
+const retiredExecutionApprovals = new Set();
 
 const portfolioManifestPath = path.join(repoRoot, "tools", "portal-discovery-portfolio.json");
 
@@ -329,22 +331,26 @@ async function validateRecipeFile(errors, recipePath, expectedSpecId = null) {
         const approval = JSON.parse(stripBom(approvalSource));
         if (approvalDigest !== recipe.knownOperationRefresh.approvalDigest) fail(errors, `${recipePath}: known-operation approval digest mismatch.`);
         validateReviewAttribution(approval);
-        if (approval.decision !== "accept-bounded-known-operation-refresh") fail(errors, `${recipePath}: known-operation approval requires bounded refresh acceptance.`);
-        const plan = buildKnownOperationRefreshPlan(recipe, { required: true });
-        const hasRuntimeVariables = JSON.stringify(recipe).includes("${");
-        const executionBinding = classifyKnownOperationExecutionApproval(approval, plan, { hasRuntimeVariables });
-        (executionBinding === 'bound' ? boundExecutionApprovals : executionBinding === 'unmaterialized-non-runnable' ? unmaterializedExecutionApprovals : legacyExecutionApprovals).add(recipePath);
-        const refreshBindingValid = hasRuntimeVariables
-          ? /^[a-f0-9]{64}$/u.test(String(approval.refreshDigest ?? "")) && approval.sourceRefreshDigest === plan.refreshDigest
-          : approval.refreshDigest === plan.refreshDigest;
-        if (!refreshBindingValid || approval.expiresAt !== plan.approvalExpiresAt || !isValidKnownOperationRefreshExpiryTimestamp(approval.expiresAt) || (expectedSpecId && approval.specId !== expectedSpecId)) fail(errors, `${recipePath}: known-operation approval contract binding or expiry mismatch.`);
-        const sourcePath = String(approval.source?.artifactPath || "").trim();
-        const sourceAbsolute = path.resolve(repoRoot, sourcePath);
-        const sourceRelative = path.relative(repoRoot, sourceAbsolute);
-        if (!sourcePath || sourceRelative.startsWith("..") || path.isAbsolute(sourceRelative)) fail(errors, `${recipePath}: known-operation approval source must remain inside the repository.`);
+        const reviewState = await validateApprovalReviewState(recipe, recipePath, approval, { root: repoRoot });
+        if (reviewState === "retired") retiredExecutionApprovals.add(recipePath);
         else {
-          const source = await readFile(sourceAbsolute);
-          if (createHash("sha256").update(source).digest("hex") !== approval.source.artifactSha256) fail(errors, `${recipePath}: known-operation approval source hash mismatch.`);
+          if (approval.decision !== "accept-bounded-known-operation-refresh") fail(errors, `${recipePath}: known-operation approval requires bounded refresh acceptance.`);
+          const plan = buildKnownOperationRefreshPlan(recipe, { required: true });
+          const hasRuntimeVariables = JSON.stringify(recipe).includes("${");
+          const executionBinding = classifyKnownOperationExecutionApproval(approval, plan, { hasRuntimeVariables });
+          (executionBinding === 'bound' ? boundExecutionApprovals : executionBinding === 'unmaterialized-non-runnable' ? unmaterializedExecutionApprovals : legacyExecutionApprovals).add(recipePath);
+          const refreshBindingValid = hasRuntimeVariables
+            ? /^[a-f0-9]{64}$/u.test(String(approval.refreshDigest ?? "")) && approval.sourceRefreshDigest === plan.refreshDigest
+            : approval.refreshDigest === plan.refreshDigest;
+          if (!refreshBindingValid || approval.expiresAt !== plan.approvalExpiresAt || !isValidKnownOperationRefreshExpiryTimestamp(approval.expiresAt) || (expectedSpecId && approval.specId !== expectedSpecId)) fail(errors, `${recipePath}: known-operation approval contract binding or expiry mismatch.`);
+          const sourcePath = String(approval.source?.artifactPath || "").trim();
+          const sourceAbsolute = path.resolve(repoRoot, sourcePath);
+          const sourceRelative = path.relative(repoRoot, sourceAbsolute);
+          if (!sourcePath || sourceRelative.startsWith("..") || path.isAbsolute(sourceRelative)) fail(errors, `${recipePath}: known-operation approval source must remain inside the repository.`);
+          else {
+            const source = await readFile(sourceAbsolute);
+            if (createHash("sha256").update(source).digest("hex") !== approval.source.artifactSha256) fail(errors, `${recipePath}: known-operation approval source hash mismatch.`);
+          }
         }
       }
     }
@@ -398,7 +404,7 @@ async function main() {
     .filter((value, index, values) => values.indexOf(value) === index)
     .length;
   console.log(`Validated portal discovery metadata for ${specTitles.length} specs and ${recipeCount} capture recipes.`);
-  console.log(`Known-operation execution approvals: ${boundExecutionApprovals.size} structurally bound; ${legacyExecutionApprovals.size} legacy non-runnable pending renewal; ${unmaterializedExecutionApprovals.size} explicitly unmaterialized non-runnable.`);
+  console.log(`Known-operation execution approvals: ${boundExecutionApprovals.size} structurally bound; ${legacyExecutionApprovals.size} legacy non-runnable pending renewal; ${unmaterializedExecutionApprovals.size} explicitly unmaterialized non-runnable; ${retiredExecutionApprovals.size} retired by recorded agent review.`);
 }
 
 main().catch((error) => {

@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "kind": "known-refresh-approval-review",
+  "gate": "automated-agent-review-v1",
+  "recipePath": "tools/capture-recipes/purview-home-announcements-remaining-three-20261105.json",
+  "specId": "purview",
+  "packetSha256": "ac7ba23f3fff10010025ad4fc0f1d817694cb7bf962318e5225b0f9b48124ef5",
+  "reviewed": {
+    "bindingDigest": "6d06bc11b6931c8bdf67652585d37a0ba303f0ef9466a9c9b40a035981a2d9ef",
+    "recipeSha256": "939d3a53c9207f6597b0140b02ba5807ef9976117ed860e184f6c14cb1e4e52f",
+    "approvalArtifact": "tools/frontier-approvals/purview-home-announcements-remaining-three-20261105.json",
+    "approvalDigest": "063b1cec8fe296d7e1a4377f2933baf1064c405b9943edb199cded089d2f35ba",
+    "approvalExpiresAt": "2026-11-06T05:45:00.000Z"
+  },
+  "codeChecks": {
+    "approvalDigestMatches": true,
+    "approvalExpired": true,
+    "executionBinding": "bound",
+    "liveAuthorityRecorded": false,
+    "materialized": true,
+    "runtimeVariables": true,
+    "observeOnlyPolicy": true,
+    "responseBodyLimitsExplicit": true,
+    "inMonthlyPortfolio": false,
+    "privacy": {
+      "status": "pass",
+      "findings": []
+    },
+    "renewalEligible": false
+  },
+  "monthlyObservations": {
+    "source": "monthly-2026-12 private archive manifests (19-portal rotation, captured 2026-12-03)",
+    "method": "GET",
+    "host": "purview.microsoft.com",
+    "allRoutesObservedByMonthly": true,
+    "routeCoverage": [
+      {
+        "route": "/apiproxy/msgraph/v1.0/admin/serviceAnnouncement/messages",
+        "monthlyHits": [
+          {
+            "portal": "purview",
+            "statuses": [
+              200
+            ],
+            "complete": false,
+            "capturedAt": "2026-12-03T10:28:32.171Z"
+          },
+          {
+            "portal": "purview-portal",
+            "statuses": [
+              200
+            ],
+            "complete": false,
+            "capturedAt": "2026-12-03T10:32:58.121Z"
+          }
+        ]
+      }
+    ]
+  },
+  "author": {
+    "model": "copilot-auto-orchestrator"
+  },
+  "reviewer": {
+    "model": "claude-opus-5.5",
+    "reasoning": "xhigh",
+    "channel": "agent-subagent"
+  },
+  "decision": "retire",
+  "rationale": "codeChecks: renewalEligible=false because runtimeVariables=true and liveAuthorityRecorded=false (bound execution, explicit body limits, privacy pass); the approval is liveAuthorized=false pending review and separate live authority, expired 2026-11-06T05:45Z. The December monthly rotation observed the same GET purview.microsoft.com /apiproxy/msgraph/v1.0/admin/serviceAnnouncement/messages with HTTP 200 in purview and purview-portal, both complete=false. The evaluation already records two complete HTTP 200 proxy responses meeting the body objective and no freshObjective exists, so retire as superseded by the monthly lane and never authorized.",
+  "reviewedAt": "2026-12-04T19:11:11.173Z",
+  "monthlyCoverageGap": false,
+  "reviewBatch": "batch-b"
+}

@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "kind": "known-refresh-approval-review",
+  "gate": "automated-agent-review-v1",
+  "recipePath": "tools/capture-recipes/graph-research-intune-advancedhub-flightstatus-20261031.json",
+  "specId": "graph-research",
+  "packetSha256": "f7585f6fd6eebffedb4104c21506bfb8992c3a848afe480802e615ab148fa458",
+  "reviewed": {
+    "bindingDigest": "5d7c6de4fea48badbfeece9e26fa038cceed13ad729a2f557def827e1b74b46e",
+    "recipeSha256": "82904c4a2bb90e10e306a9c0d3977a06c3a1adb4b040fee74377ba7075dc522a",
+    "approvalArtifact": "tools/frontier-approvals/graph-research-intune-advancedhub-flightstatus-20261031.json",
+    "approvalDigest": "7db90ef03ec10d5f849fe7755199902d38212044f347f98832c75b5ed5dad6d8",
+    "approvalExpiresAt": "2026-10-31T11:26:59.993Z"
+  },
+  "codeChecks": {
+    "approvalDigestMatches": true,
+    "approvalExpired": true,
+    "executionBinding": "bound",
+    "liveAuthorityRecorded": false,
+    "materialized": true,
+    "runtimeVariables": false,
+    "observeOnlyPolicy": true,
+    "responseBodyLimitsExplicit": false,
+    "inMonthlyPortfolio": false,
+    "privacy": {
+      "status": "pass",
+      "findings": []
+    },
+    "renewalEligible": false
+  },
+  "monthlyObservations": {
+    "source": "monthly-2026-12 private archive manifests (19-portal rotation, captured 2026-12-03)",
+    "method": "GET",
+    "host": "graph.microsoft.com",
+    "allRoutesObservedByMonthly": true,
+    "routeCoverage": [
+      {
+        "route": "/beta/deviceManagement/retrieveProjectFlightingStatuses(projectNames=null)",
+        "monthlyHits": [
+          {
+            "portal": "intune-autopatch",
+            "statuses": [
+              200
+            ],
+            "complete": false,
+            "capturedAt": "2026-12-03T14:38:40.305Z"
+          },
+          {
+            "portal": "intune-portal",
+            "statuses": [
+              200
+            ],
+            "complete": false,
+            "capturedAt": "2026-12-03T10:04:35.543Z"
+          }
+        ]
+      }
+    ]
+  },
+  "author": {
+    "model": "copilot-auto-orchestrator"
+  },
+  "reviewer": {
+    "model": "claude-opus-5.5",
+    "reasoning": "xhigh",
+    "channel": "agent-subagent"
+  },
+  "decision": "retire",
+  "rationale": "codeChecks: renewalEligible=false and approvalExpired=true, executionBinding=bound with liveAuthorityRecorded=false (validation-fixture-only approval); the evaluation is blocked-prerequisite and the recipe never executed live. Monthly coverage: GET graph.microsoft.com /beta/deviceManagement/retrieveProjectFlightingStatuses(projectNames=null) was observed on 2026-12-03 with HTTP 200 by intune-autopatch and intune-portal (complete=false). The sibling remaining-five run (200, compatible with the typed declarations) and three 2026-08 complete captures in the graph-research spec already cover schema evidence, so this fixture has no unique value; retire with no coverage gap.",
+  "reviewedAt": "2026-12-04T19:11:11.173Z",
+  "monthlyCoverageGap": false,
+  "reviewBatch": "batch-a"
+}

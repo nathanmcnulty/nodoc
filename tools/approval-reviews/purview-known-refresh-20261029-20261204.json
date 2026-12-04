@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "kind": "known-refresh-approval-review",
+  "gate": "automated-agent-review-v1",
+  "recipePath": "tools/capture-recipes/purview-known-refresh-20261029.json",
+  "specId": "purview",
+  "packetSha256": "8ae7af87aeb5d052226e50050df7297097de3af82ca3c792e977bd3f5c27376c",
+  "reviewed": {
+    "bindingDigest": "926738f5c914bf2fdc9a8f7ee2e69465743d70c6bb63c6328684eddb6f8b1cb9",
+    "recipeSha256": "6ceecd462abd841f38f01165b694c600854397c8e3dbd2169009ba9055ff4f50",
+    "approvalArtifact": "tools/frontier-approvals/purview-refresh-20261029.json",
+    "approvalDigest": "9640afb045a17ead93edb1771f3bbb52db19142c7957f0ec79bdd9060fafdce1",
+    "approvalExpiresAt": "2026-10-31T08:00:00.000Z"
+  },
+  "codeChecks": {
+    "approvalDigestMatches": true,
+    "approvalExpired": true,
+    "executionBinding": "legacy-non-runnable",
+    "liveAuthorityRecorded": true,
+    "materialized": true,
+    "runtimeVariables": false,
+    "observeOnlyPolicy": true,
+    "responseBodyLimitsExplicit": false,
+    "inMonthlyPortfolio": false,
+    "privacy": {
+      "status": "pass",
+      "findings": []
+    },
+    "renewalEligible": false
+  },
+  "monthlyObservations": {
+    "source": "monthly-2026-12 private archive manifests (19-portal rotation, captured 2026-12-03)",
+    "method": "GET",
+    "host": "purview.microsoft.com",
+    "allRoutesObservedByMonthly": false,
+    "routeCoverage": [
+      {
+        "route": "/apiproxy/di/find/InsiderRiskEntityList",
+        "monthlyHits": []
+      }
+    ]
+  },
+  "author": {
+    "model": "copilot-auto-orchestrator"
+  },
+  "reviewer": {
+    "model": "claude-opus-5.5",
+    "reasoning": "xhigh",
+    "channel": "agent-subagent"
+  },
+  "decision": "retire",
+  "rationale": "codeChecks: executionBinding legacy-non-runnable (no executionDigest), responseBodyLimitsExplicit false, renewalEligible false; the approval expired 2026-10-31 and no bounded run is planned, so renewal is unavailable under policy. The December monthly rotation recorded no hits for GET purview.microsoft.com/apiproxy/di/find/InsiderRiskEntityList (allRoutesObservedByMonthly false; the purview-deep Insider Risk step did not emit it), so retiring leaves an explicit monthly coverage gap for this operation. Existing evidence in data_infrastructure.yml already holds complete HTTP 200 bodies from 2026-10-29 and 2026-10-30, and the evaluation's nextRequirement says the owning UI, selected target and missing body/state objective must be established before any further capture, so no recorded objective currently justifies recapture. Retire as a non-runnable legacy contract with no execution lane; track the InsiderRiskEntityList monthly gap (latest complete evidence 2026-10-30) and reintroduce it as a new approval if prioritized. [monthly-coverage-gap]",
+  "reviewedAt": "2026-12-04T19:11:11.173Z",
+  "monthlyCoverageGap": true,
+  "reviewBatch": "batch-c"
+}

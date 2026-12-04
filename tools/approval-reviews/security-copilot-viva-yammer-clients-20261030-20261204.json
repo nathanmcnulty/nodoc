@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "kind": "known-refresh-approval-review",
+  "gate": "automated-agent-review-v1",
+  "recipePath": "tools/capture-recipes/security-copilot-viva-yammer-clients-20261030.json",
+  "specId": "security-copilot",
+  "packetSha256": "3720d95b3438c31909eb9dd72ef8f715a7e66cb6e423f3e1f68501455a31606b",
+  "reviewed": {
+    "bindingDigest": "065edc381dd5a810b0f38c458f2eea7588c420ce6e026e993d755d30d9c9f395",
+    "recipeSha256": "4a7a61cbb9b464b98fcb81852fbc4610c09e9ddb5bac3b9b462f8ea371812123",
+    "approvalArtifact": "tools/frontier-approvals/security-copilot-viva-yammer-clients-20261030.json",
+    "approvalDigest": "cb14df9677fa732df1b94a4647ae573ca3f2b59fb7dc636f0c0df85a274d76df",
+    "approvalExpiresAt": "2026-10-31T11:41:36.483Z"
+  },
+  "codeChecks": {
+    "approvalDigestMatches": true,
+    "approvalExpired": true,
+    "executionBinding": "bound",
+    "liveAuthorityRecorded": false,
+    "materialized": true,
+    "runtimeVariables": false,
+    "observeOnlyPolicy": true,
+    "responseBodyLimitsExplicit": false,
+    "inMonthlyPortfolio": false,
+    "privacy": {
+      "status": "pass",
+      "findings": []
+    },
+    "renewalEligible": false
+  },
+  "monthlyObservations": {
+    "source": "monthly-2026-12 private archive manifests (19-portal rotation, captured 2026-12-03)",
+    "method": "GET",
+    "host": "ecs.office.com",
+    "allRoutesObservedByMonthly": true,
+    "routeCoverage": [
+      {
+        "route": "/config/v1/YammerClients/0.0.1",
+        "monthlyHits": [
+          {
+            "portal": "viva-engage",
+            "statuses": [
+              200
+            ],
+            "complete": false,
+            "capturedAt": "2026-12-03T10:35:45.774Z"
+          }
+        ]
+      }
+    ]
+  },
+  "author": {
+    "model": "copilot-auto-orchestrator"
+  },
+  "reviewer": {
+    "model": "claude-opus-5.5",
+    "reasoning": "xhigh",
+    "channel": "agent-subagent"
+  },
+  "decision": "retire",
+  "rationale": "codeChecks: bound, liveAuthorityRecorded false, responseBodyLimitsExplicit false, renewalEligible false; the approval is VALIDATION-FIXTURE-ONLY with liveAuthorized false, so it was never authorized. The prior outcome was healthy-observed (driver OS exit unknown), and the security-copilot spec already records complete HTTP 200 JSON bodies for this route from the 2026-10-31 Viva Engage capture (request-f5d2c40c507207f79dc0). The December monthly rotation observed GET ecs.office.com/config/v1/YammerClients/0.0.1 with HTTP 200 on viva-engage (body not complete), so the route stays covered monthly. Retire as an unauthorized fixture whose body objective is already met; no recorded objective depends on a confirmed process exit.",
+  "reviewedAt": "2026-12-04T19:11:11.173Z",
+  "monthlyCoverageGap": false,
+  "reviewBatch": "batch-c"
+}

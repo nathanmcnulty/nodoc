@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "kind": "known-refresh-approval-review",
+  "gate": "automated-agent-review-v1",
+  "recipePath": "tools/capture-recipes/purview-label-body-enrichment-20261030.json",
+  "specId": "purview",
+  "packetSha256": "451c724373426342923e24c5afc600a6fc66b29d962e0e15cef9eacbcbc27732",
+  "reviewed": {
+    "bindingDigest": "409b94cd1051d55b99ac54842b11c800f959bb905c267ec48f51a6e96d20ac52",
+    "recipeSha256": "ad30fbd8e1f599c6fc229f9585e2a125aa8a3ba20051d9e5939c3bfc29a84d49",
+    "approvalArtifact": "tools/frontier-approvals/purview-label-body-enrichment-20261030.json",
+    "approvalDigest": "15378b964f22c9dc496c5e527f4448e7ed10444cebdc2f792d13a14d3488dd7a",
+    "approvalExpiresAt": "2026-10-31T05:32:57.717Z"
+  },
+  "codeChecks": {
+    "approvalDigestMatches": true,
+    "approvalExpired": true,
+    "executionBinding": "legacy-non-runnable",
+    "liveAuthorityRecorded": true,
+    "materialized": true,
+    "runtimeVariables": true,
+    "observeOnlyPolicy": true,
+    "responseBodyLimitsExplicit": false,
+    "inMonthlyPortfolio": false,
+    "privacy": {
+      "status": "pass",
+      "findings": []
+    },
+    "renewalEligible": false
+  },
+  "monthlyObservations": {
+    "source": "monthly-2026-12 private archive manifests (19-portal rotation, captured 2026-12-03)",
+    "method": "GET",
+    "host": "purview.microsoft.com",
+    "allRoutesObservedByMonthly": true,
+    "routeCoverage": [
+      {
+        "route": "/apiproxy/di/find/Label",
+        "monthlyHits": [
+          {
+            "portal": "purview",
+            "statuses": [
+              200
+            ],
+            "complete": false,
+            "capturedAt": "2026-12-03T10:28:32.171Z"
+          },
+          {
+            "portal": "purview-portal",
+            "statuses": [
+              200
+            ],
+            "complete": false,
+            "capturedAt": "2026-12-03T10:32:58.121Z"
+          }
+        ]
+      }
+    ]
+  },
+  "author": {
+    "model": "copilot-auto-orchestrator"
+  },
+  "reviewer": {
+    "model": "claude-opus-5.5",
+    "reasoning": "xhigh",
+    "channel": "agent-subagent"
+  },
+  "decision": "retire",
+  "rationale": "codeChecks: legacy-non-runnable, runtimeVariables true, responseBodyLimitsExplicit false, renewalEligible false; the approval self-identifies as VALIDATION-FIXTURE-ONLY pending review and registration, so it was never a live authorization. Its body objective is already met: data_infrastructure.yml records a complete HTTP 200 Label response at 2026-10-30T18:27:54Z (request-e376605fa3bb6572ae56). The December monthly rotation observed GET purview.microsoft.com/apiproxy/di/find/Label with HTTP 200 on both purview and purview-portal (bodies not complete), so route/status coverage continues in the monthly lane. Retire as a never-authorized fixture with no execution lane whose objective is already satisfied.",
+  "reviewedAt": "2026-12-04T19:11:11.173Z",
+  "monthlyCoverageGap": false,
+  "reviewBatch": "batch-c"
+}

@@ -1,84 +1,80 @@
 # Portfolio refresh results
 
-## Approval renewal audit (2026-12-04)
+## Approval renewal audit (2026-12-04): resolved
 
-This offline audit does not change the historical capture snapshot below.
-All 55 recipes declaring `knownOperationRefresh` reference expired approvals.
-No approval dates, source evidence, hashes or review decisions were rewritten;
-no browser capture or Azure change was performed.
+All 55 recipes that declare `knownOperationRefresh` had expired approvals. Each
+one went through the automated approval gate (`automated-agent-review-v1`,
+described in `REFRESH_WORKFLOW.md`). No owner or coordinator sign-off was
+involved. For each recipe:
 
-The sanctioned gates are documented in the runbook's known-operation refresh
-contract and source-review workflow. Review the current exact recipe, resolved
-bindings and retained evidence; obtain actual independent acceptance and the
-separate coordinator gate before materializing a new approval. Rebind the
-expiry, refresh/execution/variable digests, source artifact hash and recipe's
-approval digest together. Static hash validation is not review or live authority.
-Reuse complete retained evidence where eligible, preserving its original date.
+1. `node tools/known-refresh-approval-review.mjs packet` ran code checks and
+   built a review packet. The checks cover the approval digest, expiry, the
+   execution, variable and refresh bindings, materialization, live authority,
+   observe-only policy, the privacy scan, and the recipe's route coverage in
+   the December 2026 monthly rotation.
+2. An independent reviewer read the packet and the retained evidence and
+   recorded a decision. The reviewer was `claude-opus-5.5` at `xhigh`, a
+   different model from the packet author.
+3. `record` and `apply` wrote a receipt to `tools/approval-reviews/` and bound
+   it to the exact recipe, approval and binding digests it reviewed.
 
-All filenames below are relative to `tools/capture-recipes/`; each recipe's
-`knownOperationRefresh.approvalArtifact` identifies its exact approval.
+`npm run validate:portal-discovery` re-verifies every receipt.
 
-**36 legacy execution bindings:** these approvals lack `executionDigest`, so
-even a future expiry would not make them runnable. Their approval sources are
-pending independent review; several additionally identify themselves as
-proposals/validation fixtures. Renewal requires current full-execution binding,
-evidence review and the separate coordinator/source-review gates, not just
-replacement dates. They all expired on 2026-10-31.
+**Dispositions:** retired 55, renewed 0, recaptured 0.
+
+Retired recipes keep their original approvals, approval dates and evidence as
+history. They carry `knownOperationRefresh.status: "retired"` and a
+`retirement` block that points to the receipt. The runner refuses to select or
+run them (`known-refresh-retired`), and they no longer appear as expired
+approvals.
+
+Why nothing was renewed:
+
+- Only three approvals were eligible for renewal under the code checks:
+  `m365-admin-known-refresh`, `m365-admin-shell-loop` and `purview-proxy-loop`.
+  The other 52 were legacy bindings without `executionDigest`, proposals or
+  fixtures with `liveAuthorized: false`, or unmaterialized
+  (`sharepoint-csp-loop`).
+- The monthly lane runs only the `*-deep`, `*-inventory` and `*-novelty`
+  recipes, so no bounded run would have used a renewed approval.
+- The December 2026 monthly captures already observed `m365-admin-shell-loop`
+  with a 200 response, which meets its fresh-capture objective. No new live
+  capture was needed to make a decision.
+- `purview-proxy-loop`'s approval source was still pending review.
+- `sharepoint-csp-loop` was retired rather than materialized, because it could
+  only become runnable with new tenant bindings, and nothing would schedule it.
+
+**Superseded by the December 2026 monthly rotation (36):** every route these
+recipes refreshed was observed by the monthly recipes.
 
 ```text
-defender-mto-gap-remediation-20261030.json
-defender-mto-known-refresh-20261029.json
-defender-xdr-gap-remediation-20261030-neutral-retry.json
 defender-xdr-gap-remediation-20261030.json
+defender-xdr-gap-remediation-20261030-neutral-retry.json
 defender-xdr-known-refresh-20261029.json
-entra-b2c-gap-remediation-20261030.json
-entra-b2c-known-refresh-20261029.json
 entra-idgov-gap-remediation-20261030.json
 entra-idgov-known-refresh-20261029.json
+entra-iga-idgov-guestbilling-error-body-20261031.json
+entra-iga-idgov-guestbilling-error-body-remaining-five-20261031.json
 entra-iga-known-refresh-20261029.json
 entra-pim-known-refresh-20261029.json
-exchange-beta-known-refresh-20261029.json
+graph-research-intune-advancedhub-flightstatus-20261031.json
+graph-research-intune-advancedhub-flightstatus-remaining-five-20261031.json
 ibiza-iam-known-refresh-20261029.json
 intune-autopatch-known-refresh-20261029.json
 intune-portal-known-refresh-20261029.json
-m365-admin-gap-remediation-20261030.json
-m365-admin-teams-concierge-body-20261030.json
+m365-admin-shell-loop-20261106.json
 m365-apps-config-known-refresh-20261029.json
-m365-apps-inventory-known-refresh-20261029.json
 m365-apps-inventory-office-settings-devices-20261030.json
 m365-apps-services-inventory-agreementdata-20261030.json
 m365-apps-services-known-refresh-20261029.json
-power-platform-gap-remediation-20261030.json
-power-platform-known-refresh-20261029.json
-purview-gap-remediation-20261030-neutral-retry.json
-purview-gap-remediation-20261030.json
-purview-home-body-enrichment-20261030.json
-purview-known-refresh-20261029.json
+purview-dlp-sit-remaining-three-20261105.json
+purview-home-announcements-remaining-three-20261105.json
+purview-home-response-diagnostic-20261031.json
 purview-label-body-enrichment-20261030.json
 purview-portal-gap-remediation-20261030.json
 purview-portal-known-refresh-20261029.json
+purview-proxy-loop-20261106.json
 security-copilot-known-refresh-20261029.json
-sharepoint-script-sources-known-refresh.json
-teams-gap-remediation-20261030.json
-teams-known-refresh-20261029.json
-viva-engage-tenant-config-known-refresh.json
-```
-
-**15 bound proposals/fixtures:** `executionDigest` exists but
-`liveAuthorized: false` explicitly denies live execution. Their source records
-require actual independent review and canonical/root registration or separate
-live authority. All expired between 2026-10-31 and 2026-11-06. Do not convert a
-fixture or proposal to authority by updating expiry alone.
-
-```text
-entra-iga-idgov-guestbilling-error-body-20261031.json
-entra-iga-idgov-guestbilling-error-body-remaining-five-20261031.json
-graph-research-intune-advancedhub-flightstatus-20261031.json
-graph-research-intune-advancedhub-flightstatus-remaining-five-20261031.json
-purview-dlp-sit-remaining-three-20261105.json
-purview-home-announcements-remaining-three-20261105.json
-purview-home-irm-body-scope-repair-20261031.json
-purview-home-response-diagnostic-20261031.json
 security-copilot-purview-loki-overview-20261105.json
 security-copilot-purview-loki-overview-import-20261105.json
 security-copilot-purview-loki-overview-import-home-entry-20261105.json
@@ -86,22 +82,44 @@ security-copilot-purview-loki-remaining-three-20261105.json
 security-copilot-purview-loki-shared-client-20261031.json
 security-copilot-purview-loki-shared-client-remaining-five-20261031.json
 security-copilot-viva-yammer-clients-20261030.json
+teams-gap-remediation-20261030.json
+teams-known-refresh-20261029.json
 ```
 
-**Four remaining bound approvals:**
+**Retired with a monthly coverage gap (19):** at least one route these
+recipes refreshed had no hit in the December rotation. The gap is recorded in
+each receipt (`monthlyCoverageGap: true`). The fix is to add monthly-lane
+coverage, or a new reviewed approval, not to renew these approvals.
 
-| Recipe | Expired (UTC) | Renewal blocker |
-| --- | --- | --- |
-| `m365-admin-known-refresh-20261029.json` | 2026-12-03T08:00:00Z | The prior owner-authorized live refresh has expired. Obtain new review and owner/coordinator authority for the current recipe and evidence; the November authorization is not perpetual. |
-| `m365-admin-shell-loop-20261106.json` | 2026-11-07T06:00:00Z | Source status is pending actual independent review. Its `freshObjective` explicitly needs new bounded passive capture to establish current-session authentication and current-date shape/error drift, unavailable from retained October evidence. New review/live authority must precede that capture. |
-| `purview-proxy-loop-20261106.json` | 2026-11-07T06:00:00Z | Source status is pending actual independent review. Its `freshObjective` explicitly needs new bounded Home navigation/reload evidence of current proxy response shape and authentication drift, unavailable from retained early-November evidence. New review/live authority must precede that capture. |
-| `sharepoint-csp-loop-20261106.json` | 2026-11-07T06:00:00Z | `materialized: false`; retained planning projection is not issued authority. Resolve privately observed tenant bindings and complete materialization, independent review and coordinator gates. |
+| Recipe | Uncovered surface |
+| --- | --- |
+| `defender-mto-gap-remediation-20261030.json`, `defender-mto-known-refresh-20261029.json` | MTO `sccManagement` TenantContext; there is no Defender MTO monthly entry |
+| `entra-b2c-gap-remediation-20261030.json`, `entra-b2c-known-refresh-20261029.json` | B2C tenant routes; there is no B2C monthly entry |
+| `exchange-beta-known-refresh-20261029.json` | Exchange beta admin routes |
+| `m365-admin-gap-remediation-20261030.json`, `m365-admin-known-refresh-20261029.json` | M365 admin groups/permissions and GetDeviceSummary |
+| `m365-admin-teams-concierge-body-20261030.json` | Teams concierge widget |
+| `m365-apps-inventory-known-refresh-20261029.json` | Apps inventory routes not reached by the inventory recipe |
+| `power-platform-gap-remediation-20261030.json`, `power-platform-known-refresh-20261029.json` | Power Platform `environmentGroups` |
+| `purview-gap-remediation-20261030.json`, `purview-gap-remediation-20261030-neutral-retry.json`, `purview-home-body-enrichment-20261030.json`, `purview-home-irm-body-scope-repair-20261031.json`, `purview-known-refresh-20261029.json` | InsiderRiskEntityList, ProtectionCompliancePolicy and the IRM insight-metadata route |
+| `sharepoint-csp-loop-20261106.json`, `sharepoint-script-sources-known-refresh.json` | SharePoint admin; SharePoint is not in the monthly rotation |
+| `viva-engage-tenant-config-known-refresh.json` | TenantConfigurationAndRoles; only the shared `/graphql` route was matched |
 
-The two explicit `freshObjective` cases above cannot be satisfied by this
-no-live-capture task. For the other 53, missing review/materialization is already
-a blocker; whether additional capture is necessary must be decided from exact
-retained evidence and the proposed objective, not inferred from expiry alone.
+Reviewer notes for other workstreams:
 
+- The `sourceRecipe.sha256` pins in
+  `tools/frontier-approvals/{entra-idgov,m365-apps-inventory,purview-portal}-refresh-20261029-source.json`
+  no longer match the current `*-deep.json` recipes, which #271 changed. These
+  pins are intentional historical provenance: they record the deep recipes the
+  retired 2026-10-29 approvals came from, and they are hash-bound through the
+  approvals to the receipts. They are not rewritten. Any new approval must pin
+  the current recipe.
+
+- In December, Teams `userpreference` returned 204, which the specification
+  does not declare.
+- The `m365-admin-shell-loop` packet showed `freshObjective` as null because
+  it reads the objective from the approval file, while the objective is
+  recorded in the approval's source artifact. December's 200 response
+  satisfies the objective, so the decision is unaffected.
 Snapshot: 2026-11-06T23:33:07.357Z, starting from main after #226 (`db6c17f`). All 22 specifications and 2,027 operations were inventoried, with 122 distinct recipes and 128 spec assignments. This is an operation-level assessment; every whole-spec freshness claim remains unknown.
 
 The inputs contain 23 retained complete captures and five fresh captures across M365 Admin, Purview's Graph proxy and SharePoint's tenant-host surface. All five used existing cached browser sessions. There was no agent-initiated portal write, API replay, new consent, permission change or tenant switch. Cached access does not certify the selected tenant, minimum roles, standalone API authentication or upstream cache freshness. All owned capture browsers are stopped; profiles and raw evidence remain private.

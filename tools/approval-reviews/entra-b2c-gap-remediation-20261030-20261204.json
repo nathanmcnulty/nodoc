@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "kind": "known-refresh-approval-review",
+  "gate": "automated-agent-review-v1",
+  "recipePath": "tools/capture-recipes/entra-b2c-gap-remediation-20261030.json",
+  "specId": "entra-b2c",
+  "packetSha256": "5235c9031c361301541696971022a6af7bc146870044d3bc1df8d0c43436c0a8",
+  "reviewed": {
+    "bindingDigest": "d0b0a7908f8377eddc5536250a8d165d523623fbc429aa771f0f485e72281253",
+    "recipeSha256": "b26b3598b5577378b35253ee2cf76328da2e10e96d4b090697162d050f20d92b",
+    "approvalArtifact": "tools/frontier-approvals/entra-b2c-gap-remediation-20261030.json",
+    "approvalDigest": "3404b2cde43da830e2c3ef33458dd612832de9284d81f6d4c532fbebc9700be6",
+    "approvalExpiresAt": "2026-10-31T09:57:22.444Z"
+  },
+  "codeChecks": {
+    "approvalDigestMatches": true,
+    "approvalExpired": true,
+    "executionBinding": "legacy-non-runnable",
+    "liveAuthorityRecorded": true,
+    "materialized": true,
+    "runtimeVariables": false,
+    "observeOnlyPolicy": true,
+    "responseBodyLimitsExplicit": false,
+    "inMonthlyPortfolio": false,
+    "privacy": {
+      "status": "pass",
+      "findings": []
+    },
+    "renewalEligible": false
+  },
+  "monthlyObservations": {
+    "source": "monthly-2026-12 private archive manifests (19-portal rotation, captured 2026-12-03)",
+    "method": "GET",
+    "host": "main.b2cadmin.ext.azure.com",
+    "allRoutesObservedByMonthly": false,
+    "routeCoverage": [
+      {
+        "route": "/api/userAttribute/GetAvailableOutputClaimsList",
+        "monthlyHits": []
+      }
+    ]
+  },
+  "author": {
+    "model": "copilot-auto-orchestrator"
+  },
+  "reviewer": {
+    "model": "claude-opus-5.5",
+    "reasoning": "xhigh",
+    "channel": "agent-subagent"
+  },
+  "decision": "retire",
+  "rationale": "codeChecks: renewalEligible=false and approvalExpired=true, executionBinding=legacy-non-runnable (runtimeVariables=false, privacy pass); the approval is a never-issued proposal. MONTHLY COVERAGE GAP: GET main.b2cadmin.ext.azure.com /api/userAttribute/GetAvailableOutputClaimsList had no hits in the 2026-12-03 rotation; the entra-b2c monthly run reached b2cadmin only through a different route. The spec already records this recipe's 2026-10-30 HTTP 400 (AADB2C99039, feature-gated) with a complete error body, and a 200 would require enabling self-service sign-up, a tenant change outside read-only capture, so recapture cannot advance the objective. Retire and track the claims-list gap for a possible entra-b2c monthly route addition. [monthly-coverage-gap]",
+  "reviewedAt": "2026-12-04T19:11:11.173Z",
+  "monthlyCoverageGap": true,
+  "reviewBatch": "batch-a"
+}

@@ -303,7 +303,7 @@ import assert from 'node:assert/strict'; import fs from 'node:fs/promises'; impo
 import {pathToFileURL} from 'node:url'; const source=process.argv[2],root=path.dirname(source),load=file=>import(pathToFileURL(path.join(source,'tools',file)));
 const {prepareRecipeForRun}=await load('run-portal-discovery.mjs'),{buildKnownOperationRefreshPlan}=await load('portal-discovery-evidence-contract.mjs');
 const recipePath='tools/capture-recipes/m365-admin-shell-loop-20261106.json', recipe=JSON.parse(await fs.readFile(path.join(source,recipePath),'utf8'));
-recipe.url='https://admin.cloud.microsoft/#/\u0024{view}'; recipe.actions[0]='navigate=https://admin.cloud.microsoft/#/\u0024{view}';
+recipe.url='https://admin.cloud.microsoft/#/\u0024{view}'; recipe.actions[0]='navigate=https://admin.cloud.microsoft/#/\u0024{view}'; recipe.knownOperationRefresh.status='active'; delete recipe.knownOperationRefresh.retirement;
 recipe.knownOperationRefresh.approvalExpiresAt='2099-01-01T00:00:00.000Z'; recipe.knownOperationRefresh.variableBindingsDigest=prepareRecipeForRun(recipe,['view=adminunits']).__resolvedVariableBindingsDigest;
 const plan=buildKnownOperationRefreshPlan(prepareRecipeForRun(recipe,['view=adminunits']),{required:true}), hash=b=>createHash('sha256').update(b).digest('hex');
 const authority='tools/frontier-approvals/managed-fixture-source.json'; await fs.writeFile(path.join(source,authority),'fixture authority only');

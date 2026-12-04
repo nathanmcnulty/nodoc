@@ -60,7 +60,7 @@
     "capture=m365-subscriptions-graph"
   ],
   "knownOperationRefresh": {
-    "status": "active",
+    "status": "retired",
     "method": "GET",
     "host": "admin.cloud.microsoft",
     "routes": [
@@ -104,7 +104,12 @@
       "checked-in-ui-state-m365-admin-graph-inventory"
     ],
     "approvalArtifact": "tools/frontier-approvals/m365-admin-refresh-20261029.json",
-    "approvalDigest": "87fd0c9c232119cf942d695228dfc5da08440a22214813391bae89c8b7fc24f8"
+    "approvalDigest": "87fd0c9c232119cf942d695228dfc5da08440a22214813391bae89c8b7fc24f8",
+    "retirement": {
+      "receiptPath": "tools/approval-reviews/m365-admin-known-refresh-20261029-20261204.json",
+      "receiptSha256": "bbaa769b45b16bc409ff88eb5e34bebd4c6017d5956cd4e512d8755c5d0f8007",
+      "reviewedAt": "2026-12-04T19:11:11.173Z"
+    }
   },
   "responseBodyLimits": {
     "perBodyBytes": 16777216,

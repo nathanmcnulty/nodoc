@@ -51,7 +51,7 @@
     "capture=apps-config-landing"
   ],
   "knownOperationRefresh": {
-    "status": "active",
+    "status": "retired",
     "method": "GET",
     "host": "config.office.com",
     "routes": [
@@ -79,6 +79,11 @@
       "checked-in-ui-state-m365-apps-config-deep"
     ],
     "approvalArtifact": "tools/frontier-approvals/m365-apps-config-refresh-20261029.json",
-    "approvalDigest": "4362b5530cdabbc3bbed24aeac8b3152576a5d27ebbc3c64c3035f9c7adabd44"
+    "approvalDigest": "4362b5530cdabbc3bbed24aeac8b3152576a5d27ebbc3c64c3035f9c7adabd44",
+    "retirement": {
+      "receiptPath": "tools/approval-reviews/m365-apps-config-known-refresh-20261029-20261204.json",
+      "receiptSha256": "84c560a86c7fbad10409df8d8bb66670813e21214375b6b14467c39948be1f48",
+      "reviewedAt": "2026-12-04T19:11:11.173Z"
+    }
   }
 }

@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "kind": "known-refresh-approval-review",
+  "gate": "automated-agent-review-v1",
+  "recipePath": "tools/capture-recipes/defender-xdr-gap-remediation-20261030-neutral-retry.json",
+  "specId": "defender-xdr",
+  "packetSha256": "01ba5f3af5f0c8fed8b3e98303bbae64e33f5f87e261d706d9c24928f511dd38",
+  "reviewed": {
+    "bindingDigest": "6e8346c97eea350abc57fefaaf3bdcc9a227b3bf0c429cbfd2ecef61d8de9816",
+    "recipeSha256": "83b71006d55b714e1db5146a982a7af7019e26f1d280603dbfeb5a1dc03b6ee6",
+    "approvalArtifact": "tools/frontier-approvals/defender-xdr-gap-remediation-20261030-neutral-retry.json",
+    "approvalDigest": "b5982f1b1af79a8b89385adf74216a5ef645a1f5b57ae806a7f4e549c12582aa",
+    "approvalExpiresAt": "2026-10-31T09:57:22.444Z"
+  },
+  "codeChecks": {
+    "approvalDigestMatches": true,
+    "approvalExpired": true,
+    "executionBinding": "legacy-non-runnable",
+    "liveAuthorityRecorded": true,
+    "materialized": true,
+    "runtimeVariables": true,
+    "observeOnlyPolicy": true,
+    "responseBodyLimitsExplicit": false,
+    "inMonthlyPortfolio": false,
+    "privacy": {
+      "status": "pass",
+      "findings": []
+    },
+    "renewalEligible": false
+  },
+  "monthlyObservations": {
+    "source": "monthly-2026-12 private archive manifests (19-portal rotation, captured 2026-12-03)",
+    "method": "GET",
+    "host": "security.microsoft.com",
+    "allRoutesObservedByMonthly": true,
+    "routeCoverage": [
+      {
+        "route": "/apiproxy/mtp/sccManagement/mgmt/TenantContext",
+        "monthlyHits": [
+          {
+            "portal": "defender-xdr",
+            "statuses": [
+              200
+            ],
+            "complete": false,
+            "capturedAt": "2026-12-03T10:42:37.447Z"
+          }
+        ]
+      }
+    ]
+  },
+  "author": {
+    "model": "copilot-auto-orchestrator"
+  },
+  "reviewer": {
+    "model": "claude-opus-5.5",
+    "reasoning": "xhigh",
+    "channel": "agent-subagent"
+  },
+  "decision": "retire",
+  "rationale": "codeChecks: renewalEligible=false and approvalExpired=true, executionBinding=legacy-non-runnable, runtimeVariables=true; the approval is a never-issued proposal. Monthly coverage: GET security.microsoft.com /apiproxy/mtp/sccManagement/mgmt/TenantContext was observed by the defender-xdr portal on 2026-12-03 with HTTP 200 (no complete shape retained; that run was recorded as blocked). Schema evidence remains the retained 2026-10-29 HTTP 200 complete, hash-verified response in the defender-xdr spec, and the evaluation's next step requires establishing a new owning UI/state rather than retrying this recipe. With no execution lane, retirement follows from policy and leaves no coverage gap.",
+  "reviewedAt": "2026-12-04T19:11:11.173Z",
+  "monthlyCoverageGap": false,
+  "reviewBatch": "batch-a"
+}

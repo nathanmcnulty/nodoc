@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "kind": "known-refresh-approval-review",
+  "gate": "automated-agent-review-v1",
+  "recipePath": "tools/capture-recipes/sharepoint-script-sources-known-refresh.json",
+  "specId": "sharepoint-admin",
+  "packetSha256": "c3089e46e0dcda59b54eb3f8ea68cbb9822aef92dde375096c2119b599403bb9",
+  "reviewed": {
+    "bindingDigest": "5f0314e8ff4c383fd7cb677704cc72654d0b0acfa9848a8caf1917ab56f50437",
+    "recipeSha256": "dab05c50635a62b9b26fede8f8aca6958fcd4464910c6413a75e97dd61a2203b",
+    "approvalArtifact": "tools/frontier-approvals/sharepoint-script-sources-refresh-20261029.json",
+    "approvalDigest": "e24d0bd191ecacbe52eea95cf580b6628fe61d323ae7f916d3b2d52617109d2b",
+    "approvalExpiresAt": "2026-10-31T08:00:00.000Z"
+  },
+  "codeChecks": {
+    "approvalDigestMatches": true,
+    "approvalExpired": true,
+    "executionBinding": "legacy-non-runnable",
+    "liveAuthorityRecorded": true,
+    "materialized": true,
+    "runtimeVariables": true,
+    "observeOnlyPolicy": true,
+    "responseBodyLimitsExplicit": false,
+    "inMonthlyPortfolio": false,
+    "privacy": {
+      "status": "pass",
+      "findings": []
+    },
+    "renewalEligible": false
+  },
+  "monthlyObservations": {
+    "source": "monthly-2026-12 private archive manifests (19-portal rotation, captured 2026-12-03)",
+    "method": "GET",
+    "host": "${tenant}-admin.sharepoint.com",
+    "allRoutesObservedByMonthly": false,
+    "routeCoverage": [
+      {
+        "route": "/_api/SPO.SPOContentSecurityPolicyConfiguration",
+        "monthlyHits": []
+      }
+    ]
+  },
+  "author": {
+    "model": "copilot-auto-orchestrator"
+  },
+  "reviewer": {
+    "model": "claude-opus-5.5",
+    "reasoning": "xhigh",
+    "channel": "agent-subagent"
+  },
+  "decision": "retire",
+  "rationale": "codeChecks: legacy-non-runnable, runtimeVariables true, responseBodyLimitsExplicit false, renewalEligible false; the approval expired 2026-10-31 and nothing schedules this recipe. Its objectives (freshness, response-example, schema-evidence, usage-observation) are served by existing spec evidence: a complete HTTP 200 body from 2026-10-29 (request-d17dc2215ed76c860c2e) with a recorded example, plus the qualified 2026-11-06 CSP capture; that example has empty Items, and observe-only capture cannot create populated configuration. The December monthly rotation had no hits for GET {tenant}-admin.sharepoint.com/_api/SPO.SPOContentSecurityPolicyConfiguration because SharePoint is absent from the monthly portfolio, so retiring leaves an explicit monthly coverage gap (the same gap as sharepoint-csp-loop-20261106). Retire as a non-runnable legacy contract with no execution lane. [monthly-coverage-gap]",
+  "reviewedAt": "2026-12-04T19:11:11.173Z",
+  "monthlyCoverageGap": true,
+  "reviewBatch": "batch-c"
+}

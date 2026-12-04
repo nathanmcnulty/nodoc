@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "kind": "known-refresh-approval-review",
+  "gate": "automated-agent-review-v1",
+  "recipePath": "tools/capture-recipes/intune-portal-known-refresh-20261029.json",
+  "specId": "intune-portal",
+  "packetSha256": "2b1bbf0a86129c700bb9968b6301631ffbed3d8d94851fdc2bdf78d4ca8deaee",
+  "reviewed": {
+    "bindingDigest": "9ea3ea13c090b3739c159fc7ca233316535dc02db1a39e720cab9e676aa2bd70",
+    "recipeSha256": "bf5b804125895fe31c3de3ececaca3807b928245fe8898a901d659268647686b",
+    "approvalArtifact": "tools/frontier-approvals/intune-portal-refresh-20261029.json",
+    "approvalDigest": "790228e26958c1495fcf96b73714c5e946f5516a76faafa8c3f7cb7c35fdf16f",
+    "approvalExpiresAt": "2026-10-31T08:00:00.000Z"
+  },
+  "codeChecks": {
+    "approvalDigestMatches": true,
+    "approvalExpired": true,
+    "executionBinding": "legacy-non-runnable",
+    "liveAuthorityRecorded": true,
+    "materialized": true,
+    "runtimeVariables": false,
+    "observeOnlyPolicy": true,
+    "responseBodyLimitsExplicit": false,
+    "inMonthlyPortfolio": false,
+    "privacy": {
+      "status": "pass",
+      "findings": []
+    },
+    "renewalEligible": false
+  },
+  "monthlyObservations": {
+    "source": "monthly-2026-12 private archive manifests (19-portal rotation, captured 2026-12-03)",
+    "method": "GET",
+    "host": "intune.microsoft.com",
+    "allRoutesObservedByMonthly": true,
+    "routeCoverage": [
+      {
+        "route": "/api/Experimentation/GetExtensionVariants",
+        "monthlyHits": [
+          {
+            "portal": "intune-autopatch",
+            "statuses": [
+              200
+            ],
+            "complete": true,
+            "capturedAt": "2026-12-03T14:38:40.305Z"
+          },
+          {
+            "portal": "intune-portal",
+            "statuses": [
+              200
+            ],
+            "complete": true,
+            "capturedAt": "2026-12-03T10:04:35.543Z"
+          }
+        ]
+      }
+    ]
+  },
+  "author": {
+    "model": "copilot-auto-orchestrator"
+  },
+  "reviewer": {
+    "model": "claude-opus-5.5",
+    "reasoning": "xhigh",
+    "channel": "agent-subagent"
+  },
+  "decision": "retire",
+  "rationale": "codeChecks: renewalEligible=false because executionBinding is legacy-non-runnable and responseBodyLimitsExplicit=false; the approval digest matches but it expired 2026-10-31 and the recipe is not in the monthly portfolio. The December 2026 monthly rotation observed the same GET intune.microsoft.com /api/Experimentation/GetExtensionVariants with complete HTTP 200 responses in both the intune-portal and intune-autopatch portals. The contract is superseded by the monthly lane and has no execution lane of its own, and no freshObjective is recorded, so retire.",
+  "reviewedAt": "2026-12-04T19:11:11.173Z",
+  "monthlyCoverageGap": false,
+  "reviewBatch": "batch-b"
+}
