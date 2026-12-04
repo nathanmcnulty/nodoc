@@ -43,7 +43,7 @@
     "capture=intune-advanced-hub"
   ],
   "knownOperationRefresh": {
-    "status": "active",
+    "status": "retired",
     "method": "GET",
     "host": "intune.microsoft.com",
     "routes": [
@@ -71,6 +71,11 @@
       "checked-in-ui-state-intune-portal-deep"
     ],
     "approvalArtifact": "tools/frontier-approvals/intune-portal-refresh-20261029.json",
-    "approvalDigest": "790228e26958c1495fcf96b73714c5e946f5516a76faafa8c3f7cb7c35fdf16f"
+    "approvalDigest": "790228e26958c1495fcf96b73714c5e946f5516a76faafa8c3f7cb7c35fdf16f",
+    "retirement": {
+      "receiptPath": "tools/approval-reviews/intune-portal-known-refresh-20261029-20261204.json",
+      "receiptSha256": "fe5554cc4eed5321a8c54f91092d19954b309cca85fa2cc64c9196c56ef52b31",
+      "reviewedAt": "2026-12-04T19:11:11.173Z"
+    }
   }
 }

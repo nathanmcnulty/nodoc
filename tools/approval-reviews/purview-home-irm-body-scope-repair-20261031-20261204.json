@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "kind": "known-refresh-approval-review",
+  "gate": "automated-agent-review-v1",
+  "recipePath": "tools/capture-recipes/purview-home-irm-body-scope-repair-20261031.json",
+  "specId": "purview",
+  "packetSha256": "d72204ba1c73ec38b1ea6450150dbde678686e629d02d4957b9a2b817198bc54",
+  "reviewed": {
+    "bindingDigest": "8298830fd9f3d772d48e0bbfb071d3f0298c5a1c5f40a544e6cd97bb5a0a9c1e",
+    "recipeSha256": "433da93e47782eb2ecf40e2381745c3fb0c070bbed32a9ab59659812457e310d",
+    "approvalArtifact": "tools/frontier-approvals/purview-home-irm-body-scope-repair-20261031.json",
+    "approvalDigest": "2ec39b0b6019b7769ef9a8bfe70178be2fd96e3562a4041c203fa47db6e6eb78",
+    "approvalExpiresAt": "2026-10-31T11:26:59.993Z"
+  },
+  "codeChecks": {
+    "approvalDigestMatches": true,
+    "approvalExpired": true,
+    "executionBinding": "bound",
+    "liveAuthorityRecorded": false,
+    "materialized": true,
+    "runtimeVariables": true,
+    "observeOnlyPolicy": true,
+    "responseBodyLimitsExplicit": false,
+    "inMonthlyPortfolio": false,
+    "privacy": {
+      "status": "pass",
+      "findings": []
+    },
+    "renewalEligible": false
+  },
+  "monthlyObservations": {
+    "source": "monthly-2026-12 private archive manifests (19-portal rotation, captured 2026-12-03)",
+    "method": "GET",
+    "host": "purview.microsoft.com",
+    "allRoutesObservedByMonthly": false,
+    "routeCoverage": [
+      {
+        "route": "/apiproxy/insiderrisk/insiderrisk/api/v1.0/${TenantId}/InsiderRiskAnalyticsInsightMetadata('${InsightDate}')",
+        "monthlyHits": []
+      }
+    ]
+  },
+  "author": {
+    "model": "copilot-auto-orchestrator"
+  },
+  "reviewer": {
+    "model": "claude-opus-5.5",
+    "reasoning": "xhigh",
+    "channel": "agent-subagent"
+  },
+  "decision": "retire",
+  "rationale": "codeChecks: renewalEligible=false because runtimeVariables=true (${TenantId}, ${InsightDate}), liveAuthorityRecorded=false and no explicit body limits despite a bound execution; the approval is a liveAuthorized=false validation fixture that expired 2026-10-31T11:26Z. The December rotation recorded no hit for GET purview.microsoft.com /apiproxy/insiderrisk/insiderrisk/api/v1.0/${TenantId}/InsiderRiskAnalyticsInsightMetadata('${InsightDate}'), so retirement leaves a monthly coverage gap, and this variable-bound contract cannot move into the monthly lane as-is because monthly recipes may not carry ${} variables. The evaluation records that both scoped IRM GETs returned complete HTTP 200 bodies within the original window and no freshObjective exists, so recapture is unnecessary and the never-authorized contract should be retired. [monthly-coverage-gap]",
+  "reviewedAt": "2026-12-04T19:11:11.173Z",
+  "monthlyCoverageGap": true,
+  "reviewBatch": "batch-b"
+}

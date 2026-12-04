@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "kind": "known-refresh-approval-review",
+  "gate": "automated-agent-review-v1",
+  "recipePath": "tools/capture-recipes/defender-xdr-gap-remediation-20261030.json",
+  "specId": "defender-xdr",
+  "packetSha256": "1e0406e89ade1e87b303b15ebdb0346fdc6da22f228a102c4cd805a93d3869d9",
+  "reviewed": {
+    "bindingDigest": "1d0a887c137fac782bf16fdd6daf8a48f1c7694fb3931118f369d1c66ce682fc",
+    "recipeSha256": "b15c1948799a88596e53f4ab6a19a6c0614eee8267b320a2ed4a97b60285b49b",
+    "approvalArtifact": "tools/frontier-approvals/defender-xdr-gap-remediation-20261030.json",
+    "approvalDigest": "f6b28734105cb2cde9bc9e9eeb57dc76eb720f67c4816984183f33afa6939707",
+    "approvalExpiresAt": "2026-10-31T09:57:22.444Z"
+  },
+  "codeChecks": {
+    "approvalDigestMatches": true,
+    "approvalExpired": true,
+    "executionBinding": "legacy-non-runnable",
+    "liveAuthorityRecorded": true,
+    "materialized": true,
+    "runtimeVariables": true,
+    "observeOnlyPolicy": true,
+    "responseBodyLimitsExplicit": false,
+    "inMonthlyPortfolio": false,
+    "privacy": {
+      "status": "pass",
+      "findings": []
+    },
+    "renewalEligible": false
+  },
+  "monthlyObservations": {
+    "source": "monthly-2026-12 private archive manifests (19-portal rotation, captured 2026-12-03)",
+    "method": "GET",
+    "host": "security.microsoft.com",
+    "allRoutesObservedByMonthly": true,
+    "routeCoverage": [
+      {
+        "route": "/apiproxy/mtp/sccManagement/mgmt/TenantContext",
+        "monthlyHits": [
+          {
+            "portal": "defender-xdr",
+            "statuses": [
+              200
+            ],
+            "complete": false,
+            "capturedAt": "2026-12-03T10:42:37.447Z"
+          }
+        ]
+      }
+    ]
+  },
+  "author": {
+    "model": "copilot-auto-orchestrator"
+  },
+  "reviewer": {
+    "model": "claude-opus-5.5",
+    "reasoning": "xhigh",
+    "channel": "agent-subagent"
+  },
+  "decision": "retire",
+  "rationale": "codeChecks: renewalEligible=false and approvalExpired=true, executionBinding=legacy-non-runnable, runtimeVariables=true; the approval was never issued and the evaluation (blocked-prerequisite) records this entry as superseded and never executed. Monthly coverage: the TenantContext route on security.microsoft.com was observed by defender-xdr on 2026-12-03 with HTTP 200 (complete=false; run status blocked). A superseded, unexecuted contract with no consuming run has no renewal value, and the retained 2026-10-29 complete HTTP 200 response already supplies schema evidence, so retire with no coverage gap.",
+  "reviewedAt": "2026-12-04T19:11:11.173Z",
+  "monthlyCoverageGap": false,
+  "reviewBatch": "batch-a"
+}

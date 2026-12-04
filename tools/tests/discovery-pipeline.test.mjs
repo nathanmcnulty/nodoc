@@ -1566,7 +1566,7 @@ test("portal driver prefers the bounded Defender deep recipe", async () => {
   assert.equal(result.brief.recipe, "tools/capture-recipes/defender-deep.json");
 });
 
-test("portal driver selects legacy refresh recipes but rejects their missing execution binding", async t => {
+test("portal driver never selects or runs retired refresh recipes", async t => {
   const temporary = await mkdtemp(path.join(os.tmpdir(), "nodoc-legacy-selection-"));
   t.after(() => rm(temporary, {recursive: true, force: true}));
   const ledger = path.join(temporary, "ledger.jsonl");
@@ -1583,10 +1583,14 @@ test("portal driver selects legacy refresh recipes but rejects their missing exe
       (error) => {
         const result = JSON.parse(error.stderr);
         assert.equal(error.stdout, "");
-        assert.equal(result.brief.recipe, refreshRecipe);
         assert.equal(result.status, "blocked");
         assert.equal(result.blocker.code, "mutation-authorization-required");
-        assert.match(result.blocker.detail, /full execution binding is missing or invalid before browser allocation/);
+        if (selectionArgs[0] === "--recipe") {
+          assert.equal(result.brief.recipe, refreshRecipe);
+          assert.match(result.blocker.detail, /retired by a recorded approval review/);
+        } else {
+          assert.notEqual(result.brief.recipe, refreshRecipe);
+        }
         assert.equal(result.workerPacket, undefined);
         return true;
       },

@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "kind": "known-refresh-approval-review",
+  "gate": "automated-agent-review-v1",
+  "recipePath": "tools/capture-recipes/m365-apps-services-inventory-agreementdata-20261030.json",
+  "specId": "m365-apps-services",
+  "packetSha256": "2a6492352233eb6a1e1f05056869c7e42c5bd0a53e2fb99f76036b2b1f6f9395",
+  "reviewed": {
+    "bindingDigest": "ab6bf9bef4eee7184994ad23d9edfeeb7ec4ba3ec1b8943954aa7e8c3c16475e",
+    "recipeSha256": "83038c576b238edfedb8b0a6478ac3f705a632306385eb16cdf8155d7b38767d",
+    "approvalArtifact": "tools/frontier-approvals/m365-apps-services-inventory-agreementdata-20261030.json",
+    "approvalDigest": "467617917ecbdfce6182a5726557b02a40389918bcc79e2375a76ed8dad8e951",
+    "approvalExpiresAt": "2026-10-31T11:41:36.483Z"
+  },
+  "codeChecks": {
+    "approvalDigestMatches": true,
+    "approvalExpired": true,
+    "executionBinding": "legacy-non-runnable",
+    "liveAuthorityRecorded": false,
+    "materialized": true,
+    "runtimeVariables": false,
+    "observeOnlyPolicy": true,
+    "responseBodyLimitsExplicit": false,
+    "inMonthlyPortfolio": false,
+    "privacy": {
+      "status": "pass",
+      "findings": []
+    },
+    "renewalEligible": false
+  },
+  "monthlyObservations": {
+    "source": "monthly-2026-12 private archive manifests (19-portal rotation, captured 2026-12-03)",
+    "method": "GET",
+    "host": "clients.config.office.net",
+    "allRoutesObservedByMonthly": true,
+    "routeCoverage": [
+      {
+        "route": "/onboarding/odata/v1.0/Agreementdata",
+        "monthlyHits": [
+          {
+            "portal": "m365-apps-inventory",
+            "statuses": [
+              200
+            ],
+            "complete": false,
+            "capturedAt": "2026-12-03T10:14:43.091Z"
+          }
+        ]
+      }
+    ]
+  },
+  "author": {
+    "model": "copilot-auto-orchestrator"
+  },
+  "reviewer": {
+    "model": "claude-opus-5.5",
+    "reasoning": "xhigh",
+    "channel": "agent-subagent"
+  },
+  "decision": "retire",
+  "rationale": "codeChecks: renewalEligible=false (legacy-non-runnable, liveAuthorityRecorded=false, no explicit body limits); the approval is a liveAuthorized=false validation fixture that expired 2026-10-31T11:41Z. The December monthly rotation observed the same GET clients.config.office.net /onboarding/odata/v1.0/Agreementdata with HTTP 200 in the m365-apps-inventory portal, but complete=false, so monthly coverage is status-level without a complete body. The evaluation already records a healthy-observed primary outcome for this body objective and no freshObjective exists, so retire as superseded and never authorized.",
+  "reviewedAt": "2026-12-04T19:11:11.173Z",
+  "monthlyCoverageGap": false,
+  "reviewBatch": "batch-b"
+}

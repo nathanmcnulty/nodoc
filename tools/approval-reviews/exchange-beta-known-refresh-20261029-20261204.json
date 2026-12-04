@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "kind": "known-refresh-approval-review",
+  "gate": "automated-agent-review-v1",
+  "recipePath": "tools/capture-recipes/exchange-beta-known-refresh-20261029.json",
+  "specId": "exchange-beta",
+  "packetSha256": "fecba7c7e775b6dc7632ef8504e184fd105661d9806a54516a20cfe1f6b635fe",
+  "reviewed": {
+    "bindingDigest": "99891f260aa7b2e1ba941ccfd48194d41571b2d6aa609acd607448bc74a80a65",
+    "recipeSha256": "f3cb9f312975e453b9ed51447e6c3e329bab5e0b073447c1ee1b9af2a4ff1d32",
+    "approvalArtifact": "tools/frontier-approvals/exchange-beta-refresh-20261029.json",
+    "approvalDigest": "cd7c5eb5a7259991257fc0822459c1a10eaedfbfc87008157b41b2ff18669a18",
+    "approvalExpiresAt": "2026-10-31T08:00:00.000Z"
+  },
+  "codeChecks": {
+    "approvalDigestMatches": true,
+    "approvalExpired": true,
+    "executionBinding": "legacy-non-runnable",
+    "liveAuthorityRecorded": true,
+    "materialized": true,
+    "runtimeVariables": false,
+    "observeOnlyPolicy": true,
+    "responseBodyLimitsExplicit": false,
+    "inMonthlyPortfolio": false,
+    "privacy": {
+      "status": "pass",
+      "findings": []
+    },
+    "renewalEligible": false
+  },
+  "monthlyObservations": {
+    "source": "monthly-2026-12 private archive manifests (19-portal rotation, captured 2026-12-03)",
+    "method": "GET",
+    "host": "admin.exchange.microsoft.com",
+    "allRoutesObservedByMonthly": false,
+    "routeCoverage": [
+      {
+        "route": "/beta/Shell",
+        "monthlyHits": []
+      }
+    ]
+  },
+  "author": {
+    "model": "copilot-auto-orchestrator"
+  },
+  "reviewer": {
+    "model": "claude-opus-5.5",
+    "reasoning": "xhigh",
+    "channel": "agent-subagent"
+  },
+  "decision": "retire",
+  "rationale": "codeChecks: renewalEligible=false and approvalExpired=true, executionBinding=legacy-non-runnable, responseBodyLimitsExplicit=false (runtimeVariables=false, privacy pass). MONTHLY COVERAGE GAP (legacy host only): the contract's admin.exchange.microsoft.com /beta/Shell was not observed on 2026-12-03, although the exchange-beta monthly run did observe GET exchange.admin.cloud.microsoft /beta/Shell with HTTP 200 (complete=false), the current host also listed in the spec servers. The legacy-host 2026-10-29 HTTP 200 with a hash-verified body remains in the spec, and no lane executes this bootstrap recipe, so renewal would only recreate debt. Retire and track the gap as specific to the legacy-host variant. [monthly-coverage-gap]",
+  "reviewedAt": "2026-12-04T19:11:11.173Z",
+  "monthlyCoverageGap": true,
+  "reviewBatch": "batch-a"
+}

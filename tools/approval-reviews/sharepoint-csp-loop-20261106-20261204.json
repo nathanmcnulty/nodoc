@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "kind": "known-refresh-approval-review",
+  "gate": "automated-agent-review-v1",
+  "recipePath": "tools/capture-recipes/sharepoint-csp-loop-20261106.json",
+  "specId": "sharepoint-admin",
+  "packetSha256": "ae764bbd7f29dd2116cdd5b8466e6f448a39d3210a5bed87730a96db75483a35",
+  "reviewed": {
+    "bindingDigest": "7985f6728087441d5a63ff7233c36c9d865f0c2b3fdac90603fffca80d0d9607",
+    "recipeSha256": "7561237887c43723d23ef9c51bb21370f75a4f53d3aa7888c545fb102d5ee076",
+    "approvalArtifact": "tools/frontier-approvals/sharepoint-csp-loop-20261106.json",
+    "approvalDigest": "2878940cb5ace93fdcadc5ffe5570c9c593780b94b96458eaa87ff36eaad6e54",
+    "approvalExpiresAt": "2026-11-07T06:00:00.000Z"
+  },
+  "codeChecks": {
+    "approvalDigestMatches": true,
+    "approvalExpired": true,
+    "executionBinding": "unmaterialized-non-runnable",
+    "liveAuthorityRecorded": true,
+    "materialized": false,
+    "runtimeVariables": true,
+    "observeOnlyPolicy": true,
+    "responseBodyLimitsExplicit": true,
+    "inMonthlyPortfolio": false,
+    "privacy": {
+      "status": "pass",
+      "findings": []
+    },
+    "renewalEligible": false
+  },
+  "monthlyObservations": {
+    "source": "monthly-2026-12 private archive manifests (19-portal rotation, captured 2026-12-03)",
+    "method": "GET",
+    "host": "${tenant}-admin.sharepoint.com",
+    "allRoutesObservedByMonthly": false,
+    "routeCoverage": [
+      {
+        "route": "/_api/SPO.SPOContentSecurityPolicyConfiguration",
+        "monthlyHits": []
+      }
+    ]
+  },
+  "author": {
+    "model": "copilot-auto-orchestrator"
+  },
+  "reviewer": {
+    "model": "claude-opus-5.5",
+    "reasoning": "xhigh",
+    "channel": "agent-subagent"
+  },
+  "decision": "retire",
+  "rationale": "codeChecks: executionBinding unmaterialized-non-runnable, materialized false, runtimeVariables true, renewalEligible false, and this approval was explicitly never materialized or authorized (a proposal only). Its evaluation states that the tenant-host CSP GET was already observed in the qualified 2026-11-06 capture with HTTP 200 and a verified complete body, and directs preserving those observations rather than collecting again, so its freshObjective needs no new capture. The December monthly rotation had no hits for GET {tenant}-admin.sharepoint.com/_api/SPO.SPOContentSecurityPolicyConfiguration because SharePoint is not in the 19-recipe monthly portfolio, so retiring leaves an explicit monthly coverage gap for this operation. Retire as a never-authorized proposal; track the SharePoint CSP gap and reintroduce coverage through a new approval if periodic observation is wanted. [monthly-coverage-gap]",
+  "reviewedAt": "2026-12-04T19:11:11.173Z",
+  "monthlyCoverageGap": true,
+  "reviewBatch": "batch-c"
+}

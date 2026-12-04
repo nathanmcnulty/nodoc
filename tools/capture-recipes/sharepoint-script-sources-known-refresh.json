@@ -39,7 +39,7 @@
     "capture=script-sources-known-refresh"
   ],
   "knownOperationRefresh": {
-    "status": "active",
+    "status": "retired",
     "method": "GET",
     "host": "${tenant}-admin.sharepoint.com",
     "routes": [
@@ -66,6 +66,11 @@
       "checked-in-sharepoint-csp-state-20261029"
     ],
     "approvalArtifact": "tools/frontier-approvals/sharepoint-script-sources-refresh-20261029.json",
-    "approvalDigest": "e24d0bd191ecacbe52eea95cf580b6628fe61d323ae7f916d3b2d52617109d2b"
+    "approvalDigest": "e24d0bd191ecacbe52eea95cf580b6628fe61d323ae7f916d3b2d52617109d2b",
+    "retirement": {
+      "receiptPath": "tools/approval-reviews/sharepoint-script-sources-known-refresh-20261204.json",
+      "receiptSha256": "81eee2ac675ab04657ae8928e6d40af610cdfe294e00137dcc6c7471ec002f04",
+      "reviewedAt": "2026-12-04T19:11:11.173Z"
+    }
   }
 }

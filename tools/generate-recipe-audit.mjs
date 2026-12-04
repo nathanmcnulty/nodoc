@@ -12,7 +12,7 @@ import {
   readRecorderPortalIds,
 } from "./portal-discovery-metadata.mjs";
 import { buildNoveltyPlan } from "./portal-discovery-novelty.mjs";
-import { buildKnownOperationRefreshPlan, evaluateEvidenceAxes } from "./portal-discovery-evidence-contract.mjs";
+import { buildKnownOperationRefreshPlan, evaluateEvidenceAxes, isRetiredKnownOperationRefresh } from "./portal-discovery-evidence-contract.mjs";
 
 function stripBom(value) {
   return typeof value === "string" ? value.replace(/^\uFEFF/u, "") : value;
@@ -48,6 +48,8 @@ async function readRecipeMetrics(recipePath, evaluations) {
   const descriptors = actions.map(toActionDescriptor);
   const noveltyPlan = buildNoveltyPlan(recipe);
   const knownOperationRefreshPlan = buildKnownOperationRefreshPlan(recipe);
+  // Retired contracts stay counted as reviewed refresh history for spec status.
+  const refreshContract = Boolean(knownOperationRefreshPlan) || isRetiredKnownOperationRefresh(recipe);
   if (recipe.capturePrerequisite?.status === "blocked"
       && (typeof recipe.capturePrerequisite.nextRequirement !== "string" || !recipe.capturePrerequisite.nextRequirement.trim())) {
     throw new Error(`Blocked prerequisite in ${recipePath} must state the evidence needed to reopen capture.`);
@@ -60,8 +62,9 @@ async function readRecipeMetrics(recipePath, evaluations) {
     navigateActions: descriptors.filter((entry) => entry.type === "navigate").length,
     noveltyTargetCount: noveltyPlan?.measurements.frontierTargetCount ?? 0,
     noveltyTargetedActionCount: noveltyPlan?.measurements.frontierTargetedActionCount ?? 0,
-    knownOperationRefreshCount: knownOperationRefreshPlan ? 1 : 0,
-    reviewedRefreshCount: knownOperationRefreshPlan && evaluations.has(recipePath) ? 1 : 0,
+    knownOperationRefreshCount: refreshContract ? 1 : 0,
+    reviewedRefreshCount: refreshContract && evaluations.has(recipePath) ? 1 : 0,
+    retiredRefreshCount: isRetiredKnownOperationRefresh(recipe) ? 1 : 0,
     evidenceAxes: evaluateEvidenceAxes(recipe),
     blockedPrerequisiteCount: recipe.capturePrerequisite?.status === "blocked" ? 1 : 0,
     satisfiedNoveltyCount: recipe.noveltyStatus?.status === "satisfied" ? 1 : 0,
@@ -86,6 +89,7 @@ function sumRecipeMetrics(recipePaths, metricsByPath) {
       "noveltyTargetedActionCount",
       "knownOperationRefreshCount",
       "reviewedRefreshCount",
+      "retiredRefreshCount",
       "satisfiedNoveltyCount",
       "rootClicks",
       "seededLinkActions",
@@ -113,6 +117,7 @@ function sumRecipeMetrics(recipePaths, metricsByPath) {
     noveltyTargetedActionCount: 0,
     knownOperationRefreshCount: 0,
     reviewedRefreshCount: 0,
+    retiredRefreshCount: 0,
     satisfiedNoveltyCount: 0,
     rootClicks: 0,
     seededLinkActions: 0,

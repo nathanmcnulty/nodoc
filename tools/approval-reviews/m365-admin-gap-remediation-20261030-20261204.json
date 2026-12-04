@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "kind": "known-refresh-approval-review",
+  "gate": "automated-agent-review-v1",
+  "recipePath": "tools/capture-recipes/m365-admin-gap-remediation-20261030.json",
+  "specId": "m365-admin",
+  "packetSha256": "2af2e43e5f4979bf06ed2646239b9aa3ba12e3429daadf6825fc4e8a0c5823b9",
+  "reviewed": {
+    "bindingDigest": "dd27fc25933de919f45e3d78599537f9c23a6cf61ee85505b5f1f3b4714f6ee8",
+    "recipeSha256": "00b0fb431921584fc03aa8e282f9acdd5d59f7a39e28ca0b342674b4e9ce1945",
+    "approvalArtifact": "tools/frontier-approvals/m365-admin-gap-remediation-20261030.json",
+    "approvalDigest": "a3ebe025495cbb30213158a5f0b0a0e46f6c07bacb389cdb7ce3f3a08fd18c0f",
+    "approvalExpiresAt": "2026-10-31T09:57:22.444Z"
+  },
+  "codeChecks": {
+    "approvalDigestMatches": true,
+    "approvalExpired": true,
+    "executionBinding": "legacy-non-runnable",
+    "liveAuthorityRecorded": true,
+    "materialized": true,
+    "runtimeVariables": false,
+    "observeOnlyPolicy": true,
+    "responseBodyLimitsExplicit": false,
+    "inMonthlyPortfolio": false,
+    "privacy": {
+      "status": "pass",
+      "findings": []
+    },
+    "renewalEligible": false
+  },
+  "monthlyObservations": {
+    "source": "monthly-2026-12 private archive manifests (19-portal rotation, captured 2026-12-03)",
+    "method": "GET",
+    "host": "admin.cloud.microsoft",
+    "allRoutesObservedByMonthly": false,
+    "routeCoverage": [
+      {
+        "route": "/admin/api/groups/permissions",
+        "monthlyHits": []
+      }
+    ]
+  },
+  "author": {
+    "model": "copilot-auto-orchestrator"
+  },
+  "reviewer": {
+    "model": "claude-opus-5.5",
+    "reasoning": "xhigh",
+    "channel": "agent-subagent"
+  },
+  "decision": "retire",
+  "rationale": "codeChecks: renewalEligible=false (legacy-non-runnable binding, no explicit body limits); the approval expired 2026-10-31T09:57Z and its status is 'proposal-only-not-issued-until-actual-independent-review-and-root-application', so it was never issued. The December monthly rotation recorded no hit for GET admin.cloud.microsoft /admin/api/groups/permissions (the monthly m365-admin entry runs m365-admin-deep.json), so retiring leaves a monthly coverage gap for this operation. No freshObjective is recorded, and the m365-admin-known-refresh packet records a complete 200 for the same target from the 2026-11-26 owner-authorized refresh, so no capture is needed to decide; retire as an unauthorized proposal with no execution lane. [monthly-coverage-gap]",
+  "reviewedAt": "2026-12-04T19:11:11.173Z",
+  "monthlyCoverageGap": true,
+  "reviewBatch": "batch-b"
+}

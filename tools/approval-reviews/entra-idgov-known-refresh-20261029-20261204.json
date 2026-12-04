@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "kind": "known-refresh-approval-review",
+  "gate": "automated-agent-review-v1",
+  "recipePath": "tools/capture-recipes/entra-idgov-known-refresh-20261029.json",
+  "specId": "entra-idgov",
+  "packetSha256": "06568a2a1261e91a2ba2a26256437ca0f7c69421368a47f56374437363c373df",
+  "reviewed": {
+    "bindingDigest": "b8e21626dedd5097d8c700dc21e07b559ad57a1dbce3b2cdf6637674efae1580",
+    "recipeSha256": "a581be286139c4a5a4bf31924f4e1fdc649f08e372d711682951d6a6010c90fc",
+    "approvalArtifact": "tools/frontier-approvals/entra-idgov-refresh-20261029.json",
+    "approvalDigest": "aeaea0f1271f89ef1384c5c36e65debf82ce5e15133e99b159840eeba0db5b0c",
+    "approvalExpiresAt": "2026-10-31T08:00:00.000Z"
+  },
+  "codeChecks": {
+    "approvalDigestMatches": true,
+    "approvalExpired": true,
+    "executionBinding": "legacy-non-runnable",
+    "liveAuthorityRecorded": true,
+    "materialized": true,
+    "runtimeVariables": false,
+    "observeOnlyPolicy": true,
+    "responseBodyLimitsExplicit": false,
+    "inMonthlyPortfolio": false,
+    "privacy": {
+      "status": "pass",
+      "findings": []
+    },
+    "renewalEligible": false
+  },
+  "monthlyObservations": {
+    "source": "monthly-2026-12 private archive manifests (19-portal rotation, captured 2026-12-03)",
+    "method": "GET",
+    "host": "api.accessreviews.identitygovernance.azure.com",
+    "allRoutesObservedByMonthly": true,
+    "routeCoverage": [
+      {
+        "route": "/accessReviews/v2.0/reports",
+        "monthlyHits": [
+          {
+            "portal": "entra-idgov",
+            "statuses": [
+              200
+            ],
+            "complete": true,
+            "capturedAt": "2026-12-03T14:30:16.231Z"
+          }
+        ]
+      }
+    ]
+  },
+  "author": {
+    "model": "copilot-auto-orchestrator"
+  },
+  "reviewer": {
+    "model": "claude-opus-5.5",
+    "reasoning": "xhigh",
+    "channel": "agent-subagent"
+  },
+  "decision": "retire",
+  "rationale": "codeChecks: renewalEligible=false and approvalExpired=true, executionBinding=legacy-non-runnable, responseBodyLimitsExplicit=false (runtimeVariables=false, privacy pass). Monthly coverage: the entra-idgov portal observed GET api.accessreviews.identitygovernance.azure.com /accessReviews/v2.0/reports on 2026-12-03 with HTTP 200 and a complete response shape. The monthly lane fully supersedes this known-refresh contract, and renewing it with no consuming run would only recreate debt; retire with no coverage gap.",
+  "reviewedAt": "2026-12-04T19:11:11.173Z",
+  "monthlyCoverageGap": false,
+  "reviewBatch": "batch-a"
+}

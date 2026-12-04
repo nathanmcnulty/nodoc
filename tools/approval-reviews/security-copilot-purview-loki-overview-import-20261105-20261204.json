@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "kind": "known-refresh-approval-review",
+  "gate": "automated-agent-review-v1",
+  "recipePath": "tools/capture-recipes/security-copilot-purview-loki-overview-import-20261105.json",
+  "specId": "security-copilot",
+  "packetSha256": "34e803d7d155738ed6605b45870475b28370882e1df6c4c50641c9913a033ec8",
+  "reviewed": {
+    "bindingDigest": "e9520a313c01f347233fa2191e1fa1786bc1f25f38d8a8958456e0cde836594a",
+    "recipeSha256": "c3e1159d98708af111d10f29bc9bf062c5510d1134e1b19d992ec4f150a1f70b",
+    "approvalArtifact": "tools/frontier-approvals/security-copilot-purview-loki-overview-import-20261105.json",
+    "approvalDigest": "6e63335f38a41ffa73cb5f14f2ca86da901099add913dcb1f65bc4e324f5ce2a",
+    "approvalExpiresAt": "2026-11-06T05:45:00.000Z"
+  },
+  "codeChecks": {
+    "approvalDigestMatches": true,
+    "approvalExpired": true,
+    "executionBinding": "bound",
+    "liveAuthorityRecorded": false,
+    "materialized": true,
+    "runtimeVariables": true,
+    "observeOnlyPolicy": true,
+    "responseBodyLimitsExplicit": true,
+    "inMonthlyPortfolio": false,
+    "privacy": {
+      "status": "pass",
+      "findings": []
+    },
+    "renewalEligible": false
+  },
+  "monthlyObservations": {
+    "source": "monthly-2026-12 private archive manifests (19-portal rotation, captured 2026-12-03)",
+    "method": "GET",
+    "host": "ecs.office.com",
+    "allRoutesObservedByMonthly": true,
+    "routeCoverage": [
+      {
+        "route": "/config/v1/LokiService/1.0.0.0",
+        "monthlyHits": [
+          {
+            "portal": "power-platform",
+            "statuses": [
+              200
+            ],
+            "complete": false,
+            "capturedAt": "2026-12-03T10:23:51.739Z"
+          },
+          {
+            "portal": "m365-admin",
+            "statuses": [
+              200
+            ],
+            "complete": false,
+            "capturedAt": "2026-12-03T09:27:57.608Z"
+          }
+        ]
+      }
+    ]
+  },
+  "author": {
+    "model": "copilot-auto-orchestrator"
+  },
+  "reviewer": {
+    "model": "claude-opus-5.5",
+    "reasoning": "xhigh",
+    "channel": "agent-subagent"
+  },
+  "decision": "retire",
+  "rationale": "codeChecks: bound, liveAuthorityRecorded false, runtimeVariables true, renewalEligible false; the approval is a pending proposal with liveAuthorized false. The evaluation is blocked-prerequisite: the driver exited 2 on a target-identity change during strict preflight, no capture artifacts were created, and the nextRequirement rules out any identical Home/Overview/Import replay. December monthly coverage: GET ecs.office.com/config/v1/LokiService/1.0.0.0 returned HTTP 200 from power-platform (2026-12-03T10:23:51Z) and m365-admin (2026-12-03T09:27:57Z), bodies not complete, so the operation stays covered monthly while its response-body/schema gap and the Purview caller remain unobserved. Retire as never authorized, blocked and without an execution lane; any body work needs a new approval on a caller that emits the route.",
+  "reviewedAt": "2026-12-04T19:11:11.173Z",
+  "monthlyCoverageGap": false,
+  "reviewBatch": "batch-c"
+}

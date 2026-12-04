@@ -93,7 +93,7 @@
     }
   ],
   "knownOperationRefresh": {
-    "status": "active",
+    "status": "retired",
     "method": "GET",
     "host": "api.accessreviews.identitygovernance.azure.com",
     "routes": [
@@ -127,6 +127,11 @@
       "retained-state-provenance-20261030:entra-idgov"
     ],
     "approvalArtifact": "tools/frontier-approvals/entra-idgov-gap-remediation-20261030.json",
-    "approvalDigest": "d549b59a41f6a6a999f41f9ee55e9f733a975cb7efa8b196eaf96ae359dd0e5a"
+    "approvalDigest": "d549b59a41f6a6a999f41f9ee55e9f733a975cb7efa8b196eaf96ae359dd0e5a",
+    "retirement": {
+      "receiptPath": "tools/approval-reviews/entra-idgov-gap-remediation-20261030-20261204.json",
+      "receiptSha256": "497f5bb96b4bb329a91a6f2909837f504bd7067e349b0322fb43a3586fb9c6f7",
+      "reviewedAt": "2026-12-04T19:11:11.173Z"
+    }
   }
 }

@@ -46,7 +46,7 @@
     "capture=purview-dlp-report"
   ],
   "knownOperationRefresh": {
-    "status": "active",
+    "status": "retired",
     "method": "GET",
     "host": "purview.microsoft.com",
     "routes": [
@@ -77,6 +77,11 @@
       "checked-in-ui-state-purview-portal-deep"
     ],
     "approvalArtifact": "tools/frontier-approvals/purview-portal-refresh-20261029.json",
-    "approvalDigest": "6a84a4086d649ef445a77f52717b8d0a3362cf384b293f279a233caa7ca13df5"
+    "approvalDigest": "6a84a4086d649ef445a77f52717b8d0a3362cf384b293f279a233caa7ca13df5",
+    "retirement": {
+      "receiptPath": "tools/approval-reviews/purview-portal-known-refresh-20261029-20261204.json",
+      "receiptSha256": "4cedbec935994c9474c02471318a64e471c6931fb154a4a71504ee17c369f5c9",
+      "reviewedAt": "2026-12-04T19:11:11.173Z"
+    }
   }
 }

@@ -57,7 +57,9 @@ evidence, logs and running jobs incur costs even without a schedule.
    non-exportable Key Vault key (see *Unattended browser sign-in*). Never
    bypass MFA or weaken policy, and never use a personal or production account.
 4. Approve each scoped capture recipe and its evidence handling; do not renew
-   observation dates or fabricate approvals.
+   observation dates or fabricate approvals. Known-refresh approval renewal and
+   retirement use the automated agent-review gate in `REFRESH_WORKFLOW.md`
+   (code checks plus a recorded strong-model receipt), not owner sign-off.
 5. Decide which credentials are needed, who provisions and rotates them in Key
    Vault, and who can operate the job and read private outputs. No secrets or
    real tenant identifiers belong in the repository or command history.

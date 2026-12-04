@@ -111,7 +111,7 @@
     }
   ],
   "knownOperationRefresh": {
-    "status": "active",
+    "status": "retired",
     "method": "GET",
     "host": "purview.microsoft.com",
     "routes": [
@@ -148,6 +148,11 @@
       "retained-state-provenance-20261030:purview"
     ],
     "approvalArtifact": "tools/frontier-approvals/purview-gap-remediation-20261030.json",
-    "approvalDigest": "6be01d953115f0dd204a613d203de7ad57c990fdde726550d6fd61c5bcdc6546"
+    "approvalDigest": "6be01d953115f0dd204a613d203de7ad57c990fdde726550d6fd61c5bcdc6546",
+    "retirement": {
+      "receiptPath": "tools/approval-reviews/purview-gap-remediation-20261030-20261204.json",
+      "receiptSha256": "f71cf515055e402ddbc4dc2b3f0cdf4fe612bb8b1731e446b00e4014bd271bdb",
+      "reviewedAt": "2026-12-04T19:11:11.173Z"
+    }
   }
 }

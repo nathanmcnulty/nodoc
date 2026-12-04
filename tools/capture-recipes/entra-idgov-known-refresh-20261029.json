@@ -43,7 +43,7 @@
     "capture=idgov-current-dashboard"
   ],
   "knownOperationRefresh": {
-    "status": "active",
+    "status": "retired",
     "method": "GET",
     "host": "api.accessreviews.identitygovernance.azure.com",
     "routes": [
@@ -71,6 +71,11 @@
       "checked-in-openapi-static-operation"
     ],
     "approvalArtifact": "tools/frontier-approvals/entra-idgov-refresh-20261029.json",
-    "approvalDigest": "aeaea0f1271f89ef1384c5c36e65debf82ce5e15133e99b159840eeba0db5b0c"
+    "approvalDigest": "aeaea0f1271f89ef1384c5c36e65debf82ce5e15133e99b159840eeba0db5b0c",
+    "retirement": {
+      "receiptPath": "tools/approval-reviews/entra-idgov-known-refresh-20261029-20261204.json",
+      "receiptSha256": "2c786eb0ccf7218329523d305edcf06788a3c1a4d9ef51d5317ff9f11322f4e9",
+      "reviewedAt": "2026-12-04T19:11:11.173Z"
+    }
   }
 }

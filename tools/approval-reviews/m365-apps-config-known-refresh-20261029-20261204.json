@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "kind": "known-refresh-approval-review",
+  "gate": "automated-agent-review-v1",
+  "recipePath": "tools/capture-recipes/m365-apps-config-known-refresh-20261029.json",
+  "specId": "m365-apps-config",
+  "packetSha256": "f36756aca88b60b6c109d13e8a38812fd6ea62e052f7c5e7057df7a6f763520b",
+  "reviewed": {
+    "bindingDigest": "cb4198e92f40e077cb648b4251db9cb1a209f79fc120e849257873c127fa412a",
+    "recipeSha256": "ff3baf0ef75b28b6b0edca1841078cff2cf5714dcfc54a2d7b9177f157f88dac",
+    "approvalArtifact": "tools/frontier-approvals/m365-apps-config-refresh-20261029.json",
+    "approvalDigest": "4362b5530cdabbc3bbed24aeac8b3152576a5d27ebbc3c64c3035f9c7adabd44",
+    "approvalExpiresAt": "2026-10-31T08:00:00.000Z"
+  },
+  "codeChecks": {
+    "approvalDigestMatches": true,
+    "approvalExpired": true,
+    "executionBinding": "legacy-non-runnable",
+    "liveAuthorityRecorded": true,
+    "materialized": true,
+    "runtimeVariables": false,
+    "observeOnlyPolicy": true,
+    "responseBodyLimitsExplicit": false,
+    "inMonthlyPortfolio": false,
+    "privacy": {
+      "status": "pass",
+      "findings": []
+    },
+    "renewalEligible": false
+  },
+  "monthlyObservations": {
+    "source": "monthly-2026-12 private archive manifests (19-portal rotation, captured 2026-12-03)",
+    "method": "GET",
+    "host": "config.office.com",
+    "allRoutesObservedByMonthly": true,
+    "routeCoverage": [
+      {
+        "route": "/appConfig/v1.0/userflights",
+        "monthlyHits": [
+          {
+            "portal": "m365-apps-config",
+            "statuses": [
+              502,
+              200
+            ],
+            "complete": false,
+            "capturedAt": "2026-12-03T10:12:06.746Z"
+          },
+          {
+            "portal": "m365-apps-inventory",
+            "statuses": [
+              502,
+              200
+            ],
+            "complete": false,
+            "capturedAt": "2026-12-03T10:14:43.091Z"
+          },
+          {
+            "portal": "m365-apps-services",
+            "statuses": [
+              502,
+              200
+            ],
+            "complete": false,
+            "capturedAt": "2026-12-03T10:19:48.822Z"
+          }
+        ]
+      }
+    ]
+  },
+  "author": {
+    "model": "copilot-auto-orchestrator"
+  },
+  "reviewer": {
+    "model": "claude-opus-5.5",
+    "reasoning": "xhigh",
+    "channel": "agent-subagent"
+  },
+  "decision": "retire",
+  "rationale": "codeChecks: renewalEligible=false (legacy-non-runnable binding, no explicit body limits); the approval expired 2026-10-31. The December monthly rotation observed the same GET config.office.com /appConfig/v1.0/userflights in the m365-apps-config, m365-apps-inventory and m365-apps-services portals with statuses 502 and 200, so the operation and an error example are covered; all three hits are complete=false, so December supplies no complete body. The contract is superseded by the monthly lane and no freshObjective is recorded (the evaluation requires defining a new body/state objective before any further capture), so retire.",
+  "reviewedAt": "2026-12-04T19:11:11.173Z",
+  "monthlyCoverageGap": false,
+  "reviewBatch": "batch-b"
+}

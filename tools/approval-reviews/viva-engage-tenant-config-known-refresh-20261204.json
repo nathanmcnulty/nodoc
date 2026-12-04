@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "kind": "known-refresh-approval-review",
+  "gate": "automated-agent-review-v1",
+  "recipePath": "tools/capture-recipes/viva-engage-tenant-config-known-refresh.json",
+  "specId": "viva-engage",
+  "packetSha256": "4edebdbafba25b4ed702925e5359d7228af3cd152318f170109f41cc259ae1e6",
+  "reviewed": {
+    "bindingDigest": "ade052bf008cb0a505c5fa3a5090ac03103c85fbe1a5e247aaa0e378f667451d",
+    "recipeSha256": "388b42497cace19ae0c6b2eb4a384eb9a42d38a89584e6e2ccc29699a3de4d74",
+    "approvalArtifact": "tools/frontier-approvals/viva-engage-tenant-config-refresh-20261029.json",
+    "approvalDigest": "77f72d7517786da1e530010947d073497511f22bfae6181e6fac317de796f70b",
+    "approvalExpiresAt": "2026-10-31T08:00:00.000Z"
+  },
+  "codeChecks": {
+    "approvalDigestMatches": true,
+    "approvalExpired": true,
+    "executionBinding": "legacy-non-runnable",
+    "liveAuthorityRecorded": true,
+    "materialized": true,
+    "runtimeVariables": false,
+    "observeOnlyPolicy": true,
+    "responseBodyLimitsExplicit": false,
+    "inMonthlyPortfolio": false,
+    "privacy": {
+      "status": "pass",
+      "findings": []
+    },
+    "renewalEligible": false
+  },
+  "monthlyObservations": {
+    "source": "monthly-2026-12 private archive manifests (19-portal rotation, captured 2026-12-03)",
+    "method": "POST",
+    "host": "engage.cloud.microsoft",
+    "allRoutesObservedByMonthly": true,
+    "routeCoverage": [
+      {
+        "route": "/graphql",
+        "monthlyHits": [
+          {
+            "portal": "viva-engage",
+            "statuses": [
+              200
+            ],
+            "complete": true,
+            "capturedAt": "2026-12-03T10:35:45.774Z"
+          }
+        ]
+      }
+    ]
+  },
+  "author": {
+    "model": "copilot-auto-orchestrator"
+  },
+  "reviewer": {
+    "model": "claude-opus-5.5",
+    "reasoning": "xhigh",
+    "channel": "agent-subagent"
+  },
+  "decision": "retire",
+  "rationale": "codeChecks: legacy-non-runnable (no executionDigest), responseBodyLimitsExplicit false, renewalEligible false; the approval expired 2026-10-31 and no run is planned. The packet's monthly match is route-level only: POST engage.cloud.microsoft/graphql returned HTTP 200 with a complete body on viva-engage, but /graphql multiplexes many persisted operations, so monthly coverage of the recipe's pinned TenantConfigurationAndRoles query is unverified and is flagged as a coverage gap until the December viva-engage manifest confirms that operationName. Existing spec evidence already records a complete HTTP 200 TenantConfigurationAndRoles response without GraphQL errors on 2026-10-29 (request-59258e853d95e7568f27), so no recorded objective requires fresh capture. Retire as a non-runnable legacy contract; close the gap by checking the December manifest rather than by renewal. [monthly-coverage-gap]",
+  "reviewedAt": "2026-12-04T19:11:11.173Z",
+  "monthlyCoverageGap": true,
+  "reviewBatch": "batch-c"
+}

@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "kind": "known-refresh-approval-review",
+  "gate": "automated-agent-review-v1",
+  "recipePath": "tools/capture-recipes/purview-proxy-loop-20261106.json",
+  "specId": "purview",
+  "packetSha256": "950eea5cf24ce6b75400898e8a393408de541e32495e197f96975157b66040f4",
+  "reviewed": {
+    "bindingDigest": "2ca04a8ec042e36e54844b7f7ff15cce2e13fcdce12fabf2cbab06ce63b163c5",
+    "recipeSha256": "1d1ccc8b1ddf5b3d5fbd319d7296ef22714747b3ad0183f330409d4494263e32",
+    "approvalArtifact": "tools/frontier-approvals/purview-proxy-loop-20261106.json",
+    "approvalDigest": "0608ca5b6e9c0daba380168b05d8aa3c871e77187c831cb74571cf7677200a37",
+    "approvalExpiresAt": "2026-11-07T06:00:00.000Z"
+  },
+  "codeChecks": {
+    "approvalDigestMatches": true,
+    "approvalExpired": true,
+    "executionBinding": "bound",
+    "liveAuthorityRecorded": true,
+    "materialized": true,
+    "runtimeVariables": false,
+    "observeOnlyPolicy": true,
+    "responseBodyLimitsExplicit": true,
+    "inMonthlyPortfolio": false,
+    "privacy": {
+      "status": "pass",
+      "findings": []
+    },
+    "renewalEligible": true
+  },
+  "monthlyObservations": {
+    "source": "monthly-2026-12 private archive manifests (19-portal rotation, captured 2026-12-03)",
+    "method": "GET",
+    "host": "purview.microsoft.com",
+    "allRoutesObservedByMonthly": true,
+    "routeCoverage": [
+      {
+        "route": "/apiproxy/msgraph/v1.0/admin/serviceAnnouncement/messages",
+        "monthlyHits": [
+          {
+            "portal": "purview",
+            "statuses": [
+              200
+            ],
+            "complete": false,
+            "capturedAt": "2026-12-03T10:28:32.171Z"
+          },
+          {
+            "portal": "purview-portal",
+            "statuses": [
+              200
+            ],
+            "complete": false,
+            "capturedAt": "2026-12-03T10:32:58.121Z"
+          }
+        ]
+      }
+    ]
+  },
+  "author": {
+    "model": "copilot-auto-orchestrator"
+  },
+  "reviewer": {
+    "model": "claude-opus-5.5",
+    "reasoning": "xhigh",
+    "channel": "agent-subagent"
+  },
+  "decision": "retire",
+  "rationale": "codeChecks are the strongest in this batch (bound, liveAuthorityRecorded true, materialized, no runtime variables, observe-only, explicit body limits, privacy pass, renewalEligible true), but policy also requires a planned run to consume a renewal and none is scheduled; note too that the packet shows null approval status and freshObjective while the source record tools/frontier-approvals/purview-proxy-loop-20261106-source.json still reads pending-actual-independent-review, so eligibility overstates readiness. That source freshObjective (current-date proxy response shape and authentication drift) was met by the 2026-11-06 loop capture, which graph_proxy.yml records with verified complete JSON bodies, and the evaluation says to preserve those observations rather than collect again. The December monthly rotation observed GET purview.microsoft.com/apiproxy/msgraph/v1.0/admin/serviceAnnouncement/messages with HTTP 200 on purview and purview-portal (bodies not complete), so route/status and authentication drift stay monitored monthly. Retire to avoid recreating expired-approval debt; a future body-shape objective can be reintroduced as a new approval.",
+  "reviewedAt": "2026-12-04T19:11:11.173Z",
+  "monthlyCoverageGap": false,
+  "reviewBatch": "batch-c"
+}

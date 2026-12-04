@@ -39,7 +39,7 @@
     "capture=tenant-configuration-known-refresh"
   ],
   "knownOperationRefresh": {
-    "status": "active",
+    "status": "retired",
     "method": "POST",
     "host": "engage.cloud.microsoft",
     "routes": [
@@ -74,6 +74,11 @@
       "historic-viva-tenant-config-record-74"
     ],
     "approvalArtifact": "tools/frontier-approvals/viva-engage-tenant-config-refresh-20261029.json",
-    "approvalDigest": "77f72d7517786da1e530010947d073497511f22bfae6181e6fac317de796f70b"
+    "approvalDigest": "77f72d7517786da1e530010947d073497511f22bfae6181e6fac317de796f70b",
+    "retirement": {
+      "receiptPath": "tools/approval-reviews/viva-engage-tenant-config-known-refresh-20261204.json",
+      "receiptSha256": "261dcc4b248486096a2fc30c075429c3a906af64b5ecbc8c006786305a1bb3d1",
+      "reviewedAt": "2026-12-04T19:11:11.173Z"
+    }
   }
 }

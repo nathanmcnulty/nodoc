@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "kind": "known-refresh-approval-review",
+  "gate": "automated-agent-review-v1",
+  "recipePath": "tools/capture-recipes/purview-home-body-enrichment-20261030.json",
+  "specId": "purview",
+  "packetSha256": "7abaef1ed83de6db9d3d2ab1d8f1f9ed3176627ce31f06667efa4b9fe15606f6",
+  "reviewed": {
+    "bindingDigest": "2a0b90409856ad0c538398bc46e2c3e95ec4b4d8af969b0dd3998feeefe9ea3c",
+    "recipeSha256": "daef11cecaed5ffdefa28756885566c03d77fe47396781fc557fe50763c4b279",
+    "approvalArtifact": "tools/frontier-approvals/purview-home-body-enrichment-20261030.json",
+    "approvalDigest": "388c275b5f4b23e6fb3137893387dabfd381ad6146d331fead4fb80449d757f3",
+    "approvalExpiresAt": "2026-10-31T05:32:57.717Z"
+  },
+  "codeChecks": {
+    "approvalDigestMatches": true,
+    "approvalExpired": true,
+    "executionBinding": "legacy-non-runnable",
+    "liveAuthorityRecorded": true,
+    "materialized": true,
+    "runtimeVariables": true,
+    "observeOnlyPolicy": true,
+    "responseBodyLimitsExplicit": false,
+    "inMonthlyPortfolio": false,
+    "privacy": {
+      "status": "pass",
+      "findings": []
+    },
+    "renewalEligible": false
+  },
+  "monthlyObservations": {
+    "source": "monthly-2026-12 private archive manifests (19-portal rotation, captured 2026-12-03)",
+    "method": "GET",
+    "host": "purview.microsoft.com",
+    "allRoutesObservedByMonthly": false,
+    "routeCoverage": [
+      {
+        "route": "/apiproxy/di/find/ProtectionCompliancePolicy",
+        "monthlyHits": []
+      }
+    ]
+  },
+  "author": {
+    "model": "copilot-auto-orchestrator"
+  },
+  "reviewer": {
+    "model": "claude-opus-5.5",
+    "reasoning": "xhigh",
+    "channel": "agent-subagent"
+  },
+  "decision": "retire",
+  "rationale": "codeChecks: renewalEligible=false (legacy-non-runnable, runtimeVariables=true, no explicit body limits); the approval status is 'VALIDATION-FIXTURE-ONLY-pending-actual-Luna-review-and-canonical-registration' and it expired 2026-10-31T05:32Z. The December rotation recorded no hit for GET purview.microsoft.com /apiproxy/di/find/ProtectionCompliancePolicy, so retirement leaves a monthly coverage gap for this operation. A never-authorized fixture with no execution lane and no recorded freshObjective meets the retire policy. [monthly-coverage-gap]",
+  "reviewedAt": "2026-12-04T19:11:11.173Z",
+  "monthlyCoverageGap": true,
+  "reviewBatch": "batch-b"
+}

@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "kind": "known-refresh-approval-review",
+  "gate": "automated-agent-review-v1",
+  "recipePath": "tools/capture-recipes/power-platform-gap-remediation-20261030.json",
+  "specId": "power-platform",
+  "packetSha256": "e0b35416bdb34593a3c3d77e1c8802fd2627cb5a9392a114fe4f497b90845048",
+  "reviewed": {
+    "bindingDigest": "dadea1a98ab2a1a3b82a5b9ad3a37afcdb3715cfb7ee86805d966d5fbf74a2f8",
+    "recipeSha256": "735b361453ac4068fdc69b0f5400181a8007b933e9af5819ac9c0929f7b8d55c",
+    "approvalArtifact": "tools/frontier-approvals/power-platform-gap-remediation-20261030.json",
+    "approvalDigest": "c992e6f802391ca1e8b70b91df5808eaa52430a6d6a6b5908e10c949d3c0ad55",
+    "approvalExpiresAt": "2026-10-31T09:57:22.444Z"
+  },
+  "codeChecks": {
+    "approvalDigestMatches": true,
+    "approvalExpired": true,
+    "executionBinding": "legacy-non-runnable",
+    "liveAuthorityRecorded": true,
+    "materialized": true,
+    "runtimeVariables": false,
+    "observeOnlyPolicy": true,
+    "responseBodyLimitsExplicit": false,
+    "inMonthlyPortfolio": false,
+    "privacy": {
+      "status": "pass",
+      "findings": []
+    },
+    "renewalEligible": false
+  },
+  "monthlyObservations": {
+    "source": "monthly-2026-12 private archive manifests (19-portal rotation, captured 2026-12-03)",
+    "method": "GET",
+    "host": "api.bap.microsoft.com",
+    "allRoutesObservedByMonthly": false,
+    "routeCoverage": [
+      {
+        "route": "/providers/Microsoft.BusinessAppPlatform/environmentGroups",
+        "monthlyHits": []
+      }
+    ]
+  },
+  "author": {
+    "model": "copilot-auto-orchestrator"
+  },
+  "reviewer": {
+    "model": "claude-opus-5.5",
+    "reasoning": "xhigh",
+    "channel": "agent-subagent"
+  },
+  "decision": "retire",
+  "rationale": "codeChecks: renewalEligible=false (legacy-non-runnable, no explicit body limits); the approval status is 'proposal-only-not-issued-until-actual-independent-review-and-root-application' and it expired 2026-10-31T09:57Z, so it is a never-issued proposal with no execution lane. The December monthly rotation (power-platform entry runs power-platform-deep.json) recorded no hit for GET api.bap.microsoft.com /providers/Microsoft.BusinessAppPlatform/environmentGroups, so retirement leaves a monthly coverage gap for this operation. No freshObjective is recorded, so retire rather than recapture. [monthly-coverage-gap]",
+  "reviewedAt": "2026-12-04T19:11:11.173Z",
+  "monthlyCoverageGap": true,
+  "reviewBatch": "batch-b"
+}

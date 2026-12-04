@@ -93,7 +93,7 @@
     }
   ],
   "knownOperationRefresh": {
-    "status": "active",
+    "status": "retired",
     "method": "GET",
     "host": "security.microsoft.com",
     "routes": [
@@ -127,6 +127,11 @@
       "retained-state-provenance-20261030:defender-xdr"
     ],
     "approvalArtifact": "tools/frontier-approvals/defender-xdr-gap-remediation-20261030.json",
-    "approvalDigest": "f6b28734105cb2cde9bc9e9eeb57dc76eb720f67c4816984183f33afa6939707"
+    "approvalDigest": "f6b28734105cb2cde9bc9e9eeb57dc76eb720f67c4816984183f33afa6939707",
+    "retirement": {
+      "receiptPath": "tools/approval-reviews/defender-xdr-gap-remediation-20261030-20261204.json",
+      "receiptSha256": "75c188ae81dc0b98ab8a72fa87d26f4f2572033f6def91eb7c6913540cc1162d",
+      "reviewedAt": "2026-12-04T19:11:11.173Z"
+    }
   }
 }

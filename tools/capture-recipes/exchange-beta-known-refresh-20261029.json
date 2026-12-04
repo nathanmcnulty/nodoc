@@ -65,7 +65,7 @@
     }
   ],
   "knownOperationRefresh": {
-    "status": "active",
+    "status": "retired",
     "method": "GET",
     "host": "admin.exchange.microsoft.com",
     "routes": [
@@ -93,6 +93,11 @@
       "checked-in-ui-state-exchange-shell-response-example-frontier"
     ],
     "approvalArtifact": "tools/frontier-approvals/exchange-beta-refresh-20261029.json",
-    "approvalDigest": "cd7c5eb5a7259991257fc0822459c1a10eaedfbfc87008157b41b2ff18669a18"
+    "approvalDigest": "cd7c5eb5a7259991257fc0822459c1a10eaedfbfc87008157b41b2ff18669a18",
+    "retirement": {
+      "receiptPath": "tools/approval-reviews/exchange-beta-known-refresh-20261029-20261204.json",
+      "receiptSha256": "fa583baab35d82f4c2d46235bf88562b879e60042e1b9904b2dba8b82d0e9a76",
+      "reviewedAt": "2026-12-04T19:11:11.173Z"
+    }
   }
 }

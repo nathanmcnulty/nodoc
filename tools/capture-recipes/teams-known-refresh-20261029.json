@@ -48,7 +48,7 @@
     "capture=teams-manage-users"
   ],
   "knownOperationRefresh": {
-    "status": "active",
+    "status": "retired",
     "method": "GET",
     "host": "noneu-admin.teams.microsoft.com",
     "routes": [
@@ -79,6 +79,11 @@
       "checked-in-ui-state-teams-manage-users-novelty"
     ],
     "approvalArtifact": "tools/frontier-approvals/teams-refresh-20261029.json",
-    "approvalDigest": "7529cf3380411df9cd7cb76f9afc189ed69b0c98fe308ad0c9b042cdbcdd7350"
+    "approvalDigest": "7529cf3380411df9cd7cb76f9afc189ed69b0c98fe308ad0c9b042cdbcdd7350",
+    "retirement": {
+      "receiptPath": "tools/approval-reviews/teams-known-refresh-20261029-20261204.json",
+      "receiptSha256": "4e1c969201434bb1dfbc1ff919f40f9c13a7f3bed58a99f5d4694677abf16eb0",
+      "reviewedAt": "2026-12-04T19:11:11.173Z"
+    }
   }
 }

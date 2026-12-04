@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "kind": "known-refresh-approval-review",
+  "gate": "automated-agent-review-v1",
+  "recipePath": "tools/capture-recipes/entra-iga-idgov-guestbilling-error-body-20261031.json",
+  "specId": "entra-iga",
+  "packetSha256": "76e6b5ab6971d5a80d2d946e6963b94aab196e9ab1ddab6d588588d5f7096e79",
+  "reviewed": {
+    "bindingDigest": "7c5e029328ff3164c018b6f8835cfa895191c51485b86c6920e23a2f0e8fd205",
+    "recipeSha256": "dc2080d682e186efaeaeaf7d0b7730f52c4d02dc3492e1e05d8328aef5c1615b",
+    "approvalArtifact": "tools/frontier-approvals/entra-iga-idgov-guestbilling-error-body-20261031.json",
+    "approvalDigest": "d2fd9d284a1d77d57d22bad74eca965e424d986e7a6a5b14a321a66003df9636",
+    "approvalExpiresAt": "2026-10-31T11:26:59.993Z"
+  },
+  "codeChecks": {
+    "approvalDigestMatches": true,
+    "approvalExpired": true,
+    "executionBinding": "bound",
+    "liveAuthorityRecorded": false,
+    "materialized": true,
+    "runtimeVariables": false,
+    "observeOnlyPolicy": true,
+    "responseBodyLimitsExplicit": false,
+    "inMonthlyPortfolio": false,
+    "privacy": {
+      "status": "pass",
+      "findings": []
+    },
+    "renewalEligible": false
+  },
+  "monthlyObservations": {
+    "source": "monthly-2026-12 private archive manifests (19-portal rotation, captured 2026-12-03)",
+    "method": "GET",
+    "host": "elm.iga.azure.com",
+    "allRoutesObservedByMonthly": true,
+    "routeCoverage": [
+      {
+        "route": "/api/v1/billingConfigurations/guestBilling",
+        "monthlyHits": [
+          {
+            "portal": "entra-iga",
+            "statuses": [
+              404
+            ],
+            "complete": false,
+            "capturedAt": "2026-12-03T10:00:47.918Z"
+          },
+          {
+            "portal": "entra-idgov",
+            "statuses": [
+              404
+            ],
+            "complete": false,
+            "capturedAt": "2026-12-03T14:30:16.231Z"
+          }
+        ]
+      }
+    ]
+  },
+  "author": {
+    "model": "copilot-auto-orchestrator"
+  },
+  "reviewer": {
+    "model": "claude-opus-5.5",
+    "reasoning": "xhigh",
+    "channel": "agent-subagent"
+  },
+  "decision": "retire",
+  "rationale": "codeChecks: renewalEligible=false and approvalExpired=true, executionBinding=bound but liveAuthorityRecorded=false (validation-fixture-only approval); the evaluation is blocked-prerequisite and the recipe was never executed live. Monthly coverage: GET elm.iga.azure.com /api/v1/billingConfigurations/guestBilling was observed on 2026-12-03 by entra-iga and entra-idgov, both HTTP 404 (complete=false). The error-body objective was already met by the sibling remaining-five run (2026-10-31 HTTP 404 with a canonically verified empty body), and a 200 would require an unauthorized billing configuration change, so neither renewal nor recapture adds value. Retire with no coverage gap.",
+  "reviewedAt": "2026-12-04T19:11:11.173Z",
+  "monthlyCoverageGap": false,
+  "reviewBatch": "batch-a"
+}

@@ -67,7 +67,7 @@
     }
   ],
   "knownOperationRefresh": {
-    "status": "active",
+    "status": "retired",
     "method": "GET",
     "host": "mto.security.microsoft.com",
     "routes": [
@@ -95,6 +95,11 @@
       "retained-state-provenance-20261030:defender-mto"
     ],
     "approvalArtifact": "tools/frontier-approvals/defender-mto-gap-remediation-20261030.json",
-    "approvalDigest": "03a06d6d1bda1586cce9742afc66db54ed1e35f689bead204e8a35020c432747"
+    "approvalDigest": "03a06d6d1bda1586cce9742afc66db54ed1e35f689bead204e8a35020c432747",
+    "retirement": {
+      "receiptPath": "tools/approval-reviews/defender-mto-gap-remediation-20261030-20261204.json",
+      "receiptSha256": "cd324b125a19e71a619cc393bf957eeec22cb861e6507fcb924c37afd59ae0a2",
+      "reviewedAt": "2026-12-04T19:11:11.173Z"
+    }
   }
 }

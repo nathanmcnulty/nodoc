@@ -97,7 +97,7 @@
     }
   ],
   "knownOperationRefresh": {
-    "status": "active",
+    "status": "retired",
     "method": "GET",
     "host": "security.microsoft.com",
     "routes": [
@@ -133,6 +133,11 @@
       "defender-xdr-remediation-20261030-01:strict-target-prefix-blocker"
     ],
     "approvalArtifact": "tools/frontier-approvals/defender-xdr-gap-remediation-20261030-neutral-retry.json",
-    "approvalDigest": "b5982f1b1af79a8b89385adf74216a5ef645a1f5b57ae806a7f4e549c12582aa"
+    "approvalDigest": "b5982f1b1af79a8b89385adf74216a5ef645a1f5b57ae806a7f4e549c12582aa",
+    "retirement": {
+      "receiptPath": "tools/approval-reviews/defender-xdr-gap-remediation-20261030-neutral-retry-20261204.json",
+      "receiptSha256": "a83ee2bd22039f9cb61b39e02b5b9d0ca7a6ad8e306b1e82c1e548c7b28cb80a",
+      "reviewedAt": "2026-12-04T19:11:11.173Z"
+    }
   }
 }

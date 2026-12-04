@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "kind": "known-refresh-approval-review",
+  "gate": "automated-agent-review-v1",
+  "recipePath": "tools/capture-recipes/defender-mto-gap-remediation-20261030.json",
+  "specId": "defender-mto",
+  "packetSha256": "e88077ec8cff090f83f38422cb4019dbafe790041da3cc28e4de342ed76e1e08",
+  "reviewed": {
+    "bindingDigest": "a29bb6dafc93065fc24922027da638cc5c96d8a49e003c8227e99ff911f46beb",
+    "recipeSha256": "9ec79caacd87148855e97d1732ab19f21180cef0778f37bdbf9fc8ebbc1b79ba",
+    "approvalArtifact": "tools/frontier-approvals/defender-mto-gap-remediation-20261030.json",
+    "approvalDigest": "03a06d6d1bda1586cce9742afc66db54ed1e35f689bead204e8a35020c432747",
+    "approvalExpiresAt": "2026-10-31T09:57:22.444Z"
+  },
+  "codeChecks": {
+    "approvalDigestMatches": true,
+    "approvalExpired": true,
+    "executionBinding": "legacy-non-runnable",
+    "liveAuthorityRecorded": true,
+    "materialized": true,
+    "runtimeVariables": true,
+    "observeOnlyPolicy": true,
+    "responseBodyLimitsExplicit": false,
+    "inMonthlyPortfolio": false,
+    "privacy": {
+      "status": "pass",
+      "findings": []
+    },
+    "renewalEligible": false
+  },
+  "monthlyObservations": {
+    "source": "monthly-2026-12 private archive manifests (19-portal rotation, captured 2026-12-03)",
+    "method": "GET",
+    "host": "mto.security.microsoft.com",
+    "allRoutesObservedByMonthly": false,
+    "routeCoverage": [
+      {
+        "route": "/apiproxy/mtoapi/mtp/sccManagement/mgmt/TenantContext",
+        "monthlyHits": []
+      }
+    ]
+  },
+  "author": {
+    "model": "copilot-auto-orchestrator"
+  },
+  "reviewer": {
+    "model": "claude-opus-5.5",
+    "reasoning": "xhigh",
+    "channel": "agent-subagent"
+  },
+  "decision": "retire",
+  "rationale": "codeChecks: renewalEligible=false and approvalExpired=true, executionBinding=legacy-non-runnable, runtimeVariables=true and responseBodyLimitsExplicit=false; the approval is a never-issued gap-remediation proposal, so nothing valid exists to renew. MONTHLY COVERAGE GAP: GET mto.security.microsoft.com /apiproxy/mtoapi/mtp/sccManagement/mgmt/TenantContext had no hits in the 2026-12-03 rotation, and monthly-portfolio.json has no Defender MTO entry. The evaluation is blocked-prerequisite (an independently reviewed native MTO state/caller prerequisite must exist first), so a recapture cannot be specified yet, and no lane would consume a renewal. Retire as history and track the MTO TenantContext gap for a future monthly entry or a new approval once the prerequisite exists. [monthly-coverage-gap]",
+  "reviewedAt": "2026-12-04T19:11:11.173Z",
+  "monthlyCoverageGap": true,
+  "reviewBatch": "batch-a"
+}

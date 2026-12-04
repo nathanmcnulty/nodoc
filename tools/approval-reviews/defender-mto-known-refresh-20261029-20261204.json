@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "kind": "known-refresh-approval-review",
+  "gate": "automated-agent-review-v1",
+  "recipePath": "tools/capture-recipes/defender-mto-known-refresh-20261029.json",
+  "specId": "defender-mto",
+  "packetSha256": "d5380eb55994a90eba430d8e82e534bb8986e784bbbf88c5894df27c645c59a6",
+  "reviewed": {
+    "bindingDigest": "4339413a5362bbf9fa167c9e6bdc60ba8c6428992bdb8e252ec658b6ea86a5ad",
+    "recipeSha256": "07553deaa58ecb5ebb09f33ff896e872e5906884e4ce5cc0564c16ecda5c8b94",
+    "approvalArtifact": "tools/frontier-approvals/defender-mto-refresh-20261029.json",
+    "approvalDigest": "705d94ab916a650e52663a77c651814e920be50d0386ec5684e9b94ed5c10e4b",
+    "approvalExpiresAt": "2026-10-31T08:00:00.000Z"
+  },
+  "codeChecks": {
+    "approvalDigestMatches": true,
+    "approvalExpired": true,
+    "executionBinding": "legacy-non-runnable",
+    "liveAuthorityRecorded": true,
+    "materialized": true,
+    "runtimeVariables": false,
+    "observeOnlyPolicy": true,
+    "responseBodyLimitsExplicit": false,
+    "inMonthlyPortfolio": false,
+    "privacy": {
+      "status": "pass",
+      "findings": []
+    },
+    "renewalEligible": false
+  },
+  "monthlyObservations": {
+    "source": "monthly-2026-12 private archive manifests (19-portal rotation, captured 2026-12-03)",
+    "method": "GET",
+    "host": "mto.security.microsoft.com",
+    "allRoutesObservedByMonthly": false,
+    "routeCoverage": [
+      {
+        "route": "/apiproxy/mtoapi/mtp/sccManagement/mgmt/TenantContext",
+        "monthlyHits": []
+      }
+    ]
+  },
+  "author": {
+    "model": "copilot-auto-orchestrator"
+  },
+  "reviewer": {
+    "model": "claude-opus-5.5",
+    "reasoning": "xhigh",
+    "channel": "agent-subagent"
+  },
+  "decision": "retire",
+  "rationale": "codeChecks: renewalEligible=false and approvalExpired=true, executionBinding=legacy-non-runnable, responseBodyLimitsExplicit=false (runtimeVariables=false, privacy pass). MONTHLY COVERAGE GAP: the MTO TenantContext route on mto.security.microsoft.com was not observed in the 2026-12-03 rotation, and no monthly portfolio entry covers Defender MTO. The documented shape still rests on the 2026-08-31 complete TenantContext capture in specifications/nodoc-defender-mto/evidence/defender-mto-landing-refresh.json, while the evaluation is blocked-prerequisite on a reviewed native MTO state/caller, so recapture is not actionable now and renewal with no consuming run would only recreate debt. Retire and track the gap (MTO monthly entry or new approval). [monthly-coverage-gap]",
+  "reviewedAt": "2026-12-04T19:11:11.173Z",
+  "monthlyCoverageGap": true,
+  "reviewBatch": "batch-a"
+}

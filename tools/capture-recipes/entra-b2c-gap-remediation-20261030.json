@@ -64,7 +64,7 @@
     }
   ],
   "knownOperationRefresh": {
-    "status": "active",
+    "status": "retired",
     "method": "GET",
     "host": "main.b2cadmin.ext.azure.com",
     "routes": [
@@ -92,6 +92,11 @@
       "retained-state-provenance-20261030:entra-b2c"
     ],
     "approvalArtifact": "tools/frontier-approvals/entra-b2c-gap-remediation-20261030.json",
-    "approvalDigest": "3404b2cde43da830e2c3ef33458dd612832de9284d81f6d4c532fbebc9700be6"
+    "approvalDigest": "3404b2cde43da830e2c3ef33458dd612832de9284d81f6d4c532fbebc9700be6",
+    "retirement": {
+      "receiptPath": "tools/approval-reviews/entra-b2c-gap-remediation-20261030-20261204.json",
+      "receiptSha256": "6791e3e3310c2c2340210d0c1025829e4bfb15ff94cb7b14f96e8c658cf784ca",
+      "reviewedAt": "2026-12-04T19:11:11.173Z"
+    }
   }
 }

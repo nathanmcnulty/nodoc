@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "kind": "known-refresh-approval-review",
+  "gate": "automated-agent-review-v1",
+  "recipePath": "tools/capture-recipes/teams-known-refresh-20261029.json",
+  "specId": "teams",
+  "packetSha256": "dc03f4aeca26c791da09378af40b80e9bb8b767743a81d811aa2e0495911df24",
+  "reviewed": {
+    "bindingDigest": "5db751d1dfedeb8a4967990237958009e589246841e3abf692e52ce01e006cf1",
+    "recipeSha256": "a1adf82e830ee82c83c1f384f5ecbc0e2e57f1dcf732987e5281d109f892df5e",
+    "approvalArtifact": "tools/frontier-approvals/teams-refresh-20261029.json",
+    "approvalDigest": "7529cf3380411df9cd7cb76f9afc189ed69b0c98fe308ad0c9b042cdbcdd7350",
+    "approvalExpiresAt": "2026-10-31T08:00:00.000Z"
+  },
+  "codeChecks": {
+    "approvalDigestMatches": true,
+    "approvalExpired": true,
+    "executionBinding": "legacy-non-runnable",
+    "liveAuthorityRecorded": true,
+    "materialized": true,
+    "runtimeVariables": false,
+    "observeOnlyPolicy": true,
+    "responseBodyLimitsExplicit": false,
+    "inMonthlyPortfolio": false,
+    "privacy": {
+      "status": "pass",
+      "findings": []
+    },
+    "renewalEligible": false
+  },
+  "monthlyObservations": {
+    "source": "monthly-2026-12 private archive manifests (19-portal rotation, captured 2026-12-03)",
+    "method": "GET",
+    "host": "noneu-admin.teams.microsoft.com",
+    "allRoutesObservedByMonthly": true,
+    "routeCoverage": [
+      {
+        "route": "/api/v1/userpreference",
+        "monthlyHits": [
+          {
+            "portal": "teams",
+            "statuses": [
+              204
+            ],
+            "complete": false,
+            "capturedAt": "2026-12-03T13:12:07.772Z"
+          }
+        ]
+      }
+    ]
+  },
+  "author": {
+    "model": "copilot-auto-orchestrator"
+  },
+  "reviewer": {
+    "model": "claude-opus-5.5",
+    "reasoning": "xhigh",
+    "channel": "agent-subagent"
+  },
+  "decision": "retire",
+  "rationale": "codeChecks: legacy-non-runnable (no executionDigest), responseBodyLimitsExplicit false, renewalEligible false; the approval expired 2026-10-31 and no bounded run is planned. The December monthly rotation observed GET noneu-admin.teams.microsoft.com/api/v1/userpreference on teams with HTTP 204 and no body, while complete HTTP 200 bodies from 2026-10-29/30 remain in teams openapi.yml, which declares only 200/401/403. Current status evidence therefore comes from the monthly lane, and the undeclared 204 should be reconciled from that evidence without inferring a cause. Retire as superseded by monthly coverage and lacking an execution lane.",
+  "reviewedAt": "2026-12-04T19:11:11.173Z",
+  "monthlyCoverageGap": false,
+  "reviewBatch": "batch-c"
+}

@@ -49,7 +49,7 @@
     "capture=defender-threat-policy"
   ],
   "knownOperationRefresh": {
-    "status": "active",
+    "status": "retired",
     "method": "GET",
     "host": "security.microsoft.com",
     "routes": [
@@ -83,6 +83,11 @@
       "checked-in-ui-state-defender-attack-map-enrichment"
     ],
     "approvalArtifact": "tools/frontier-approvals/defender-xdr-refresh-20261029.json",
-    "approvalDigest": "34f69ec0620e9de6dd980e1385d9c0be65cbc1714d8811f397427310f43f6852"
+    "approvalDigest": "34f69ec0620e9de6dd980e1385d9c0be65cbc1714d8811f397427310f43f6852",
+    "retirement": {
+      "receiptPath": "tools/approval-reviews/defender-xdr-known-refresh-20261029-20261204.json",
+      "receiptSha256": "60508537507bd27952fbe25e0e46ec8ac29f99630b8e0185a7f599e5977c312c",
+      "reviewedAt": "2026-12-04T19:11:11.173Z"
+    }
   }
 }

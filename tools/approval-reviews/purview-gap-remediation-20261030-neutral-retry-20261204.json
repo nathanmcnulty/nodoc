@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "kind": "known-refresh-approval-review",
+  "gate": "automated-agent-review-v1",
+  "recipePath": "tools/capture-recipes/purview-gap-remediation-20261030-neutral-retry.json",
+  "specId": "purview",
+  "packetSha256": "74e14c10c97fcf271cf7270fe6459050561472a34f20e1f74456f8f3baa45e52",
+  "reviewed": {
+    "bindingDigest": "938ee9b698c244453f5ef6ee4acafb7c8b280fd9ed9f77c4cdec7713117dfab2",
+    "recipeSha256": "a2b2c4b525b2a25f843c861ec14e7c9be7784c82d288baf64b52a8f3c6aacb57",
+    "approvalArtifact": "tools/frontier-approvals/purview-gap-remediation-20261030-neutral-retry.json",
+    "approvalDigest": "9b4bfec3e3656a38387105f21010954ebd62db4f7fefdfa9fd5a22c99420587d",
+    "approvalExpiresAt": "2026-10-31T09:57:22.444Z"
+  },
+  "codeChecks": {
+    "approvalDigestMatches": true,
+    "approvalExpired": true,
+    "executionBinding": "legacy-non-runnable",
+    "liveAuthorityRecorded": true,
+    "materialized": true,
+    "runtimeVariables": true,
+    "observeOnlyPolicy": true,
+    "responseBodyLimitsExplicit": false,
+    "inMonthlyPortfolio": false,
+    "privacy": {
+      "status": "pass",
+      "findings": []
+    },
+    "renewalEligible": false
+  },
+  "monthlyObservations": {
+    "source": "monthly-2026-12 private archive manifests (19-portal rotation, captured 2026-12-03)",
+    "method": "GET",
+    "host": "purview.microsoft.com",
+    "allRoutesObservedByMonthly": false,
+    "routeCoverage": [
+      {
+        "route": "/apiproxy/di/find/InsiderRiskEntityList",
+        "monthlyHits": []
+      }
+    ]
+  },
+  "author": {
+    "model": "copilot-auto-orchestrator"
+  },
+  "reviewer": {
+    "model": "claude-opus-5.5",
+    "reasoning": "xhigh",
+    "channel": "agent-subagent"
+  },
+  "decision": "retire",
+  "rationale": "codeChecks: renewalEligible=false (legacy-non-runnable, runtimeVariables=true, no explicit body limits); the approval status is 'proposal-only-not-issued-until-actual-independent-review-and-root-application' and it expired 2026-10-31T09:57Z. The December monthly rotation recorded no hit for GET purview.microsoft.com /apiproxy/di/find/InsiderRiskEntityList, so retirement leaves a monthly coverage gap for this operation. A never-issued proposal with no execution lane and no recorded freshObjective meets the retire policy. [monthly-coverage-gap]",
+  "reviewedAt": "2026-12-04T19:11:11.173Z",
+  "monthlyCoverageGap": true,
+  "reviewBatch": "batch-b"
+}

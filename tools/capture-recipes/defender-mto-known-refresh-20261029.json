@@ -44,7 +44,7 @@
     "capture=mto-current-landing-health"
   ],
   "knownOperationRefresh": {
-    "status": "active",
+    "status": "retired",
     "method": "GET",
     "host": "mto.security.microsoft.com",
     "routes": [
@@ -72,6 +72,11 @@
       "checked-in-openapi-static-operation"
     ],
     "approvalArtifact": "tools/frontier-approvals/defender-mto-refresh-20261029.json",
-    "approvalDigest": "705d94ab916a650e52663a77c651814e920be50d0386ec5684e9b94ed5c10e4b"
+    "approvalDigest": "705d94ab916a650e52663a77c651814e920be50d0386ec5684e9b94ed5c10e4b",
+    "retirement": {
+      "receiptPath": "tools/approval-reviews/defender-mto-known-refresh-20261029-20261204.json",
+      "receiptSha256": "dff03c32737267fd3afadb2cd15cd5f7a741d7c6abd7674813360f6cb87c7a1c",
+      "reviewedAt": "2026-12-04T19:11:11.173Z"
+    }
   }
 }

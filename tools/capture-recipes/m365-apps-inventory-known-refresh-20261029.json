@@ -49,7 +49,7 @@
     "capture=apps-inventory-devices"
   ],
   "knownOperationRefresh": {
-    "status": "active",
+    "status": "retired",
     "method": "GET",
     "host": "query.inventory.insights.office.net",
     "routes": [
@@ -83,6 +83,11 @@
       "checked-in-ui-state-m365-apps-inventory-deep"
     ],
     "approvalArtifact": "tools/frontier-approvals/m365-apps-inventory-refresh-20261029.json",
-    "approvalDigest": "94df3c1b77f7649dcc56ae42bb54a5d40b5d1a1fa28735ef4f312d953acb67ab"
+    "approvalDigest": "94df3c1b77f7649dcc56ae42bb54a5d40b5d1a1fa28735ef4f312d953acb67ab",
+    "retirement": {
+      "receiptPath": "tools/approval-reviews/m365-apps-inventory-known-refresh-20261029-20261204.json",
+      "receiptSha256": "64d76a9541099ca480622f3281e5e987f66470dba8784e9996986834e934fbf9",
+      "reviewedAt": "2026-12-04T19:11:11.173Z"
+    }
   }
 }
