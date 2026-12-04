@@ -1,0 +1,79 @@
+name: Refresh private capture deployment
+
+on:
+  workflow_run:
+    workflows: [Publish private capture image]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Serialize template changes with the entire monthly rotation, not just individual starts.
+concurrency:
+  group: private-capture
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      vars.NODOC_PRIVATE_CAPTURE_ENABLED == 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_repository.full_name == github.repository))
+    environment: private-capture
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Read image metadata from the successful main publisher
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH_RUN_ID: ${{ github.event.workflow_run.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          revision="$(git rev-parse HEAD)"
+          run_id="$PUBLISH_RUN_ID"
+          if [ -z "$run_id" ]; then
+            run_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/publish-capture-image.yml/runs?branch=main&status=success&head_sha=$revision&per_page=1" --jq '.workflow_runs[0].id // empty')"
+          fi
+          [[ "$run_id" =~ ^[0-9]+$ ]] || { echo "Publish an image for current main before refreshing."; exit 1; }
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id" > "$RUNNER_TEMP/publish-run.json"
+          jq -e --arg revision "$revision" --arg repo "$GITHUB_REPOSITORY" \
+            '.conclusion == "success" and .head_branch == "main" and .head_sha == $revision and
+             .head_repository.full_name == $repo and .path == ".github/workflows/publish-capture-image.yml"' \
+            "$RUNNER_TEMP/publish-run.json" > /dev/null || { echo "Publisher is not successful current main; refusing stale deployment."; exit 1; }
+          mkdir -p "$RUNNER_TEMP/capture-image"
+          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name capture-image --dir "$RUNNER_TEMP/capture-image"
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .node-version
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - uses: azure/login@8216e11d8cd9b42fe925c852af8e76311ff067ac # v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Stage immutable portfolio and update only the job template
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+          CAPTURE_JOB_ID: ${{ vars.CAPTURE_JOB_ID }}
+          CAPTURE_BLOB_SERVICE_URL: ${{ vars.CAPTURE_BLOB_SERVICE_URL }}
+          CAPTURE_BLOB_CONTAINER: ${{ vars.CAPTURE_BLOB_CONTAINER }}
+          CAPTURE_IMAGE_MANIFEST: ${{ runner.temp }}/capture-image/capture-image.json
+        run: node tools/refresh-private-capture.mjs
+      - name: Remove downloaded metadata
+        if: always()
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/publish-run.json" "$RUNNER_TEMP/capture-image/capture-image.json"

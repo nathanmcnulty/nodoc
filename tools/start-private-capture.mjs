@@ -33,11 +33,15 @@ function pollLocation(location, jobId) {
 }
 
 export function createAzureRequester({ token = azureToken, send = fetch } = {}) {
-  return async (method, url) => {
+  return async (method, url, body) => {
     try {
       const accessToken = await token();
       const response = await send(url, {
-        method: method.toUpperCase(), headers: { authorization: `Bearer ${accessToken}` },
+        method: method.toUpperCase(), headers: {
+          authorization: `Bearer ${accessToken}`,
+          ...(body === undefined ? {} : { "content-type": "application/json" }),
+        },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
         redirect: "error", signal: AbortSignal.timeout(60000),
       });
       if (![200, 202].includes(response.status)) throw new Error("Azure request failed");
@@ -72,6 +76,24 @@ async function azureToken() {
 
 const azure = createAzureRequester();
 
+export async function readConfiguredCapture({ jobId, planDigest, request = azure }) {
+  if (!jobPattern.test(jobId ?? "") || (planDigest !== undefined && !digestPattern.test(planDigest))) {
+    throw new Error("Supply an approved job resource ID and plan SHA-256.");
+  }
+  const response = await request("get", `https://management.azure.com${jobId}?api-version=${apiVersion}`);
+  const job = response.body;
+  const config = job?.properties?.configuration, template = job?.properties?.template;
+  const variables = template?.containers?.[0]?.env;
+  const configuredDigest = Array.isArray(variables) ? variables.find(variable => variable?.name === "CAPTURE_PLAN_DIGEST")?.value : undefined;
+  if (response.status !== 200 || config?.triggerType !== "Manual" || config.replicaRetryLimit !== 0
+    || !Number.isInteger(config.replicaTimeout) || config.replicaTimeout < 1 || config.replicaTimeout > 3600
+    || config.manualTriggerConfig?.parallelism !== 1 || config.manualTriggerConfig?.replicaCompletionCount !== 1
+    || !digestPattern.test(configuredDigest ?? "") || !matchesTemplate(template, planDigest ?? configuredDigest)) {
+    throw new Error("Job configuration does not match the approved manual capture bounds and plan.");
+  }
+  return { job, planDigest: configuredDigest };
+}
+
 export async function startPrivateCapture({
   jobId, planDigest, request = azure, sleep = delay, now = Date.now, timeoutMs = 65 * 60 * 1000,
 }) {
@@ -80,15 +102,8 @@ export async function startPrivateCapture({
     throw new Error("Supply an approved job resource ID, plan SHA-256 and bounded timeout.");
   }
   const base = `https://management.azure.com${jobId}`;
-  const jobResponse = await request("get", `${base}?api-version=${apiVersion}`);
-  const job = jobResponse.body;
-  const config = job?.properties?.configuration, template = job?.properties?.template;
-  if (jobResponse.status !== 200 || config?.triggerType !== "Manual" || config.replicaRetryLimit !== 0
-    || !Number.isInteger(config.replicaTimeout) || config.replicaTimeout < 1 || config.replicaTimeout > 3600
-    || config.manualTriggerConfig?.parallelism !== 1 || config.manualTriggerConfig?.replicaCompletionCount !== 1
-    || !matchesTemplate(template, planDigest)) {
-    throw new Error("Job configuration does not match the approved manual capture bounds and plan.");
-  }
+  const { job } = await readConfiguredCapture({ jobId, planDigest, request });
+  const template = job.properties.template;
   const deadline = now() + timeoutMs;
   // Never retry start: an uncertain response may already have launched a capture.
   let started;
