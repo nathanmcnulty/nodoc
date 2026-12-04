@@ -1,0 +1,111 @@
+# Monthly private-capture aggregates
+
+These reports are distinct from `reports/monthly` (offline authored-source
+triage, including the November Luna pilot). `YYYY-MM.json` is an allowlisted
+aggregate projection from restored private archives, not raw capture evidence
+or a renewed coverage assessment. `npm run generate:monthly-results` validates
+every report before generating the website's `/monthly` page.
+
+## Offline comparison
+
+Run on the private operator host, outside any repository for inputs/outputs:
+
+```powershell
+node tools\monthly-capture-results.mjs --current C:\private\current --month 2027-01 --previous C:\private\previous --previous-month 2026-12 --output C:\private\monthly-review
+```
+
+Each root contains `<portfolio-entry-id>\capture\` with `discovery-run.json`,
+`api-records.json`, `action-results.json`, and optionally `graph-telemetry.json`.
+The checked-in monthly portfolio supplies the public spec IDs; archive metadata
+never supplies public labels. Archive start dates must match the requested month.
+Missing portals become not-assessed, incomplete runs become partial; neither
+produces delta counts. An absent baseline produces null deltas, not zero or
+"everything is new". Only complete captures in consecutive months are compared.
+
+The command reserves output files exclusively and never rewrites an existing
+report. Retain `drift.private.json` privately. Review **only** `public-results.json`
+for publication as `reports/capture-monthly/YYYY-MM.json`, then regenerate site
+data and open a PR. No automatic archive upload or publication is wired into the
+capture job. The normal PR review is the public aggregate publication gate.
+No capture-monthly reports have been published yet. December can be prepared
+as a baseline-only offline assessment of existing archives; no November private
+archive was available to this workstream. The November authored-source triage
+report is not a private-capture comparison baseline.
+
+## Interpretation and limitations
+
+- Observed counts unique operation families, including error observations.
+  Public spec method/server/path templates take precedence; unmatched routes
+  use the existing crawler's normalization. Query variants are not separate
+  operations. Unrecognized identifier formats and spec-template revisions can
+  affect matching; compare against the same source revision when possible.
+- Validated counts successful HTTP observations with complete response shape
+  evidence (or 204), excluding explicit response error signatures. It is not
+  complete contract validation or proof of semantic correctness.
+- Changed compares sets of status/media/request/response shape fingerprints
+  from successful complete-shape observations, not body values. Error-only or
+  unavailable shapes are unknown, not shape changes. These signals can also
+  reflect sampling, features, licensing, or empty arrays, not API breakage.
+- Not reobserved is a coverage-loss signal, **never proof of removal**. Failed
+  actions, missing selectors, changed shapes, or lost operations flag a recipe
+  for investigation. New failures require a matching previously successful
+  action (index, type, scope and value); a newly added failing step is included
+  in failed steps, not called a regression.
+- Undocumented Graph uses the existing telemetry's
+  `measurements.undocumentedCandidateCount`. Missing telemetry stays null.
+  It does not duplicate Graph detection, and candidates are not confirmed
+  undocumented APIs. Portal totals are not globally deduplicated.
+- Raw bodies, routes, fingerprints, selectors, action text, account/tenant
+  identifiers, schemas, archive locations and private receipts are forbidden
+  in public results. The validator rejects unknown fields recursively through
+  the fixed report/portal shape and permits only catalogued spec IDs, enums,
+  booleans, months and nonnegative counts.
+
+## Archive-backed Luna source proposals
+
+`tools/monthly-archive-proposals.mjs` reuses the bounded monthly Luna selector
+and the existing refresh YAML proposal engine. It does not ask a model to
+invent contracts. First run the existing offline `refresh:portfolio` analysis
+against the restored archives; preserve its verified analysis files privately.
+Prepare a private configuration:
+
+```json
+{
+  "month": "2027-01",
+  "sourceRevision": "<full checked-out commit SHA>",
+  "driftPath": "C:\\private\\monthly-review\\drift.private.json",
+  "analysisPaths": ["C:\\private\\refresh-cache\\<analysis>.json"],
+  "outputDirectory": "C:\\private\\monthly-proposals"
+}
+```
+
+Run `node tools\monthly-archive-proposals.mjs --input C:\private\proposal-input.json`.
+This defaults to **no model call**. Only after cost/private accounting approval,
+explicitly add `--reviewer copilot` to call `gpt-6-luna` through the existing
+isolated, tool-denied runner with a 32 KB prompt limit, three-selection cap,
+30-credit attempt ceiling, timeout and private usage receipt. Credits are not
+USD; a ceiling is not a promised price. Back up usage receipts using the existing
+private accounting storage workflow before proceeding.
+
+Luna sees only public spec references, authored gaps and candidate IDs for
+new/changed observed operations. Response schemas, values and new private paths
+never enter the prompt. The model selects eligible response-schema or synthetic
+example additions; the deterministic engine creates actual YAML source drafts,
+not model-authored claims of required fields, roles or endpoint deletion.
+Only one public-source candidate per spec is considered by the reused selector;
+zero candidates/selections is valid, including a baseline-only month.
+
+Drafts and manifests stay private until independent evidence/privacy review.
+Use the existing `review:source` prepare/accept/apply gates and
+`refresh:eligibility`, run normal spec/site checks on the applied diff, then
+commit that reviewed diff on a dedicated branch and open a **draft PR** with
+`gh pr create --draft`. Use the dated format in `reports/pilots` for a public
+receipt: public references, configuration, limitations, actual outcome and
+known/unknown accounting. Never attach manifests, usage receipts or archive
+files to a public PR.
+
+**Deliberate manual gates:** new private routes require ownership/privacy review
+before the existing `new-operation` draft path; changed existing schemas require
+contract reconciliation instead of automatic overwrite. This command does not
+publish PRs or bypass those gates. Unattended monthly model execution/publication
+is not enabled by this implementation.

@@ -1,4 +1,5 @@
 import { assertSelectedNativeTenant } from './browser-cdp-preflight.mjs';
+import { resolveRecipeVariables } from "./recipe-variables.mjs";
 import { parseActionSpec, normalizeRecipeAction, validateInspectionActions, navigationDescriptors, createNavigationObservation } from "./portal-discovery-actions.mjs";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -597,33 +598,6 @@ function summarizeResponseHeaderMetadata(headers = {}) {
   };
 }
 
-function expandTemplateVariables(value, variables) {
-  if (typeof value === "string") {
-    return value.replace(/\$\{([^}]+)\}/gu, (_match, variableName) => {
-      if (!Object.prototype.hasOwnProperty.call(variables, variableName)) {
-        throw new Error(`Recipe variable "${variableName}" was not provided.`);
-      }
-
-      return String(variables[variableName]);
-    });
-  }
-
-  if (Array.isArray(value)) {
-    return value.map((item) => expandTemplateVariables(item, variables));
-  }
-
-  if (value && typeof value === "object") {
-    return Object.fromEntries(
-      Object.entries(value).map(([key, entryValue]) => [
-        key,
-        expandTemplateVariables(entryValue, variables),
-      ]),
-    );
-  }
-
-  return value;
-}
-
 function resolveRecipePath(value, recipeDir) {
   if (!value) {
     return null;
@@ -807,10 +781,8 @@ export async function parseArgs(argv) {
 
   let recipePath = null;
   const cliVariables = {};
-  let tenantBindingSeen = false;
   const addCliVariable = ({name,value}) => {
-    if (name === 'TenantId' && tenantBindingSeen) throw new Error('Duplicate TenantId bindings are not allowed.');
-    if (name === 'TenantId') tenantBindingSeen = true;
+    if (Object.hasOwn(cliVariables, name)) throw new Error(`Duplicate ${name} bindings are not allowed.`);
     cliVariables[name] = value;
   };
 
@@ -846,16 +818,11 @@ export async function parseArgs(argv) {
   args.variables = cliVariables;
   if (recipePath) {
     const recipeSource = JSON.parse(stripBom(await readFile(recipePath, "utf8")));
-    const expandedRecipe = expandTemplateVariables(
-      recipeSource,
-      {
-        ...(recipeSource.variables ?? {}),
-        ...cliVariables,
-      },
-    );
+    const { recipe: expandedRecipe, variables } = resolveRecipeVariables(recipeSource,
+      Object.entries(cliVariables).map(([name, value]) => `${name}=${value}`));
     applyRecipeConfig(args, expandedRecipe, recipePath);
     args.recipePath = recipePath;
-    args.variables = { ...(recipeSource.variables ?? {}), ...cliVariables };
+    args.variables = variables;
   }
 
   for (let index = 0; index < argv.length; index += 1) {

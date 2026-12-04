@@ -201,6 +201,11 @@ const config: Config = {
           position: "left",
         },
         {
+          to: "/monthly",
+          label: "Monthly results",
+          position: "left",
+        },
+        {
           href: "https://github.com/nathanmcnulty/nodoc",
           className: "icon--github navbar--icon-link",
           "aria-label": "GitHub repository",

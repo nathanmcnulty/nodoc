@@ -71,6 +71,7 @@ jobs:
           CAPTURE_JOB_ID: ${{ vars.CAPTURE_JOB_ID }}
           CAPTURE_BLOB_SERVICE_URL: ${{ vars.CAPTURE_BLOB_SERVICE_URL }}
           CAPTURE_BLOB_CONTAINER: ${{ vars.CAPTURE_BLOB_CONTAINER }}
+          CAPTURE_PORTFOLIO_VARIABLES: ${{ secrets.CAPTURE_PORTFOLIO_VARIABLES }}
           CAPTURE_IMAGE_MANIFEST: ${{ runner.temp }}/capture-image/capture-image.json
         run: node tools/refresh-private-capture.mjs
       - name: Remove downloaded metadata

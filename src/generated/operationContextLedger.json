@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "summary": {
     "specificationCount": 22,
-    "operationCount": 2037,
-    "contextOperationCount": 294,
+    "operationCount": 2038,
+    "contextOperationCount": 295,
     "missingContextOperationCount": 1743
   },
   "specifications": [
@@ -103101,8 +103101,8 @@
       "nodocRoute": null,
       "nodocCategory": "Microsoft Graph Research",
       "headerProfiles": {},
-      "operationCount": 2,
-      "contextOperationCount": 2,
+      "operationCount": 3,
+      "contextOperationCount": 3,
       "missingContextOperationCount": 0,
       "operations": [
         {
@@ -103212,6 +103212,103 @@
             },
             "pagination": {
               "status": "unknown",
+              "value": null
+            },
+            "leastPrivilege": {
+              "status": "unknown",
+              "reason": "not-inferred-from-observed-portal-traffic-or-operation-names"
+            }
+          }
+        },
+        {
+          "operationId": "GraphResearch.GetAccessDriftSummary",
+          "summary": "Get identity governance access-drift summary",
+          "method": "GET",
+          "path": "/identityGovernance/insights/accessDriftSummary",
+          "effectiveServerUrls": [
+            "https://graph.microsoft.com/beta"
+          ],
+          "category": "Microsoft Graph Research",
+          "operationContext": {
+            "surface": "Entra identity governance dashboard",
+            "workflows": [
+              "Open the Entra ID Governance dashboard and allow it to load access-drift counts for applications and groups."
+            ],
+            "permissions": [
+              "Exact delegated permission requirements remain under research; preserve the portal Graph token audience and current identity-governance administrator role when troubleshooting."
+            ],
+            "troubleshooting": [
+              "Treat 401 and 403 responses as authentication, consent, role, licensing, or Conditional Access evidence rather than route removal.",
+              "An empty `value` array with `@odata.count` of zero was the only observed result; non-empty item shapes remain unknown."
+            ],
+            "provenance": [
+              {
+                "source": "live-authenticated-capture",
+                "confidence": "medium",
+                "notes": [
+                  "Observed in two separate December 2026 monthly passive captures (Entra IDGov and Entra IGA recipes) of the same lab tenant, each with a successful direct GET and the same response-shape digest. Both requested the same two filter combinations.",
+                  "The Entra IGA capture's telemetry was produced without an official contract snapshot; both telemetry operations were re-classified offline against the pinned contract above and against microsoftgraph/msgraph-metadata 060cc9c14be4c609042c96681794009353d936a6, where the operation was also absent.",
+                  "Response values, body fingerprints, and tenant identifiers are withheld. A shared shape digest does not establish identical response bodies."
+                ]
+              }
+            ]
+          },
+          "contextCompleteness": {
+            "overall": "partial",
+            "workflow": "partial",
+            "authHeaders": "unknown",
+            "audience": "unknown",
+            "prerequisites": "partial",
+            "requestExamples": "unknown",
+            "errors": "partial",
+            "pagination": "partial"
+          },
+          "evidenceStrength": [
+            {
+              "source": "live-authenticated-capture",
+              "strength": "partial",
+              "reason": "checked-in-annotation-not-cross-validated-by-a-trusted-artifact-and-review-resolver",
+              "evidenceId": null,
+              "artifactSha256": null,
+              "reviewDigest": null
+            }
+          ],
+          "usage": {
+            "status": "partial",
+            "workflow": {
+              "status": "partial",
+              "values": [
+                "Open the Entra ID Governance dashboard and allow it to load access-drift counts for applications and groups."
+              ]
+            },
+            "authHeaders": {
+              "status": "unknown",
+              "headerProfile": null,
+              "authProfile": null
+            },
+            "audience": {
+              "status": "unknown",
+              "values": []
+            },
+            "prerequisites": {
+              "status": "partial",
+              "permissions": [
+                "Exact delegated permission requirements remain under research; preserve the portal Graph token audience and current identity-governance administrator role when troubleshooting."
+              ],
+              "availability": null
+            },
+            "requestExamples": {
+              "status": "unknown"
+            },
+            "errors": {
+              "status": "partial",
+              "responseStatuses": [
+                "401",
+                "403"
+              ]
+            },
+            "pagination": {
+              "status": "partial",
               "value": null
             },
             "leastPrivilege": {

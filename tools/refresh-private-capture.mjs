@@ -20,6 +20,17 @@ export function validatePublishedImage(manifest, { repository, revision }) {
   return manifest.image;
 }
 
+// Optional private bindings keyed by portfolio entry ID, same shape as build-capture-portfolio --variables.
+export function parsePortfolioVariables(text) {
+  if (text === undefined || text.trim() === "") return {};
+  let value;
+  try { value = JSON.parse(text); } catch { throw new Error("CAPTURE_PORTFOLIO_VARIABLES is not valid JSON."); }
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("CAPTURE_PORTFOLIO_VARIABLES must be an object keyed by portfolio entry ID.");
+  }
+  return value;
+}
+
 export async function refreshPrivateCapture({
   jobId, image, plan, store, serviceUrl, container, assertCurrentRevision,
   request = createAzureRequester(), sleep = delay, now = Date.now, timeoutMs = 10 * 60 * 1000,
@@ -74,7 +85,10 @@ async function main() {
   const revision = stdout.trim();
   const manifest = JSON.parse(await readFile(process.env.CAPTURE_IMAGE_MANIFEST, "utf8"));
   const image = validatePublishedImage(manifest, { repository: process.env.GITHUB_REPOSITORY, revision });
-  const plan = await buildCommittedPortfolio({ revision, tenantId: process.env.AZURE_TENANT_ID });
+  const plan = await buildCommittedPortfolio({
+    revision, tenantId: process.env.AZURE_TENANT_ID,
+    variablesByEntry: parsePortfolioVariables(process.env.CAPTURE_PORTFOLIO_VARIABLES),
+  });
   const result = await refreshPrivateCapture({
     jobId: process.env.CAPTURE_JOB_ID, image, plan,
     serviceUrl: process.env.CAPTURE_BLOB_SERVICE_URL, container: process.env.CAPTURE_BLOB_CONTAINER,

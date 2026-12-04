@@ -2,9 +2,10 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 
 import { validateActiveOperationPlan } from "./portal-discovery-operation-safety.mjs";
+import { resolveRecipeVariables } from "./recipe-variables.mjs";
 
 function parseArgs(argv) {
-  const args = { operationId: null, recipePath: null, variables: {} };
+  const args = { operationId: null, recipePath: null, variables: [] };
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
     const next = argv[index + 1];
@@ -17,7 +18,7 @@ function parseArgs(argv) {
     } else if (argument === "--var" && next) {
       const separator = next.indexOf("=");
       if (separator <= 0) throw new Error(`Invalid --var value ${JSON.stringify(next)}.`);
-      args.variables[next.slice(0, separator).trim()] = next.slice(separator + 1);
+      args.variables.push(next);
       index += 1;
     }
   }
@@ -26,28 +27,10 @@ function parseArgs(argv) {
   return args;
 }
 
-function expand(value, variables) {
-  if (typeof value === "string") {
-    return value.replace(/\$\{([^}]+)\}/gu, (_match, name) => {
-      if (!Object.prototype.hasOwnProperty.call(variables, name)) {
-        throw new Error(`Recipe variable ${JSON.stringify(name)} was not provided.`);
-      }
-      return String(variables[name]);
-    });
-  }
-  if (Array.isArray(value)) return value.map((entry) => expand(entry, variables));
-  if (value && typeof value === "object") {
-    return Object.fromEntries(
-      Object.entries(value).map(([key, entry]) => [key, expand(entry, variables)]),
-    );
-  }
-  return value;
-}
-
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const recipe = JSON.parse(await readFile(args.recipePath, "utf8"));
-  const expanded = expand(recipe, { ...(recipe.variables ?? {}), ...args.variables });
+  const { recipe: expanded } = resolveRecipeVariables(recipe, args.variables);
   const input = (expanded.activeOperations ?? [])
     .find((operation) => operation?.operationId === args.operationId);
   if (!input) throw new Error(`No active operation named ${JSON.stringify(args.operationId)} exists in the recipe.`);

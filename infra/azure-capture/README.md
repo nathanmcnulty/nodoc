@@ -72,6 +72,12 @@ starts the job without giving it any GitHub credential.
 
 ## Monthly CI rotation
 
+Offline archive comparison, aggregate website results and review-gated Luna
+source proposals are described in [monthly capture results](../../reports/capture-monthly/README.md).
+The [role/license matrix design](role-license-matrix.md) defines controlled lab
+profiles and a private observation schema; the current single-account captures
+do not establish minimum roles or license requirements.
+
 `.github/workflows/private-capture.yml` is separate from monthly public review
 and publication. It has no AI, no artifact upload and no GitHub write
 permission. It runs only from `main`, only while the repository variable
@@ -155,7 +161,8 @@ and source commit in the `capture-image` Actions artifact (30-day retention).
 on manual dispatch, only while `NODOC_PRIVATE_CAPTURE_ENABLED=true`. It uses
 the existing `private-capture` environment and OIDC trust; retain its main-only
 deployment restriction. No PAT, GitHub App credential, environment-variable
-write permission or additional GitHub secret is needed.
+write permission or required GitHub secret is needed (see the optional
+`CAPTURE_PORTFOLIO_VARIABLES` below).
 
 The refresh checks that the publisher belongs to this repository/workflow and
 its successful main commit matches the main checkout. Manual dispatch selects
@@ -166,6 +173,15 @@ the check. The artifact supplies a digest, never executable code or a private
 plan. The plan is built in memory from committed recipe bytes at that exact
 revision, using `AZURE_TENANT_ID` for the capture tenant. The storage variables
 must match the job's configured private container.
+
+Refresh rebuilds entry `variables` from the committed list. If the approved
+portfolio also needs private bindings (the builder's `--variables` file), store
+the same JSON object as the optional `private-capture` environment secret
+`CAPTURE_PORTFOLIO_VARIABLES`, for example
+`{"sharepoint-admin":{"tenant":"examplefixture"}}`. Without it, a refresh replaces
+a manually staged plan that carried private bindings with one that has only the
+committed defaults. Invalid JSON, unknown entry IDs or invalid bindings fail
+closed before any Blob write or job update, and the values are never logged.
 
 Staging uses an immutable `plans/<sha256>.json` write and readback verification.
 Only after staging succeeds does the workflow PATCH the existing job's
@@ -344,6 +360,58 @@ identity controls before approving such a plan. The runner binds
 the exact tab and preserves the existing recipe, approval, auth, action-budget
 and read-only-operation checks. A plan neither renews an expired approval nor
 permits writes. A target ID from an old browser is not silently replaced.
+
+#### Recipe variables
+
+The runner accepts repeatable `--var NAME=VALUE` bindings. A `${NAME}` placeholder
+declares a required variable; `recipe.variables` can declare string defaults.
+`TenantId` is also reserved for selected-browser tenant verification. Unknown,
+duplicate, empty, control-containing and nested-template bindings fail closed.
+Ordinary substitutions are scalar identifiers (`A-Z`, `a-z`, digits, `_`, `-`,
+`.`, `@`, `:`), not arbitrary URLs, query fragments, selectors or path segments.
+`.` and `..` are not valid bindings. Host substitutions must be single DNS labels
+under a fixed literal suffix, such as `${tenant}-admin.sharepoint.com`.
+A whole-URL placeholder must resolve to the literal recipe root's HTTPS origin,
+without credentials; existing native-entry shape, query and target checks still
+apply. The same resolver is used by planning, direct capture and operation approval.
+
+For example, the existing SharePoint recipe can be reused without editing it:
+
+```powershell
+npm run discover:portal -- --portal sharepoint-admin --recipe tools\capture-recipes\sharepoint-admin-deep.json --var tenant=examplefixture --phase plan
+```
+
+An input portfolio entry, and the resulting staged portfolio/capture plan, can
+carry an optional `variables` object:
+
+```json
+{
+  "id": "sharepoint-admin",
+  "specId": "sharepoint-admin",
+  "recipe": "tools/capture-recipes/sharepoint-admin-deep.json",
+  "variables": { "tenant": "examplefixture" }
+}
+```
+
+The builder validates the resolved target but hashes the **committed template
+blob**, never a tenant-specific rewrite. Bindings travel separately inside the
+private, digest-bound plan and are passed as argv pairs (not shell text).
+An explicit or default `TenantId` must match the plan's `tenantId`. Bindings used
+to prepare job-local browser sign-in are the same ones passed to capture.
+Do not put credentials in variables or commit private tenant bindings in the
+public monthly list. The builder's optional `--variables C:\private\bindings.json`
+reads a private JSON object keyed by portfolio entry ID, for example
+`{"sharepoint-admin":{"tenant":"examplefixture"}}`. These bindings override the
+entry's defaults; unknown entry IDs are rejected. The recipe and list still come
+from the pinned commit, while private bindings remain separate plan data.
+Private bindings can also be added to an approved plan before staging; staging
+hashes the complete plan, including bindings, and execution revalidates them
+against the pinned template.
+
+Template reuse does not make live known-refresh permission portable. Existing
+`sourceExecutionDigest` binds the raw template, while `executionDigest` and
+`variableBindingsDigest` bind the resolved execution. Changed bindings require
+their own reviewed live approval; no approval check is bypassed.
 
 On an approved operator workstation, explicitly select Azure CLI authentication
 and the approved storage target (the default in the job is managed identity):

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { refreshPrivateCapture, validatePublishedImage } from "../refresh-private-capture.mjs";
+import { parsePortfolioVariables, refreshPrivateCapture, validatePublishedImage } from "../refresh-private-capture.mjs";
 import { jsonBytes, sha256 } from "../private-capture-store.mjs";
 import { readConfiguredCapture } from "../start-private-capture.mjs";
 
@@ -152,4 +152,12 @@ test("published metadata must bind the image namespace and full immutable digest
     { image: `${image}extra`, sourceRevision: revision },
     { image: "ghcr.io/synthetic/nodoc-capture:latest", sourceRevision: revision },
   ]) assert.throws(() => validatePublishedImage(manifest, context), /Published image/u);
+});
+
+test("optional private portfolio bindings parse as an entry-keyed object without echoing values", () => {
+  assert.deepEqual(parsePortfolioVariables(undefined), {});
+  assert.deepEqual(parsePortfolioVariables(" "), {});
+  assert.deepEqual(parsePortfolioVariables('{"sharepoint-admin":{"tenant":"examplefixture"}}'), { "sharepoint-admin": { tenant: "examplefixture" } });
+  for (const text of ["[]", "null", '"x"']) assert.throws(() => parsePortfolioVariables(text), /keyed by portfolio entry ID/u);
+  assert.throws(() => parsePortfolioVariables("{secretvalue"), error => !error.message.includes("secretvalue"));
 });
