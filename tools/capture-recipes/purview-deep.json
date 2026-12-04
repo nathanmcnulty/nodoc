@@ -14,25 +14,45 @@
   "postActionSettleMs": 12000,
   "settleMs": 14000,
   "actions": [
-    "click-contains-root=eDiscovery",
-    "wait-ms=8000",
-    "capture=ediscovery",
     "click-contains-root=Data Loss Prevention",
     "wait-ms=8000",
     "capture=data-loss-prevention",
-    "click-contains-root=Records Management",
-    "wait-ms=8000",
-    "capture=records-management",
     "click-contains-root=Insider Risk",
     "wait-ms=8000",
     "capture=insider-risk",
-    "click-contains-root=Compliance Manager",
+    {
+      "type": "navigate",
+      "value": "https://purview.microsoft.com/ediscovery/casespage",
+      "allowCanonicalRedirect": true
+    },
+    "wait-ms=8000",
+    "capture=ediscovery",
+    {
+      "type": "navigate",
+      "value": "https://purview.microsoft.com/recordsmanagement/overview",
+      "allowCanonicalRedirect": true
+    },
+    "wait-ms=8000",
+    "capture=records-management",
+    {
+      "type": "navigate",
+      "value": "https://purview.microsoft.com/compliancemanager/overviewpage",
+      "allowCanonicalRedirect": true
+    },
     "wait-ms=8000",
     "capture=compliance-manager",
-    "click-contains-root=Audit",
+    {
+      "type": "navigate",
+      "value": "https://purview.microsoft.com/audit/auditsearch",
+      "allowCanonicalRedirect": true
+    },
     "wait-ms=8000",
     "capture=audit",
-    "click-contains-root=Purview for AI",
+    {
+      "type": "navigate",
+      "value": "https://purview.microsoft.com/purviewforai/unifiedoverview",
+      "allowCanonicalRedirect": true
+    },
     "wait-ms=8000",
     "capture=purview-for-ai"
   ]

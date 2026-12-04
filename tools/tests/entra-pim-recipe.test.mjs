@@ -10,7 +10,6 @@ const commonMenuUrl =
 const rootHref =
   "#view/Microsoft_Azure_PIMCommon/CommonMenuBlade/~/aadmigratedroles";
 const featureHrefs = [
-  "#view/Microsoft_Azure_PIMCommon/ResourceMenuBlade/~/aadoverview/resourceId//resourceType/tenant/provider/aadroles",
   "#view/Microsoft_Azure_PIMCommon/ResourceMenuBlade/~/MyActions/resourceId//resourceType/tenant/provider/aadroles",
   "#view/Microsoft_Azure_PIMCommon/ResourceMenuBlade/~/PendingRequest/resourceId//resourceType/tenant/provider/aadroles",
   "#view/Microsoft_Azure_PIMCommon/ResourceMenuBlade/~/ApproveRequests/resourceId//resourceType/tenant/provider/aadroles",
@@ -37,7 +36,7 @@ test("Entra PIM deep recipe uses observed href branches only", async () => {
 
   assert.equal(recipe.url, commonMenuUrl);
   assert.equal(recipe.captureScripts, false);
-  assert.equal(clickActions.length, featureHrefs.length * 2);
+  assert.equal(clickActions.length, featureHrefs.length * 2 + 1);
   assert.deepEqual(
     [...new Set(featureClickActions.map((action) => action.value))].sort(),
     [...featureHrefs].sort(),
@@ -49,10 +48,7 @@ test("Entra PIM deep recipe uses observed href branches only", async () => {
     && action.scope !== "iframe"
   )));
   assert.ok(clickActions.every((action) => action.scope === "root"));
-  // The overview link is absent once the portal canonicalizes to quickStart.
-  assert.ok(clickActions.every((action) => (
-    action.required === (action.value !== featureHrefs[0])
-  )));
+  assert.ok(clickActions.every((action) => action.required === true));
   assert.ok(actions
     .filter((action) => action.type === "navigate")
     .every((action) => action.allowCanonicalRedirect === true));
@@ -60,8 +56,12 @@ test("Entra PIM deep recipe uses observed href branches only", async () => {
     .filter((action) => action.type === "wait-ms")
     .every((action) => Number(action.value) > 0 && Number(action.value) <= 3000));
 
+  // The root menu click canonicalizes to the PIM overview, so the overview branch has no feature click.
+  assert.deepEqual(actions.slice(0, 5).map((action) => action.type), ["navigate", "wait-ms", "click-href", "wait-ms", "capture"]);
+  assert.equal(actions[2].value, rootHref);
+  assert.equal(actions[4].value, "overview");
   for (let index = 0; index < featureHrefs.length; index += 1) {
-    const branch = actions.slice(index * 7, (index + 1) * 7);
+    const branch = actions.slice(5 + index * 7, 5 + (index + 1) * 7);
     assert.equal(branch[0].type, "navigate");
     assert.equal(branch[0].value, commonMenuUrl);
     assert.equal(branch[2].type, "click-href");
