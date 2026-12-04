@@ -8,9 +8,17 @@ import { assertNoRefreshLinks, privateRefreshDirectory } from "./portal-refresh-
 import { archiveAccounting, archiveDirectory, digestPattern, jsonBytes, openPrivateBlobStore, readArchiveManifest, restoreArchive, sha256 } from "./private-capture-store.mjs";
 import { prepareSignedInBrowser } from "./private-capture-browser.mjs";
 import { validateRecipeTargetMetadata } from "./portal-discovery-recipe.mjs";
+import { resolveRecipeVariables, validateVariableBindings } from "./recipe-variables.mjs";
 
 export function validateCapturePlan(plan) {
   const keys = ["schemaVersion", "runId", "sourceRevision", "specId", "recipe", "recipeSha256", "tenantId", "targetId", "timeoutSeconds"];
+  if (Object.hasOwn(plan ?? {}, "variables")) {
+    keys.push("variables");
+    validateVariableBindings(plan.variables);
+    if (plan.variables.TenantId !== undefined && plan.variables.TenantId.toLowerCase() !== plan.tenantId?.toLowerCase()) {
+      throw new Error("Recipe TenantId must match the capture plan tenant.");
+    }
+  }
   if (!plan || Object.keys(plan).sort().join() !== keys.sort().join() || plan.schemaVersion !== 1
     || !/^[a-z0-9][a-z0-9-]{0,79}$/u.test(plan.runId) || !/^[a-f0-9]{40}$/u.test(plan.sourceRevision)
     || !/^[a-z0-9][a-z0-9-]{0,79}$/u.test(plan.specId) || !/^tools\/capture-recipes\/[a-zA-Z0-9_-]+\.json$/u.test(plan.recipe)
@@ -36,6 +44,7 @@ export function portfolioEntryPlan(portfolio, entry, period) {
     schemaVersion: 1, runId: `${portfolio.portfolioId}-${period}-${entry.id}`, sourceRevision: portfolio.sourceRevision,
     specId: entry.specId, recipe: entry.recipe, recipeSha256: entry.recipeSha256, tenantId: portfolio.tenantId,
     targetId: portfolio.targetId, timeoutSeconds: entry.timeoutSeconds,
+    ...(entry.variables === undefined ? {} : { variables: entry.variables }),
   });
 }
 
@@ -45,7 +54,7 @@ export function validatePortfolioPlan(portfolio) {
   if (!portfolio || Object.keys(portfolio).sort().join() !== keys.sort().join() || portfolio.schemaVersion !== 2
     || !/^[a-z0-9][a-z0-9-]{0,23}$/u.test(portfolio.portfolioId)
     || !Array.isArray(portfolio.entries) || portfolio.entries.length < 1 || portfolio.entries.length > 60
-    || portfolio.entries.some(entry => !entry || Object.keys(entry).sort().join() !== entryKeys || !/^[a-z0-9][a-z0-9-]{0,39}$/u.test(entry.id))
+    || portfolio.entries.some(entry => !entry || Object.keys(entry).filter(key => key !== "variables").sort().join() !== entryKeys || !/^[a-z0-9][a-z0-9-]{0,39}$/u.test(entry.id))
     || new Set(portfolio.entries.map(entry => entry.id)).size !== portfolio.entries.length) {
     throw new Error("Invalid private capture portfolio.");
   }
@@ -89,6 +98,12 @@ export async function verifyCaptureSource(plan) {
   const filename = path.join(repoRoot, plan.recipe);
   await assertNoRefreshLinks(filename);
   if (sha256(await readFile(filename)) !== plan.recipeSha256) throw new Error("Approved recipe digest mismatch.");
+  const { recipe, variables } = resolveRecipeVariables(JSON.parse(await readFile(filename, "utf8")),
+    Object.entries(plan.variables ?? {}).map(([name, value]) => `${name}=${value}`));
+  if (variables.TenantId !== undefined && variables.TenantId.toLowerCase() !== plan.tenantId.toLowerCase()) {
+    throw new Error("Recipe TenantId must match the capture plan tenant.");
+  }
+  validateRecipeTargetMetadata(recipe);
   if (!(await buildSpecInventory()).some(spec => spec.specId === plan.specId)) throw new Error("Unknown capture specification.");
 }
 
@@ -99,7 +114,8 @@ export function captureArguments(plan, directory) {
     "--cdp-endpoint", "http://127.0.0.1:9222", "--expected-product", "Chrome",
     "--artifacts", path.join(directory, "capture"), "--ledger-path", path.join(directory, "ledger.jsonl"),
     "--bundle-cache-dir", path.join(directory, "bundle-cache"),
-    "--capture-supervision-timeout-ms", String(plan.timeoutSeconds * 1000)];
+    "--capture-supervision-timeout-ms", String(plan.timeoutSeconds * 1000),
+    ...Object.entries(plan.variables ?? {}).flatMap(([name, value]) => ["--var", `${name}=${value}`])];
 }
 
 // A plan targeting "job-local" asks the job to launch its own browser and sign in the dedicated
@@ -107,7 +123,9 @@ export function captureArguments(plan, directory) {
 export const jobLocalTarget = "job-local";
 
 async function prepareJobBrowser(plan, runtime) {
-  const { entryUrl } = validateRecipeTargetMetadata(JSON.parse(await readFile(path.join(repoRoot, plan.recipe), "utf8")));
+  const { recipe } = resolveRecipeVariables(JSON.parse(await readFile(path.join(repoRoot, plan.recipe), "utf8")),
+    Object.entries(plan.variables ?? {}).map(([name, value]) => `${name}=${value}`));
+  const { entryUrl } = validateRecipeTargetMetadata(recipe);
   return prepareSignedInBrowser({ plan, runtime, entryUrl });
 }
 

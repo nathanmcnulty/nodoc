@@ -45,6 +45,38 @@ import {
   validateSelectedRecipeTarget,
 } from "../run-portal-discovery.mjs";
 import { repoRoot } from "../spec-quality-lib.mjs";
+import { resolveRecipeVariables } from "../recipe-variables.mjs";
+
+test("template bindings reject unknown, duplicate, missing and malformed inputs", () => {
+  const source = { url: "https://portal.example/objects/${ObjectId}", variables: { View: "overview" } };
+  assert.equal(resolveRecipeVariables(source, ["ObjectId=object-1"]).recipe.url, "https://portal.example/objects/object-1");
+  assert.throws(() => resolveRecipeVariables(source), /not provided/);
+  assert.throws(() => resolveRecipeVariables(source, ["ObjectId=x", "Unexpected=y"]), /Undeclared/);
+  assert.throws(() => resolveRecipeVariables(source, ["ObjectId=x", "ObjectId=y"]), /Duplicate/);
+  for (const value of ["", "${View}", "x\nvalue", "../other", "x?redirect=elsewhere", "x#other", "x&extra=y", "%2fother", 'x"],button']) {
+    assert.throws(() => resolveRecipeVariables(source, [`ObjectId=${value}`]), undefined, value);
+  }
+  assert.equal(source.url, "https://portal.example/objects/${ObjectId}");
+});
+
+test("template hosts only vary a DNS label beneath a literal approved suffix", () => {
+  const source = { url: "https://${tenant}-admin.sharepoint.com/", pageTarget: { matchHosts: ["${tenant}-admin.sharepoint.com"] } };
+  assert.equal(resolveRecipeVariables(source, ["tenant=lab"]).recipe.url, "https://lab-admin.sharepoint.com/");
+  for (const tenant of ["evil.example", "evil@example", "evil:443", "evil/other", "a".repeat(63)]) {
+    assert.throws(() => resolveRecipeVariables(source, [`tenant=${tenant}`]));
+  }
+  assert.throws(() => resolveRecipeVariables({ url: "https://${host}/" }, ["host=evil"]), /fixed approved DNS suffix/);
+});
+
+test("whole URL bindings preserve approved origins in string and object navigation", () => {
+  for (const action of ["navigate=${EntryUrl}", { type: "navigate", value: "${EntryUrl}" }]) {
+    const source = { url: "https://portal.example/", actions: [action] };
+    assert.ok(resolveRecipeVariables(source, ["EntryUrl=https://portal.example/objects?tid=lab"]).recipe);
+    for (const url of ["https://evil.example/", "https://portal.example.evil/", "https://user@portal.example/", "https://portal.example:8443/", "http://portal.example/"]) {
+      assert.throws(() => resolveRecipeVariables(source, [`EntryUrl=${url}`]));
+    }
+  }
+});
 
 const inventoryRecipe = {
   url: "https://config.office.com/officeSettings",

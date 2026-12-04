@@ -1,4 +1,6 @@
 import { normalizeRecipeAction, validateInspectionActions } from "./portal-discovery-actions.mjs";
+import { recipeVariables, resolveRecipeVariables } from "./recipe-variables.mjs";
+export { expandRecipeVariables, recipeVariables } from "./recipe-variables.mjs";
 import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -552,34 +554,6 @@ async function selectRecipe(specRecord, explicitRecipe, { requireNovelty = false
     ?? null;
 }
 
-export function expandRecipeVariables(value, variables) {
-  if (typeof value === "string") {
-    return value.replace(/\$\{([^}]+)\}/gu, (_match, name) => {
-      if (!Object.prototype.hasOwnProperty.call(variables, name)) {
-        throw new Error(`Recipe variable ${JSON.stringify(name)} was not provided.`);
-      }
-      return String(variables[name]);
-    });
-  }
-  if (Array.isArray(value)) return value.map((entry) => expandRecipeVariables(entry, variables));
-  if (value && typeof value === "object") {
-    return Object.fromEntries(
-      Object.entries(value).map(([key, entry]) => [key, expandRecipeVariables(entry, variables)]),
-    );
-  }
-  return value;
-}
-
-export function recipeVariables(recipe, cliVariables) {
-  const variables = { ...(recipe.variables ?? {}) };
-  for (const specification of cliVariables ?? []) {
-    const separator = specification.indexOf("=");
-    if (separator <= 0) throw new Error(`Invalid --var value ${JSON.stringify(specification)}.`);
-    variables[specification.slice(0, separator).trim()] = specification.slice(separator + 1);
-  }
-  return variables;
-}
-
 export function boundTenantFromCli(sourceRecipe, cliVariables) {
   const bindings = (cliVariables ?? []).filter(specification => {
     const separator = typeof specification === 'string' ? specification.indexOf('=') : -1;
@@ -594,8 +568,7 @@ export function boundTenantFromCli(sourceRecipe, cliVariables) {
 }
 
 export function prepareRecipeForRun(sourceRecipe, cliVariables) {
-  const variables = recipeVariables(sourceRecipe, cliVariables);
-  const expanded = expandRecipeVariables(sourceRecipe, variables);
+  const { recipe: expanded, variables } = resolveRecipeVariables(sourceRecipe, cliVariables);
   resolveResponseBodyLimits(expanded.responseBodyLimits);
   const actions = (expanded.actions ?? []).map(normalizeRecipeAction);
   validateInspectionActions(actions, expanded.inspectionPolicy);
