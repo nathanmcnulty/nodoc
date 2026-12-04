@@ -1,6 +1,14 @@
 {
   "portal": "Intune Autopatch",
   "url": "https://intune.microsoft.com",
+  "pageTarget": {
+    "matchHosts": ["intune.microsoft.com"],
+    "matchPathPrefixes": ["/"],
+    "bootstrap": {
+      "matchHosts": ["intune.microsoft.com"],
+      "matchPathnames": ["/"]
+    }
+  },
   "matchHosts": [
     "intune.microsoft.com",
     "services.autopatch.microsoft.com"
@@ -14,13 +22,17 @@
   "postActionSettleMs": 12000,
   "settleMs": 14000,
   "actions": [
-    "click-contains-root=Autopatch groups",
+    "navigate=https://intune.microsoft.com/#view/Microsoft_Intune_DeviceSettings/TenantAdminMenu/~/windowsAutopatchAutopatchGroups",
     "wait-ms=8000",
     "capture=autopatch-groups",
-    "click-contains-root=Roles",
+    {
+      "type": "navigate",
+      "value": "https://intune.microsoft.com/#view/Microsoft_Intune_DeviceSettings/TenantAdminMenu/~/roles",
+      "allowCanonicalRedirect": true
+    },
     "wait-ms=8000",
     "capture=roles",
-    "click-contains-root=Support",
+    "click-label-root=Troubleshooting + support",
     "wait-ms=8000",
     "capture=support"
   ]
