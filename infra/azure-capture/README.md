@@ -72,6 +72,12 @@ starts the job without giving it any GitHub credential.
 
 ## Monthly CI rotation
 
+Offline archive comparison, aggregate website results and review-gated Luna
+source proposals are described in [monthly capture results](../../reports/capture-monthly/README.md).
+The [role/license matrix design](role-license-matrix.md) defines controlled lab
+profiles and a private observation schema; the current single-account captures
+do not establish minimum roles or license requirements.
+
 `.github/workflows/private-capture.yml` is separate from monthly public review
 and publication. It has no AI, no artifact upload and no GitHub write
 permission. It runs only from `main`, only while the repository variable
