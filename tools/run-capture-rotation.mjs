@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import { appendFile } from "node:fs/promises";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
-import { startPrivateCapture } from "./start-private-capture.mjs";
+import { readConfiguredCapture, startPrivateCapture } from "./start-private-capture.mjs";
 import { capturePeriod, portfolioStatus, validatePortfolioPlan } from "./private-capture-job.mjs";
 import { openPrivateBlobStore, sha256 } from "./private-capture-store.mjs";
 
@@ -70,8 +70,9 @@ async function refreshGitHubOidcLogin(env = process.env) {
 async function main() {
   const budgetMinutes = Number(process.env.CAPTURE_ROTATION_BUDGET_MINUTES ?? 330);
   if (!Number.isFinite(budgetMinutes) || budgetMinutes < 1) throw new Error("Invalid rotation budget.");
+  const { planDigest } = await readConfiguredCapture({ jobId: process.env.CAPTURE_JOB_ID });
   const result = await runCaptureRotation({
-    jobId: process.env.CAPTURE_JOB_ID, planDigest: process.env.CAPTURE_PLAN_DIGEST,
+    jobId: process.env.CAPTURE_JOB_ID, planDigest,
     store: await openPrivateBlobStore({ ...process.env, CAPTURE_AUTH: "azure-cli" }),
     budgetMs: budgetMinutes * 60 * 1000, refreshLogin: refreshGitHubOidcLogin,
   });

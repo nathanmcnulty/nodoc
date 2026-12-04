@@ -25,13 +25,17 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY tools ./tools
+COPY infra/azure-capture/monthly-portfolio.json ./infra/azure-capture/monthly-portfolio.json
 COPY specifications ./specifications
 COPY src/data ./src/data
 COPY src/generated ./src/generated
 COPY AGENT_DISCOVERY_RUNBOOK.md AGENT_DISCOVERY_PLAYBOOK.md PORTAL_DISCOVERY_AGENT_PROMPT.md REFRESH_STATUS.md ./
-# Graph inventory recipes classify operations against the current Graph OpenAPI contract. Only the
+# Every capture classifies Graph operations against the current Graph OpenAPI contract. Only the
 # digest-verified operation indexes are kept; the large source YAML files are not needed at runtime.
-RUN NODE_OPTIONS=--max-old-space-size=6144 node tools/sync-graph-contract.mjs --output-dir /opt/nodoc/graph-contract > /dev/null \
+# An optional read-only GitHub token secret (never stored in a layer) avoids API rate limiting.
+RUN --mount=type=secret,id=github_api_token,required=false \
+    NODOC_GITHUB_API_TOKEN="$(cat /run/secrets/github_api_token 2>/dev/null || true)" \
+    NODE_OPTIONS=--max-old-space-size=6144 node tools/sync-graph-contract.mjs --output-dir /opt/nodoc/graph-contract > /dev/null \
     && rm /opt/nodoc/graph-contract/*-openapi.yaml \
     && chmod -R a+rX,a-w /opt/nodoc/graph-contract
 ENV NODOC_GRAPH_CONTRACT_DIR=/opt/nodoc/graph-contract
