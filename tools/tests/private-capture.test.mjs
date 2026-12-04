@@ -8,7 +8,8 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { PrivateBlobStore, archiveAccounting, archiveDirectory, jsonBytes, restoreArchive, sha256, validateStorageTarget } from "../private-capture-store.mjs";
-import { captureArguments, executeCapture, restorePrivateCapture, runPrivateCapture, validateCapturePlan } from "../private-capture-job.mjs";
+import { captureArguments, executeCapture, portfolioEntryPlan, previousCapturePeriod, previousExploration, restorePrivateCapture, runPrivateCapture, validateCapturePlan } from "../private-capture-job.mjs";
+import { buildExplorationFrontier, planExploration } from "../portal-discovery-exploration.mjs";
 import { prepareCoverageReview, assertCoverageReview } from "../publish-capture-coverage.mjs";
 import { publishReportFiles } from "../guarded-report-publication.mjs";
 
@@ -69,6 +70,95 @@ test("plans constrain command, source, bounds and explicit browser target", () =
   for (const url of ["http://examplestore.blob.core.windows.net", "https://example.com", "https://examplestore.blob.core.windows.net/?sig=secret"]) {
     assert.throws(() => validateStorageTarget(url, "capture-private"));
   }
+});
+
+test("monthly exploration reads verified prior archives across source revisions and binds legacy seeds to the exact tenant plan", async t => {
+  const root = await temporary(t), container = memoryContainer(), store = new PrivateBlobStore(container);
+  const selected = plan(), recipe = { url: "https://portal.example.test/", actions: [] };
+  const portfolio = { schemaVersion: 2, portfolioId: "monthly", sourceRevision: selected.sourceRevision,
+    tenantId: selected.tenantId, targetId: selected.targetId, entries: [{ id: "example", specId: selected.specId,
+      recipe: selected.recipe, recipeSha256: selected.recipeSha256, timeoutSeconds: selected.timeoutSeconds }] };
+  const current = portfolioEntryPlan(portfolio, portfolio.entries[0], "2027-01");
+  assert.equal(previousCapturePeriod("2027-01"), "2026-12");
+  const options = { portfolio, plan: current, store, period: "2027-01", recipe };
+  assert.equal((await previousExploration(options)).seedStatus, "no-previous-period");
+  const prior = { ...portfolioEntryPlan(portfolio, portfolio.entries[0], "2026-12"), sourceRevision: "c".repeat(40) };
+  const binding = { runId: prior.runId, planDigest: sha256(jsonBytes(prior)), sourceRevision: prior.sourceRevision };
+  const source = path.join(root, "legacy");
+  await mkdir(path.join(source, "capture"), { recursive: true });
+  const pages = [{ url: recipe.url, sameOriginLinks: ["#/unseen"] }];
+  await writeFile(path.join(source, "capture", "page-states.json"), JSON.stringify(pages));
+  const digest = await archiveDirectory(store, source, binding);
+  container.data.set(`runs/${prior.runId}/started.json`, jsonBytes(binding));
+  const complete = { status: "capture-completed", reason: "independent-review-required",
+    planDigest: binding.planDigest, archiveDigest: digest, reused: false };
+  container.data.set(`runs/${prior.runId}/completed.json`, jsonBytes(complete));
+  const seed = await previousExploration(options);
+  assert.equal(seed.seedStatus, "verified-legacy-archive");
+  assert.equal(planExploration(recipe, seed.previous).selected[0].url, `${recipe.url}#/unseen`);
+  await assert.rejects(previousExploration({ ...options, plan: { ...current, tenantId: "other" } }), /does not belong/);
+  const otherPortfolio = { ...portfolio, tenantId: "11111111-1111-1111-1111-111111111111" };
+  const otherOptions = { ...options, portfolio: otherPortfolio, plan: portfolioEntryPlan(otherPortfolio, otherPortfolio.entries[0], "2027-01") };
+  assert.equal((await previousExploration(otherOptions)).seedStatus, "legacy-plan-incompatible");
+  const checkpoint = buildExplorationFrontier({ specId: current.specId, tenantId: current.tenantId, recipe, pageStates: pages });
+  await writeFile(path.join(source, "exploration-frontier.json"), jsonBytes(checkpoint));
+  const nextDigest = await archiveDirectory(store, source, binding);
+  container.data.set(`runs/${prior.runId}/completed.json`, jsonBytes({ ...complete, archiveDigest: nextDigest }));
+  assert.equal((await previousExploration(options)).seedStatus, "previous-frontier");
+  await assert.rejects(previousExploration(otherOptions), /approved portal and tenant/);
+  container.data.delete(`runs/${prior.runId}/completed.json`);
+  await assert.rejects(previousExploration(options), /interrupted/);
+});
+
+test("private execution archives Graph research and new-state outcomes even when later driver analysis blocks", async t => {
+  const root = await temporary(t), directory = path.join(root, "evidence"), driver = path.join(root, "driver.mjs");
+  await mkdir(directory);
+  const selected = plan();
+  const recipe = JSON.parse(await readFile(new URL("../capture-recipes/m365-admin-deep.json", import.meta.url), "utf8"));
+  const previous = buildExplorationFrontier({ specId: selected.specId, tenantId: selected.tenantId, recipe,
+    pageStates: [{ url: recipe.url, sameOriginLinks: ["#/unseenArea"] }] });
+  const target = planExploration(recipe, previous).selected[0].url;
+  await writeFile(driver, `
+    import {mkdirSync,readFileSync,writeFileSync} from "node:fs";
+    import path from "node:path";
+    const arg = name => process.argv[process.argv.indexOf(name) + 1];
+    const output = arg("--artifacts");
+    const seed = JSON.parse(readFileSync(arg("--exploration-frontier"),"utf8"));
+    if(seed.tenantId !== ${JSON.stringify(selected.tenantId)}) throw new Error("seed binding lost");
+    mkdirSync(output,{recursive:true});
+    const files = {
+      "api-records.json":[{method:"GET",status:200,url:"https://graph.microsoft.com/beta/privateExample"}],
+      "page-states.json":[{page:"explore",url:${JSON.stringify(target)}}],
+      "action-results.json":[{actionIndex:${recipe.actions.length},type:"navigate",page:"explore",value:${JSON.stringify(target)}}],
+      "discovery-run.json":{status:"blocked"}
+    };
+    for (const [name,value] of Object.entries(files)) writeFileSync(path.join(output,name),JSON.stringify(value));
+    process.exitCode = 2;
+  `);
+  const contracts = { v1Contract: { paths: {} }, betaContract: { paths: {} },
+    contractSnapshot: { repository: "microsoftgraph/msgraph-metadata", commitSha: "a".repeat(40), manifestDigest: "b".repeat(64) } };
+  const outcome = await executeCapture(selected, directory, new AbortController().signal, {
+    driver, contracts, exploration: { previous, seedStatus: "previous-frontier" },
+  });
+  assert.equal(outcome.reason, "capture-driver-blocked");
+  const queue = JSON.parse(await readFile(path.join(directory, "capture", "graph-research-queue.json")));
+  assert.deepEqual(queue.contractSnapshot, contracts.contractSnapshot);
+  assert.equal(queue.undocumentedCandidates.length, 1);
+  const checkpoint = JSON.parse(await readFile(path.join(directory, "exploration-frontier.json")));
+  assert.equal(checkpoint.exploration.newlyVisitedCount, 1);
+  assert.ok(checkpoint.visitedUrls.includes(target));
+  assert.equal(checkpoint.candidates.length, 0);
+
+  const failedAuth = path.join(root, "failed-auth");
+  await mkdir(failedAuth);
+  const failed = await executeCapture({ ...selected, targetId: "job-local" }, failedAuth, new AbortController().signal, {
+    exploration: { previous: checkpoint, seedStatus: "previous-frontier" },
+    prepareBrowser: async () => { throw new Error("synthetic authentication failure"); },
+  });
+  assert.equal(failed.reason, "authentication-required");
+  const retained = JSON.parse(await readFile(path.join(failedAuth, "exploration-frontier.json")));
+  assert.deepEqual(retained.visitedUrls, checkpoint.visitedUrls);
+  assert.deepEqual(retained.attemptedUrls, checkpoint.attemptedUrls);
 });
 
 test("private immutable uploads verify readback, empty files and conflicting content", async () => {

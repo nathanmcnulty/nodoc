@@ -3,8 +3,15 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-
 import { mineBundleSource, mineJavascriptBundles } from "../mine-javascript-bundles.mjs";
+
+test("bundle mining preserves static UI hash routes separately from API candidates", () => {
+  const result = mineBundleSource('const a="#/reports"; const b=`/#/settings`; const c=`#/items/${id}`; const d="/api/items";');
+  assert.deepEqual(result.navigationRoutes.map(route => route.url), ["/#/settings", "#/reports"].sort((a, b) => a.localeCompare(b)));
+  assert.ok(result.navigationRoutes.every(route => route.sourceFile === "bundle.js" && route.line === 1));
+  assert.ok(result.candidates.some(candidate => candidate.candidatePath === "/api/items"));
+  assert.ok(!result.candidates.some(candidate => candidate.candidatePath.includes("#")));
+});
 
 async function fixtureDirectory() {
   return mkdtemp(path.join(os.tmpdir(), "nodoc-bundle-cache-"));

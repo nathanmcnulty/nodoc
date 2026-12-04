@@ -82,7 +82,8 @@ import {
   validateGraphResearchQueue,
   validateGraphTelemetry,
 } from "./graph-telemetry.mjs";
-import { loadGraphContractCache } from "./graph-contract-cache.mjs";
+import { requireGraphContractCache } from "./graph-contract-cache.mjs";
+import { planExploration, validateExplorationFrontier, withExploration } from "./portal-discovery-exploration.mjs";
 import { evaluateGraphTelemetryObjectives } from "./graph-telemetry-objectives.mjs";
 
 const validPhases = new Set(["all", "analyze", "capture", "plan"]);
@@ -266,6 +267,7 @@ function parseArgs(argv) {
     profile: "bounded",
     recipe: null,
     seedArtifacts: null,
+    explorationFrontier: null,
     targetId: null,
     bundleCacheDir: null,
     graphContractDir: process.env.NODOC_GRAPH_CONTRACT_DIR
@@ -393,6 +395,9 @@ function parseArgs(argv) {
       args.includeAttempts = true;
     } else if (argument === "--seed-artifacts" && next) {
       args.seedArtifacts = path.resolve(next);
+      index += 1;
+    } else if (argument === "--exploration-frontier" && next) {
+      args.explorationFrontier = path.resolve(next);
       index += 1;
     } else if (argument === "--target-id" && next) {
       args.targetId = next;
@@ -580,7 +585,8 @@ export function prepareRecipeForRun(sourceRecipe, cliVariables) {
 
 export async function inspectRecipeSafety(recipePath, args = {}) {
   const sourceRecipe = JSON.parse(await readFile(recipePath, "utf8"));
-  const recipe = prepareRecipeForRun(sourceRecipe, args.variables);
+  const prepared = prepareRecipeForRun(sourceRecipe, args.variables);
+  const recipe = args.explorationPlan ? withExploration(prepared, args.explorationPlan) : prepared;
   const activeOperationPlan = validateOperationAuthorization({
     activeOperations: recipe.activeOperations ?? [],
     actions: recipe.actions ?? [],
@@ -1324,6 +1330,12 @@ async function main() {
       buildNoveltyPlan(sourceRecipe, { required: true });
     }
     selectedRecipe = prepareRecipeForRun(sourceRecipe, args.variables);
+    if (args.explorationFrontier) {
+      const frontier = JSON.parse(await readFile(args.explorationFrontier, "utf8"));
+      validateExplorationFrontier(frontier, { specId: specRecord.specId, tenantId: frontier.tenantId, entryUrl: selectedRecipe.url });
+      args.explorationPlan = planExploration(selectedRecipe, frontier);
+      selectedRecipe = withExploration(selectedRecipe, args.explorationPlan);
+    }
     boundTenantId = boundTenantFromCli(sourceRecipe,args.variables);
     validateSelectedRecipeTarget(selectedRecipe);
     recipeSafety = await inspectRecipeSafety(recipePath, args);
@@ -1554,6 +1566,7 @@ async function main() {
   try {
     const sourceRecipe = JSON.parse(await readFile(recipePath, "utf8"));
     recipe = prepareRecipeForRun(sourceRecipe, args.variables);
+    if (args.explorationPlan) recipe = withExploration(recipe, args.explorationPlan);
   } catch (error) {
     if (error?.code !== "ENOENT" && !(error instanceof SyntaxError)) throw error;
   }
@@ -1599,6 +1612,9 @@ async function main() {
       captureArgs.push("--cdp-endpoint", args.cdpEndpoint);
       if (args.seedArtifacts) {
         captureArgs.push("--seed-artifacts", args.seedArtifacts);
+      }
+      if (args.explorationFrontier) {
+        captureArgs.push("--exploration-frontier", args.explorationFrontier);
       }
       if (args.bundleCacheDir) {
         captureArgs.push("--bundle-cache-dir", args.bundleCacheDir);
@@ -1824,7 +1840,7 @@ async function main() {
         };
         await writeFile(path.join(args.artifacts, "representative-state-matrix.json"), `${JSON.stringify(representativeStateMatrix, null, 2)}\n`, "utf8");
       }
-      const graphContracts = args.graphContractDisabled ? null : await loadGraphContractCache(args.graphContractDir);
+      const graphContracts = args.graphContractDisabled ? null : await requireGraphContractCache(args.graphContractDir);
       graphTelemetry = buildGraphTelemetry({ apiRecords: analysisApiRecords, ...(graphContracts ?? {}) });
       validateGraphTelemetry(graphTelemetry);
       await writeFile(

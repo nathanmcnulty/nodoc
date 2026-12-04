@@ -1,6 +1,7 @@
 import { assertSelectedNativeTenant } from './browser-cdp-preflight.mjs';
 import { resolveRecipeVariables } from "./recipe-variables.mjs";
 import { parseActionSpec, normalizeRecipeAction, validateInspectionActions, navigationDescriptors, createNavigationObservation } from "./portal-discovery-actions.mjs";
+import { planExploration, withExploration } from "./portal-discovery-exploration.mjs";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -820,7 +821,10 @@ export async function parseArgs(argv) {
     const recipeSource = JSON.parse(stripBom(await readFile(recipePath, "utf8")));
     const { recipe: expandedRecipe, variables } = resolveRecipeVariables(recipeSource,
       Object.entries(cliVariables).map(([name, value]) => `${name}=${value}`));
-    applyRecipeConfig(args, expandedRecipe, recipePath);
+    const frontierIndex = argv.indexOf("--exploration-frontier");
+    const frontier = frontierIndex < 0 ? null : JSON.parse(await readFile(path.resolve(argv[frontierIndex + 1]), "utf8"));
+    applyRecipeConfig(args, frontier ? withExploration(expandedRecipe, planExploration(expandedRecipe, frontier)) : expandedRecipe, recipePath);
+    if (frontier) args.explorationActionStartIndex = expandedRecipe.actions?.length ?? 0;
     args.recipePath = recipePath;
     args.variables = variables;
   }
@@ -3293,6 +3297,7 @@ async function main() {
       analyzedBytes: downloads.reduce((total, entry) => total + (entry.byteLength ?? 0), 0),
       bundleCount: bundleCandidates.bundleCount,
       candidateCount: bundleCandidates.candidates.length,
+      navigationRouteCount: bundleCandidates.navigationRoutes.length,
       candidateFamilies: uniqueSorted(bundleCandidates.candidates.map((candidate) => `${candidate.hostname ?? "NO_HOST"} ${candidate.method ?? "ANY"} ${candidate.candidatePath}`)),
       graphqlOperationCount: bundleCandidates.graphqlOperations.length,
       parseFailureCount: bundleCandidates.parseFailures.length,
@@ -4383,6 +4388,14 @@ async function main() {
 
       if (action.type === "navigate") {
         const requestedUrl = isAbsoluteUrl(action.value) ? String(action.value) : resolveMaybeRelativeUrl(action.value, await getRootUrl());
+        if (Number.isInteger(args.explorationActionStartIndex) && index >= args.explorationActionStartIndex
+          && pageStates.some(state => state.url === requestedUrl)) {
+          actionResults.push({
+            actionIndex: index, page: pageLabel, required: false, type: action.type, value: action.value,
+            result: { skipped: true, reason: "exploration-state-already-observed" },
+          });
+          continue;
+        }
         // Navigating to the already-loaded URL is a no-op in hash-routed SPAs, so reload to make the action observable.
         const navigationResult = requestedUrl === await getRootUrl()
           ? { ...(await reloadRoot()), reloadedCurrentUrl: true }

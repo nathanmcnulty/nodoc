@@ -228,19 +228,29 @@ export async function readArchiveManifest(store, digest, expectedBinding) {
   return manifest;
 }
 
+export async function readArchiveArtifact(store, manifest, relativePath) {
+  const entry = manifest.entries.find(candidate => candidate.path === relativePath);
+  return entry ? readArchiveEntry(store, entry) : null;
+}
+
+async function readArchiveEntry(store, entry) {
+  const stored = await store.get(objectKey(entry), entry.storage?.bytes ?? entry.bytes);
+  if (!stored || stored.length !== (entry.storage?.bytes ?? entry.bytes)
+    || sha256(stored) !== (entry.storage?.sha256 ?? entry.sha256)) throw new Error("Private artifact integrity failed.");
+  let payload = stored;
+  if (entry.storage?.codec === "gzip") {
+    try { payload = gunzipSync(stored, { maxOutputLength: Math.max(1, entry.bytes) }); }
+    catch (error) { throw new Error("Private artifact decompression failed.", { cause: error }); }
+  }
+  if (!payload || payload.length !== entry.bytes || sha256(payload) !== entry.sha256) throw new Error("Private artifact integrity failed.");
+  return payload;
+}
+
 export async function restoreArchive(store, digest, directory, expectedBinding) {
   const manifest = await readArchiveManifest(store, digest, expectedBinding);
   directory = await privateRefreshDirectory(directory, { create: true });
   for (const entry of manifest.entries) {
-    const stored = await store.get(objectKey(entry), entry.storage?.bytes ?? entry.bytes);
-    if (!stored || stored.length !== (entry.storage?.bytes ?? entry.bytes)
-      || sha256(stored) !== (entry.storage?.sha256 ?? entry.sha256)) throw new Error("Private artifact integrity failed.");
-    let payload = stored;
-    if (entry.storage?.codec === "gzip") {
-      try { payload = gunzipSync(stored, { maxOutputLength: Math.max(1, entry.bytes) }); }
-      catch (error) { throw new Error("Private artifact decompression failed.", { cause: error }); }
-    }
-    if (!payload || payload.length !== entry.bytes || sha256(payload) !== entry.sha256) throw new Error("Private artifact integrity failed.");
+    const payload = await readArchiveEntry(store, entry);
     const filename = path.join(directory, entry.path);
     await assertNoRefreshLinks(filename);
     await mkdir(path.dirname(filename), { recursive: true });

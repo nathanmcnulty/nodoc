@@ -121,6 +121,91 @@ revalidates known surfaces, so a recipe's new-operation minimums are recorded as
 `advisoryChecks` in `graph-telemetry-assessment.json` instead of blocking the
 entry. Contract, operation-count and checkpoint objectives still block.
 
+### Monthly exploration and undocumented Graph research
+
+The fixed recipe remains the known-surface refresh baseline. Monthly portfolio
+executions additionally read the most recent prior archive for the same entry
+(up to 12 months back, without listing Blob storage) and append **at most four
+navigation-only actions** from its private frontier. No recipe file is rewritten.
+The existing recipe `maxActions`, tenant/browser gates, observe-only operation
+ceiling and per-entry wall-clock timeout still apply; a full action ceiling can
+leave no room for exploration. There are no extra executions or automatic retries.
+
+Seeds come from unvisited same-origin links, navigation descriptors with an
+actual href, and explicit hash routes in bundle string literals. Bundle routes
+are preserved in `bundle-candidates.json.navigationRoutes` separately from API
+paths, with a new analyzer cache version. All candidates must remain inside the
+recipe's page-target scope. Controls without an href,
+API-looking paths, bundle API endpoints, route templates, query-bearing URLs,
+cross-origin links and active-looking routes are **not executed**. Exploration
+does not click controls or issue API probes. In particular, a bundle-only API
+family is a research lead, not permission to request it.
+
+`exploration-frontier.json` at the archive root records the tenant/portal binding,
+seed run, cumulative visited and attempted URLs, remaining candidates, and
+per-action attempted/observed/newly-visited outcomes. A matching checkpoint URL
+is required to count a state as newly visited; a redirect or attempted navigation
+alone is not success. Attempted failures are retained for review, not retried
+every month. Unattempted candidates remain eligible. The checkpoint is retained
+even when browser preparation or capture fails, so a failed month does not erase
+earlier history. These are private artifacts, not publication-ready coverage.
+
+Old archives can seed exploration from `capture/page-states.json` and
+`capture/bundle-candidates.json` only if their claimed plan digest can be
+reconstructed with the current tenant, entry, recipe digest, target and timeout
+(allowing the archived source revision). Otherwise `seedStatus` explicitly
+records a cold start; the current capture establishes next month's frontier.
+New checkpoints must match the current tenant, spec and recipe entry URL.
+An interrupted prior claim or corrupt archive blocks discovery rather than
+silently discarding its history. Redeploying a recipe with a different entry URL
+requires explicit review of the old frontier before changing the portfolio ID.
+
+**Every private capture**, regardless of Graph objectives in its recipe, requires
+`NODOC_GRAPH_CONTRACT_DIR` to point to a complete, verified contract cache. Missing
+or corrupt contracts fail before a new claim/browser is started; they never
+produce an empty undocumented-candidate queue that looks authoritative. The
+image already supplies this cache. `capture/graph-telemetry.json` and
+`capture/graph-research-queue.json` are generated against that snapshot and
+archived, including for partial captures when API records exist. No records
+means no conclusion; an empty record array is distinguished by its zero counts.
+The ordinary discovery driver also rejects a missing contract during analysis;
+its explicit `--no-graph-contract` offline opt-out is not used by the private job.
+
+For the monthly report, restore all entries privately using the existing restore
+command, then create a private manifest listing one capture directory per spec:
+
+```json
+{
+  "period": "2026-12",
+  "captures": [
+    { "specId": "m365-admin", "artifacts": "C:\\private\\december\\m365-admin\\capture" },
+    { "specId": "teams", "artifacts": "C:\\private\\december\\teams\\capture" }
+  ]
+}
+```
+
+The example is abbreviated: the CLI requires all 19 specs in the checked-in
+monthly portfolio. Paths must be absolute and outside the repository. Then run:
+
+```powershell
+node tools/monthly-graph-research.mjs --manifest C:\private\december\captures.json --contract-dir C:\private\graph-contract --output C:\private\december\graph-research.json
+```
+
+This offline command reclassifies the restored API records against **one verified
+snapshot**, so it also works for older archives with missing/null-contract
+telemetry. It deduplicates undocumented candidates by Graph version, method and
+normalized path, retaining per-portal observations and status/evidence details.
+The report verifies each directory's spec against `discovery-run.json` and lists
+each portal's run status, Graph operation and candidate counts,
+including portals with no observed Graph calls. Duplicate specs, absent records
+and invalid contracts fail explicitly; the tool never silently skips a portal.
+The period is the operator's restored-archive selection, not an inferred date.
+The output is private, requires independent review, and does not change specs,
+public reports or coverage dates. "Undocumented candidate" means absent from the
+pinned OpenAPI snapshot, not proof of absence from every Microsoft documentation
+page. No live capture, Azure deployment or GitHub-variable change is performed
+by this analysis command.
+
 The `private-capture` GitHub environment needs main-only deployment
 restrictions and variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`,
 `AZURE_SUBSCRIPTION_ID`, `CAPTURE_JOB_ID` (the full ARM job resource ID),
