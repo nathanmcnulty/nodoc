@@ -27,10 +27,15 @@ report. Retain `drift.private.json` privately. Review **only** `public-results.j
 for publication as `reports/capture-monthly/YYYY-MM.json`, then regenerate site
 data and open a PR. No automatic archive upload or publication is wired into the
 capture job. The normal PR review is the public aggregate publication gate.
-No capture-monthly reports have been published yet. December can be prepared
-as a baseline-only offline assessment of existing archives; no November private
-archive was available to this workstream. The November authored-source triage
-report is not a private-capture comparison baseline.
+December 2026 (`2026-12.json`) is the first published report: a baseline-only
+assessment of all 19 restored archives. No November private archive exists,
+so every delta is null and recipe repair flags reflect only failed steps.
+The November authored-source triage report is not a private-capture
+comparison baseline. January 2027 is the first month with real drift deltas.
+
+Restoring a portfolio archive requires the staged portfolio digest that the
+entry actually ran under (the rotation can span redeploys). Try each staged
+`plans/` digest; restore verifies the binding, so mismatches fail safely.
 
 ## Interpretation and limitations
 
@@ -94,6 +99,9 @@ example additions; the deterministic engine creates actual YAML source drafts,
 not model-authored claims of required fields, roles or endpoint deletion.
 Only one public-source candidate per spec is considered by the reused selector;
 zero candidates/selections is valid, including a baseline-only month.
+For December 2026 the drift evidence has no `added`/`changed` operations
+(no baseline), so the archive-derived packet is empty by construction and no
+Luna call or proposal PR applies. The first eligible run is January 2027.
 
 Drafts and manifests stay private until independent evidence/privacy review.
 Use the existing `review:source` prepare/accept/apply gates and

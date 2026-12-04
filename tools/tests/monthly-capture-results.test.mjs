@@ -56,6 +56,13 @@ test("shape variants deduplicate and ignore errors, aborts and record order", ()
   assert.equal(compare(capture([record("/new", { responseErrorSignature: "semantic-error" })]), null).summary.operationsValidated, 0);
 });
 
+test("requests without a recorded response are observed but never validated", () => {
+  const { summary } = compare(capture([record("/new", { status: null })]), null);
+  assert.equal(summary.operationsObserved, 1);
+  assert.equal(summary.operationsValidated, 0);
+  assert.throws(() => compare(capture([record("/new", { status: "200" })]), null), /Invalid API record/u);
+});
+
 test("public validation rejects fields and identifiers rather than attempting to sanitize strings", () => {
   const report = publicReport(compare(capture([record("/new")]), capture()).summary);
   for (const change of [
