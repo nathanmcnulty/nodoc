@@ -150,6 +150,277 @@
             ]
         },
         {
+            "name": "identityGovernance",
+            "description": "",
+            "item": [
+                {
+                    "name": "insights",
+                    "description": "",
+                    "item": [
+                        {
+                            "name": "accessDriftSummary",
+                            "description": "",
+                            "item": [
+                                {
+                                    "id": "3008a32d-3968-4390-8332-48303a86c937",
+                                    "name": "Get identity governance access-drift summary",
+                                    "request": {
+                                        "name": "Get identity governance access-drift summary",
+                                        "description": {
+                                            "content": "Return access-drift summaries for a governed resource type and drift source. The Entra\nidentity governance dashboard requested this collection with an OData filter on\n`resource/type` and `driftSource`, `$count=true`, and `$top=1`, apparently to read the\ndrift count shown on the dashboard. Only the collection envelope is modeled because every\nobserved response contained an empty `value` array.\n",
+                                            "type": "text/plain"
+                                        },
+                                        "url": {
+                                            "protocol": "https",
+                                            "path": [
+                                                "beta",
+                                                "identityGovernance",
+                                                "insights",
+                                                "accessDriftSummary"
+                                            ],
+                                            "host": [
+                                                "graph",
+                                                "microsoft",
+                                                "com"
+                                            ],
+                                            "query": [
+                                                {
+                                                    "disabled": false,
+                                                    "description": {
+                                                        "content": "OData filter over `resource/type` and `driftSource`. Observed resource types were `application` and `group`; the observed drift source was `entra`.",
+                                                        "type": "text/plain"
+                                                    },
+                                                    "key": "$filter",
+                                                    "value": "resource/type eq 'group' and driftSource eq 'entra'"
+                                                },
+                                                {
+                                                    "disabled": false,
+                                                    "description": {
+                                                        "content": "Include `@odata.count` in the response.",
+                                                        "type": "text/plain"
+                                                    },
+                                                    "key": "$count",
+                                                    "value": "true"
+                                                },
+                                                {
+                                                    "disabled": false,
+                                                    "description": {
+                                                        "content": "Maximum number of summaries to return. The portal requested one item.",
+                                                        "type": "text/plain"
+                                                    },
+                                                    "key": "$top",
+                                                    "value": "1"
+                                                }
+                                            ],
+                                            "variable": []
+                                        },
+                                        "header": [
+                                            {
+                                                "key": "Accept",
+                                                "value": "application/json"
+                                            }
+                                        ],
+                                        "method": "GET",
+                                        "body": {},
+                                        "auth": null
+                                    },
+                                    "response": [
+                                        {
+                                            "id": "7e6f7dc8-c366-412b-b8f3-0232b5775910",
+                                            "name": "Access-drift summary collection for the requested filter.",
+                                            "originalRequest": {
+                                                "url": {
+                                                    "protocol": "https",
+                                                    "path": [
+                                                        "beta",
+                                                        "identityGovernance",
+                                                        "insights",
+                                                        "accessDriftSummary"
+                                                    ],
+                                                    "host": [
+                                                        "graph",
+                                                        "microsoft",
+                                                        "com"
+                                                    ],
+                                                    "query": [
+                                                        {
+                                                            "disabled": false,
+                                                            "description": {
+                                                                "content": "OData filter over `resource/type` and `driftSource`. Observed resource types were `application` and `group`; the observed drift source was `entra`.",
+                                                                "type": "text/plain"
+                                                            },
+                                                            "key": "$filter",
+                                                            "value": "resource/type eq 'group' and driftSource eq 'entra'"
+                                                        },
+                                                        {
+                                                            "disabled": false,
+                                                            "description": {
+                                                                "content": "Include `@odata.count` in the response.",
+                                                                "type": "text/plain"
+                                                            },
+                                                            "key": "$count",
+                                                            "value": "true"
+                                                        },
+                                                        {
+                                                            "disabled": false,
+                                                            "description": {
+                                                                "content": "Maximum number of summaries to return. The portal requested one item.",
+                                                                "type": "text/plain"
+                                                            },
+                                                            "key": "$top",
+                                                            "value": "1"
+                                                        }
+                                                    ],
+                                                    "variable": []
+                                                },
+                                                "header": [
+                                                    {
+                                                        "key": "Accept",
+                                                        "value": "application/json"
+                                                    }
+                                                ],
+                                                "method": "GET",
+                                                "body": {}
+                                            },
+                                            "status": "OK",
+                                            "code": 200,
+                                            "header": [
+                                                {
+                                                    "key": "Content-Type",
+                                                    "value": "application/json"
+                                                }
+                                            ],
+                                            "body": "{\n  \"@odata.context\": \"https://graph.microsoft.com/beta/$metadata#identityGovernance/insights/accessDriftSummary\",\n  \"@odata.count\": 0,\n  \"value\": []\n}",
+                                            "cookie": [],
+                                            "_postman_previewlanguage": "json"
+                                        },
+                                        {
+                                            "id": "69280631-93bf-4fb3-a584-0e5c076b6109",
+                                            "name": "Microsoft Graph authentication was missing or invalid.",
+                                            "originalRequest": {
+                                                "url": {
+                                                    "protocol": "https",
+                                                    "path": [
+                                                        "beta",
+                                                        "identityGovernance",
+                                                        "insights",
+                                                        "accessDriftSummary"
+                                                    ],
+                                                    "host": [
+                                                        "graph",
+                                                        "microsoft",
+                                                        "com"
+                                                    ],
+                                                    "query": [
+                                                        {
+                                                            "disabled": false,
+                                                            "description": {
+                                                                "content": "OData filter over `resource/type` and `driftSource`. Observed resource types were `application` and `group`; the observed drift source was `entra`.",
+                                                                "type": "text/plain"
+                                                            },
+                                                            "key": "$filter",
+                                                            "value": "resource/type eq 'group' and driftSource eq 'entra'"
+                                                        },
+                                                        {
+                                                            "disabled": false,
+                                                            "description": {
+                                                                "content": "Include `@odata.count` in the response.",
+                                                                "type": "text/plain"
+                                                            },
+                                                            "key": "$count",
+                                                            "value": "true"
+                                                        },
+                                                        {
+                                                            "disabled": false,
+                                                            "description": {
+                                                                "content": "Maximum number of summaries to return. The portal requested one item.",
+                                                                "type": "text/plain"
+                                                            },
+                                                            "key": "$top",
+                                                            "value": "1"
+                                                        }
+                                                    ],
+                                                    "variable": []
+                                                },
+                                                "method": "GET",
+                                                "body": {}
+                                            },
+                                            "status": "Unauthorized",
+                                            "code": 401,
+                                            "header": [],
+                                            "cookie": [],
+                                            "_postman_previewlanguage": "text"
+                                        },
+                                        {
+                                            "id": "9faa5cca-c2b5-4abc-89a7-052db64a809e",
+                                            "name": "The caller lacked permission to read identity-governance insights.",
+                                            "originalRequest": {
+                                                "url": {
+                                                    "protocol": "https",
+                                                    "path": [
+                                                        "beta",
+                                                        "identityGovernance",
+                                                        "insights",
+                                                        "accessDriftSummary"
+                                                    ],
+                                                    "host": [
+                                                        "graph",
+                                                        "microsoft",
+                                                        "com"
+                                                    ],
+                                                    "query": [
+                                                        {
+                                                            "disabled": false,
+                                                            "description": {
+                                                                "content": "OData filter over `resource/type` and `driftSource`. Observed resource types were `application` and `group`; the observed drift source was `entra`.",
+                                                                "type": "text/plain"
+                                                            },
+                                                            "key": "$filter",
+                                                            "value": "resource/type eq 'group' and driftSource eq 'entra'"
+                                                        },
+                                                        {
+                                                            "disabled": false,
+                                                            "description": {
+                                                                "content": "Include `@odata.count` in the response.",
+                                                                "type": "text/plain"
+                                                            },
+                                                            "key": "$count",
+                                                            "value": "true"
+                                                        },
+                                                        {
+                                                            "disabled": false,
+                                                            "description": {
+                                                                "content": "Maximum number of summaries to return. The portal requested one item.",
+                                                                "type": "text/plain"
+                                                            },
+                                                            "key": "$top",
+                                                            "value": "1"
+                                                        }
+                                                    ],
+                                                    "variable": []
+                                                },
+                                                "method": "GET",
+                                                "body": {}
+                                            },
+                                            "status": "Forbidden",
+                                            "code": 403,
+                                            "header": [],
+                                            "cookie": [],
+                                            "_postman_previewlanguage": "text"
+                                        }
+                                    ],
+                                    "event": [],
+                                    "protocolProfileBehavior": {
+                                        "disableBodyPruning": true
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
             "name": "roleManagement",
             "description": "",
             "item": [

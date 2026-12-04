@@ -27,8 +27,8 @@ export const publicCoverage = {
   ],
   "currentSource": {
     "specs": 22,
-    "operations": 2037,
-    "schemaGaps": 1773,
+    "operations": 2038,
+    "schemaGaps": 1774,
     "exampleGaps": 1714
   },
   "specs": [
@@ -302,8 +302,8 @@ export const publicCoverage = {
       "specId": "graph-research",
       "title": "Microsoft Graph Research",
       "current": {
-        "operations": 2,
-        "schemaGaps": 2,
+        "operations": 3,
+        "schemaGaps": 3,
         "exampleGaps": 0
       },
       "latest": {
