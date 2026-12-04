@@ -106,6 +106,14 @@ coverage, or a new reviewed approval, not to renew these approvals.
 
 Reviewer notes for other workstreams:
 
+- The `sourceRecipe.sha256` pins in
+  `tools/frontier-approvals/{entra-idgov,m365-apps-inventory,purview-portal}-refresh-20261029-source.json`
+  no longer match the current `*-deep.json` recipes, which #271 changed. These
+  pins are intentional historical provenance: they record the deep recipes the
+  retired 2026-10-29 approvals came from, and they are hash-bound through the
+  approvals to the receipts. They are not rewritten. Any new approval must pin
+  the current recipe.
+
 - In December, Teams `userpreference` returned 204, which the specification
   does not declare.
 - The `m365-admin-shell-loop` packet showed `freshObjective` as null because
