@@ -168,6 +168,20 @@ paths:
                     type: array
                     items: {}
                 description: Optional static response field types from retained native portal traffic; dynamic map contents, null-only types, requiredness and business-state interpretation remain unverified.
+              examples:
+                syntheticRefresh:
+                  summary: Synthetic values illustrating an observed response shape; not a captured response.
+                  description: Based on passive portal observation 2026-12-03T10:29:20.471Z, evidence request-1b1336c8ada2aa5e3c56. Scalar values are synthesized; this example illustrates one observed shape. Observed properties the authored schema does not declare are omitted.
+                  value:
+                    allowAuditLogging: false
+                    allowSubmitFeedback: false
+                    allowTenantPluginUpload: false
+                    allowedRestrictedFeatureFlags: []
+                    enabled: false
+                    featureFlags: []
+                    mandatoryFeatureFlags: []
+                    name: example
+                    trials: []
         '401':
           $ref: common.yml#/components/responses/Unauthorized
 

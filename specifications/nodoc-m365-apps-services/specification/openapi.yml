@@ -363,6 +363,17 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/OneDriveVersionCount'
+              examples:
+                syntheticRefresh:
+                  summary: Synthetic values illustrating an observed response shape; not a captured response.
+                  description: Based on passive portal observation 2026-12-03T10:20:28.254Z, evidence request-5f6d15db864d1b48cb6e. Scalar values are synthesized; this example illustrates one observed shape.
+                  value:
+                    - currentCount: 0
+                      currentOneDriveVersion: example
+                      newerCount: 0
+                      olderCount: 0
+                      oneDrivePlatformType: 0
+                      updateRing: 0
   /onboarding/odata/v1.0/EligibilityRecord:
     get:
       operationId: M365AppsServices.GetEligibilityRecord

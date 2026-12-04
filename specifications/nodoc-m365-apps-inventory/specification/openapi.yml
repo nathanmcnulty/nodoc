@@ -660,6 +660,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/InventoryCollection'
+              examples:
+                syntheticRefresh:
+                  summary: Synthetic values illustrating an observed response shape; not a captured response.
+                  description: Based on passive portal observation 2026-12-03T10:16:41.421Z, evidence request-15bb7773c83fa4090884. Scalar values are synthesized; this example illustrates one observed shape. Observed properties the authored schema does not declare are omitted.
+                  value:
+                    "@odata.context": example
+                    value: []
   /inventory/api/OfficeAddins/$Count:
     get:
       x-nodoc-live-capture:

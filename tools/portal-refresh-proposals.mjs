@@ -4,21 +4,22 @@ import path from "node:path";
 import YAML from "yaml";
 import { isDeepStrictEqual } from "node:util";
 import { repoRoot, buildSpecRouteInventory, loadBundledSpecification } from "./spec-quality-lib.mjs";
-import { portalDiscoveryModelPolicy } from "./portal-discovery-model-policy.mjs";
+import { sourceReviewRole } from "./portal-discovery-model-policy.mjs";
+import { additionsOnly, narrowSchema, privatePropertyName, syntheticValuesOnly } from "./source-review-code-gates.mjs";
 import { privateRefreshDirectory, assertNoRefreshLinks } from "./portal-refresh-paths.mjs";
 import { validateSourceReview } from "./source-review-receipt.mjs";
-import { loadVerifiedRefreshAnalysis, publishPrivateRefreshFile, refreshAnalysisDigest } from "./portal-refresh.mjs";
+import { loadVerifiedRefreshAnalysis, publishPrivateRefreshFile, refreshAnalysisDigest, refreshExampleProposable } from "./portal-refresh.mjs";
 import { refreshSourceState } from "./portal-refresh-binding.mjs";
 import { validateManagedCaptureResult } from "./portal-discovery-control-plane.mjs";
 
 const hash = bytes => createHash("sha256").update(bytes).digest("hex");
 const json = value => `${JSON.stringify(value, null, 2)}\n`;
 const pointerParts = fragment => fragment.replace(/^#\/?/u, "").split("/").filter(Boolean).map(part => decodeURIComponent(part).replaceAll("~1", "/").replaceAll("~0", "~"));
+const projected = entry => entry.comparison === "contract-unverified";
+const exampleValue = entry => projected(entry) ? entry.projectedExample : entry.syntheticExample;
 const exampleFor = entry => ({ summary: "Synthetic values illustrating an observed response shape; not a captured response.",
-  description: `Based on passive portal observation ${entry.observedAt}, evidence ${entry.evidenceId}. Scalar values are synthesized; this example illustrates one observed shape.`, value: entry.syntheticExample });
+  description: `Based on passive portal observation ${entry.observedAt}, evidence ${entry.evidenceId}. Scalar values are synthesized; this example illustrates one observed shape.${projected(entry) ? " Observed properties the authored schema does not declare are omitted." : ""}`, value: exampleValue(entry) });
 
-const privatePropertyName = key => !["@odata.context", "@odata.type", "@odata.id", "@odata.etag", "@odata.nextLink", "@odata.count", "@odata.deltaLink"].includes(key) && /[@\\/]|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|(?:[a-z0-9-]+\.)+[a-z]{2,}(?:$|:)/iu.test(key)
-  || ["__proto__", "constructor", "prototype"].includes(key);
 function privateExampleNames(value) {
   if (Array.isArray(value)) return value.some(privateExampleNames);
   return value !== null && typeof value === "object" && Object.entries(value).some(([key, item]) => privatePropertyName(key) || privateExampleNames(item));
@@ -45,13 +46,15 @@ function markMediaEdit(target, keys, original) {
 
 function renderProposal(source) {
   let bytes = source.bytes;
-  if (source.fullRenderRequired || !source.mediaEdits?.size) return source.document.toString({ lineWidth: 0 });
+  // Preserve the source's line endings so a focused edit stays a focused diff.
+  const eol = bytes.includes("\r\n") ? "\r\n" : "\n";
+  if (source.fullRenderRequired || !source.mediaEdits?.size) return source.document.toString({ lineWidth: 0 }).replaceAll("\n", eol);
   let previousStart = Infinity;
   for (const edit of [...source.mediaEdits.values()].sort((a, b) => b.start - a.start)) {
     if (edit.end > previousStart) throw new Error("Overlapping YAML edit ranges need manual source review.");
     const fragment = new YAML.Document();
     fragment.contents = source.document.getIn(edit.keys);
-    const text = fragment.toString({ lineWidth: 0 }).split("\n").map((line, index) => index && line ? edit.indent + line : line).join("\n");
+    const text = fragment.toString({ lineWidth: 0 }).split("\n").map((line, index) => index && line ? edit.indent + line : line).join(eol);
     bytes = bytes.slice(0, edit.start) + text + bytes.slice(edit.end);
     previousStart = edit.start;
   }
@@ -94,8 +97,10 @@ export async function prepareRefreshProposals({ analysis, selections = [], outpu
     const candidates = (newOperation ? analysis.discoveryDrafts ?? [] : analysis.enrichments).filter(entry => entry.evidenceId === selection.evidenceId && entry.specId === selection.specId);
     if (candidates.length !== 1) throw new Error("Selection must identify one exact enrichment observation.");
     const entry = candidates[0];
-    if (privateExampleNames(entry.syntheticExample) || privateSchemaNames(entry.schema)) throw new Error("Identifier-like property names require manual privacy-safe dictionary modeling before proposal generation.");
-    if (!newOperation && !["schema-missing", "compatible-observed-types"].includes(entry.comparison)) throw new Error("Changed or unsupported contracts need manual reconciliation.");
+    const projectedOnly = !newOperation && selection.kind === "synthetic-example" && projected(entry);
+    if (projectedOnly ? !refreshExampleProposable(entry) || privateExampleNames(entry.projectedExample)
+      : privateExampleNames(entry.syntheticExample) || privateSchemaNames(entry.schema)) throw new Error("Identifier-like property names require manual privacy-safe dictionary modeling before proposal generation.");
+    if (!newOperation && !projectedOnly && !["schema-missing", "compatible-observed-types"].includes(entry.comparison)) throw new Error("Changed or unsupported contracts need manual reconciliation.");
     if (!analysis.captureComplete || !Number.isInteger(entry.actionIndex) || entry.actionIndex < 0) throw new Error("Proposal requires complete attributed capture evidence.");
     if (!entry.evidenceId || !entry.captureId || !Number.isFinite(Date.parse(entry.observedAt))) throw new Error("Proposal requires original observation date and evidence identity.");
     const spec = inventory.find(item => item.specId === entry.specId);
@@ -181,13 +186,6 @@ export async function prepareRefreshProposals({ analysis, selections = [], outpu
   return manifest;
 }
 
-function additionsOnly(before, after, pointer = []) {
-  if (JSON.stringify(before) === JSON.stringify(after)) return [];
-  if (!before || !after || typeof before !== "object" || typeof after !== "object" || Array.isArray(before) || Array.isArray(after)) return [{ pointer, kind: "replacement" }];
-  return [...new Set([...Object.keys(before), ...Object.keys(after)])].flatMap(key => !Object.hasOwn(after, key) ? [{ pointer: [...pointer, key], kind: "removal" }]
-    : !Object.hasOwn(before, key) ? [{ pointer: [...pointer, key], kind: "addition", value: after[key] }] : additionsOnly(before[key], after[key], [...pointer, key]));
-}
-
 function editTarget(item) {
   const operation = ["paths", item.path, item.method.toLowerCase()];
   if (item.kind === "new-operation") return operation;
@@ -204,21 +202,6 @@ function editsWithinTargets(before, proposed, targets) {
 }
 
 const requiredChecks = ["discovery", "spec-quality", "portal-metadata", "evaluations", "graph-research", "site-data", "postman-parity", "typecheck", "build", "privacy"];
-function narrowSchema(schema) {
-  if (!schema || typeof schema !== "object" || Array.isArray(schema)) return false;
-  if (Object.keys(schema).some(key => !["type", "properties", "items", "nullable"].includes(key))) return false;
-  if (schema.type !== undefined && !["object", "array", "string", "integer", "number", "boolean"].includes(schema.type)) return false;
-  if (schema.nullable !== undefined && schema.nullable !== true) return false;
-  if (schema.properties && !Object.values(schema.properties).every(narrowSchema)) return false;
-  if (schema.items && !narrowSchema(schema.items)) return false;
-  return true;
-}
-function syntheticValuesOnly(value) {
-  if (value === null || value === false || value === 0 || value === 0.5 || value === "example") return true;
-  if (Array.isArray(value)) return value.every(syntheticValuesOnly);
-  return value && typeof value === "object" && Object.values(value).every(syntheticValuesOnly);
-}
-
 // Synthetic scalar values do not sanitize dictionary keys. Automatic eligibility
 // requires every example key, at its exact nesting level, in the authored model.
 // additionalProperties/composition cannot establish a public property-name set.
@@ -239,7 +222,8 @@ async function bindProposedEdits({ entry, before, proposed, evidence, analysis, 
     if (!observation || fields.some(key => !isDeepStrictEqual(item[key], observation[key]))) {
       blockers.push("edit-evidence-does-not-match-verified-observation"); continue;
     }
-    if (!["synthetic-example", "response-schema"].includes(item.kind) || !["schema-missing", "compatible-observed-types"].includes(observation.comparison)) {
+    if (!["synthetic-example", "response-schema"].includes(item.kind) || !(["schema-missing", "compatible-observed-types"].includes(observation.comparison)
+      || item.kind === "synthetic-example" && refreshExampleProposable(observation))) {
       blockers.push("edit-kind-or-contract-requires-review"); continue;
     }
     const spec = inventory.find(candidate => candidate.specId === item.specId);
@@ -267,9 +251,9 @@ async function bindProposedEdits({ entry, before, proposed, evidence, analysis, 
       // Otherwise the current bundle is safe: this edit may only add an example.
       const authored = YAML.parse(before).paths?.[item.path]?.[item.method.toLowerCase()]?.responses?.[item.status]?.content?.[item.mimeType]?.schema;
       const schema = authored?.$ref ? bundled.paths?.[item.path]?.[item.method.toLowerCase()]?.responses?.[item.status]?.content?.[item.mimeType]?.schema : authored;
-      if (!authoredExampleNames(observation.syntheticExample, schema)) blockers.push("example-property-names-require-review");
+      if (!authoredExampleNames(exampleValue(observation), schema)) blockers.push("example-property-names-require-review");
     }
-    if (privateExampleNames(observation.syntheticExample) || privateSchemaNames(observation.schema)) blockers.push("identifier-like-property-names-require-review");
+    if (schemaMode ? privateExampleNames(observation.syntheticExample) || privateSchemaNames(observation.schema) : privateExampleNames(exampleValue(observation))) blockers.push("identifier-like-property-names-require-review");
     const responseKeys = mediaKeys.slice(0, -2);
     if (expected.getIn(responseKeys) === undefined) expected.setIn([...responseKeys, "description"], "Observed successful response.");
     expected.setIn(keys, schemaMode ? observation.schema : exampleFor(observation));
@@ -322,7 +306,7 @@ export async function reportRefreshMergeEligibility({ manifest, review = null, c
   if (!sourceRevision || checks?.sourceRevision !== sourceRevision || checks?.manifestDigest !== manifestDigest) reasons.push("checks-not-bound-to-current-revision-and-proposals");
   for (const name of requiredChecks) if (checks?.results?.[name]?.exitCode !== 0 || checks.results[name].observed !== true) reasons.push(`check-unproved:${name}`);
   if (review?.decision !== "accepted" || review?.reviewedManifestSha256 !== manifestDigest || review?.sanitized !== true || review?.completeEvidence !== true
-    || review.model !== portalDiscoveryModelPolicy.offlineReview.model || !portalDiscoveryModelPolicy.offlineReview.allowedReasoning.includes(review.reasoning)) reasons.push("independent-sanitization-and-evidence-review-required");
+    || !(() => { try { return sourceReviewRole(review); } catch { return null; } })()) reasons.push("independent-sanitization-and-evidence-review-required");
   const changes = [];
   const inventory = analysis ? await buildSpecRouteInventory() : [];
   for (const entry of manifest.changes ?? []) {

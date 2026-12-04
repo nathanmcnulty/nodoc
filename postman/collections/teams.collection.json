@@ -295,7 +295,7 @@
                                     "request": {
                                         "name": "Get Teams admin dashboard preferences",
                                         "description": {
-                                            "content": "Retrieves saved dashboard and carousel layout preferences for the signed-in Teams admin.\n",
+                                            "content": "Retrieves saved dashboard and carousel layout preferences for the signed-in Teams admin.\nReturns `204 No Content` without a body in some sessions.\n",
                                             "type": "text/plain"
                                         },
                                         "url": {
@@ -357,6 +357,31 @@
                                             "body": "{\n  \"carousel\": [\n    {\n      \"key_0\": 2654,\n      \"key_1\": \"string\"\n    },\n    {\n      \"key_0\": false\n    }\n  ],\n  \"dashboards\": {\n    \"key_0\": 7257,\n    \"key_1\": 1568.6245280929634,\n    \"key_2\": 5371\n  },\n  \"key_0\": false\n}",
                                             "cookie": [],
                                             "_postman_previewlanguage": "json"
+                                        },
+                                        {
+                                            "id": "0f803874-b18d-4e03-9c9c-ff27d610591f",
+                                            "name": "The request succeeded and intentionally returned no body.",
+                                            "originalRequest": {
+                                                "url": {
+                                                    "path": [
+                                                        "api",
+                                                        "v1",
+                                                        "userpreference"
+                                                    ],
+                                                    "host": [
+                                                        "{{baseUrl}}"
+                                                    ],
+                                                    "query": [],
+                                                    "variable": []
+                                                },
+                                                "method": "GET",
+                                                "body": {}
+                                            },
+                                            "status": "No Content",
+                                            "code": 204,
+                                            "header": [],
+                                            "cookie": [],
+                                            "_postman_previewlanguage": "text"
                                         },
                                         {
                                             "id": "5ebbe288-007e-4530-876c-63fd82beb943",
@@ -1319,7 +1344,7 @@
                                                             "value": "application/json"
                                                         }
                                                     ],
-                                                    "body": "{\n  \"key_0\": \"string\",\n  \"key_1\": 211.00851639329065\n}",
+                                                    "body": "{}",
                                                     "cookie": [],
                                                     "_postman_previewlanguage": "json"
                                                 },
@@ -6882,7 +6907,7 @@
                                                     "value": "application/json"
                                                 }
                                             ],
-                                            "body": "{\n  \"assignedPlans\": [\n    {\n      \"key_0\": \"string\",\n      \"key_1\": 7428,\n      \"key_2\": 2520,\n      \"key_3\": 3967\n    },\n    {\n      \"key_0\": \"string\"\n    }\n  ],\n  \"key_0\": false\n}",
+                                            "body": "{\n  \"assignedPlans\": [],\n  \"dataProviderErrors\": {},\n  \"directoryStatus\": \"example\",\n  \"displayName\": \"example\",\n  \"featureTypes\": [],\n  \"interpretedUserType\": \"example\",\n  \"teamsUpgradePolicyIsReadOnly\": \"example\"\n}",
                                             "cookie": [],
                                             "_postman_previewlanguage": "json"
                                         },

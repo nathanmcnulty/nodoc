@@ -182,6 +182,14 @@ paths:
             application/json:
               schema:
                 $ref: common.yml#/components/schemas/ContentUnderstandingLicensingResponse
+              examples:
+                syntheticRefresh:
+                  summary: Synthetic values illustrating an observed response shape; not a captured response.
+                  description: Based on passive portal observation 2026-12-03T09:35:41.815Z, evidence request-91ea9f405eb552fa6342. Scalar values are synthesized; this example illustrates one observed shape.
+                  value:
+                    InAllowList: false
+                    IsGCCTenant: false
+                    TenantHasSyntexLicense: false
         '401':
           $ref: common.yml#/components/responses/Unauthorized
 

@@ -392,6 +392,15 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ExperimentationVariantsResponse'
+              examples:
+                syntheticRefresh:
+                  summary: Synthetic values illustrating an observed response shape; not a captured response.
+                  description: Based on passive portal observation 2026-12-03T14:36:07.429Z, evidence request-b10b30c57e5a7dc20db6. Scalar values are synthesized; this example illustrates one observed shape. Observed properties the authored schema does not declare are omitted.
+                  value:
+                    assignmentContext: example
+                    dataVersion: 0
+                    flights:
+                      - example
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':

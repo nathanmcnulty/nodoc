@@ -52,6 +52,48 @@ paths:
             application/json:
               schema:
                 $ref: common.yml#/components/schemas/NavigationResponse
+              examples:
+                syntheticRefresh:
+                  summary: Synthetic values illustrating an observed response shape; not a captured response.
+                  description: Based on passive portal observation 2026-12-03T09:34:52.832Z, evidence request-f3f83920e207bf2afab8. Scalar values are synthesized; this example illustrates one observed shape. Observed properties the authored schema does not declare are omitted.
+                  value:
+                    AdminConsoles:
+                      - fabricIcon: example
+                        icon: example
+                        id: example
+                        position: 0
+                        previewType: null
+                        serviceId: null
+                        sref: example
+                        submenu:
+                          - id: example
+                            previewType: null
+                            serviceId: example
+                            sref: example
+                            text: example
+                        text: example
+                    FocusedAdminUX: false
+                    HideFreqVisitedInfoTooltip: false
+                    HideFreqVisitedNodes: false
+                    IsCustomOn: false
+                    IsM365LeftNavEditExperience: false
+                    IsM365LeftNavExperience: false
+                    IsMarketplaceEnabled: false
+                    IsNavCollapsed: false
+                    IsSelectAllOn: false
+                    Navigation:
+                      - fabricIcon: example
+                        icon: example
+                        id: example
+                        isPinned: false
+                        position: 0
+                        previewType: null
+                        serviceId: null
+                        sref: example
+                        text: example
+                    ShowAll: false
+                    ShowCollapsedLeftNavInSimplified: false
+                    ShowCustomize: false
         '401':
           $ref: common.yml#/components/responses/Unauthorized
 

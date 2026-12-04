@@ -219,6 +219,21 @@ paths:
                       type: integer
                       nullable: true
                   additionalProperties: true
+              examples:
+                syntheticRefresh:
+                  summary: Synthetic values illustrating an observed response shape; not a captured response.
+                  description: Based on passive portal observation 2026-12-03T09:29:51.215Z, evidence request-f0c6a60ed47b93a03bcf. Scalar values are synthesized; this example illustrates one observed shape.
+                  value:
+                    - Authentication: 0
+                      Capabilities: 0
+                      IsDefault: false
+                      IsInitial: false
+                      Name: example
+                      PasswordNotificationWindowInDays: 0
+                      PasswordValidityPeriodInDays: 0
+                      RootDomain: example
+                      Status: 0
+                      VerificationMethod: 0
         '401':
           $ref: common.yml#/components/responses/Unauthorized
 

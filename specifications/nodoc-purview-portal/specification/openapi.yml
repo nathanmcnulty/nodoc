@@ -596,6 +596,16 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/PurviewPortalUser'
+              examples:
+                syntheticRefresh:
+                  summary: Synthetic values illustrating an observed response shape; not a captured response.
+                  description: Based on passive portal observation 2026-12-03T10:33:31.198Z, evidence request-76d9ff423b142cbb8699. Scalar values are synthesized; this example illustrates one observed shape. Observed properties the authored schema does not declare are omitted.
+                  value:
+                    - DisplayName: example
+                      Mail: example
+                      ProfileInitials: example
+                      UserPrincipalName: example
+                      primarySmtpAddress: example
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':

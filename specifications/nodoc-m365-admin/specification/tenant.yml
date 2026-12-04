@@ -13,6 +13,56 @@ paths:
             application/json:
               schema:
                 $ref: common.yml#/components/schemas/DataLocationCommitmentsResponse
+              examples:
+                syntheticRefresh:
+                  summary: Synthetic values illustrating an observed response shape; not a captured response.
+                  description: Based on passive portal observation 2026-12-03T09:35:42.280Z, evidence request-ebb85b3e67524ff3cc33. Scalar values are synthesized; this example illustrates one observed shape. Observed properties the authored schema does not declare are omitted.
+                  value:
+                    ADRShowAboutExpiryWarning: false
+                    ADRShowCoverageWarning: false
+                    ADRShowExpiryWarning: false
+                    ADRTotalEligibleSeats: 0
+                    ADRTotalSeats: 0
+                    Commitments: null
+                    CopilotCommitmentType: []
+                    CopilotCommittedRegionName: example
+                    CopilotDataLocation: example
+                    CopilotDisplayName: example
+                    EOPCommitmentType: []
+                    EOPCommittedRegionName: example
+                    EOPDataLocation: example
+                    EOPDisplayName: example
+                    EXOCommitmentType:
+                      - example
+                    EXOCommittedRegionName: example
+                    EXODataLocation: example
+                    EXODisplayName: example
+                    IsADR: false
+                    IsADREDU: false
+                    IsDataLocationEmpty: false
+                    IsDataLocationPartial: false
+                    IsEUDB: false
+                    IsMNC: false
+                    IsProductTermEligibleWithoutOptin: false
+                    OneDriveCommitmentType:
+                      - example
+                    OneDriveCommittedRegionName: example
+                    OneDriveDataLocation: example
+                    OneDriveDisplayName: example
+                    SPOCommitmentType:
+                      - example
+                    SPOCommittedRegionName: example
+                    SPODataLocation: example
+                    SPODisplayName: example
+                    TeamsCommitmentType:
+                      - example
+                    TeamsCommittedRegionName: example
+                    TeamsDataLocation: example
+                    TeamsDisplayName: example
+                    VivaConnCommitmentType: []
+                    VivaConnCommittedRegionName: example
+                    VivaConnDataLocation: example
+                    VivaConnDisplayName: example
         '401':
           $ref: common.yml#/components/responses/Unauthorized
 
@@ -36,6 +86,19 @@ paths:
             application/json:
               schema:
                 $ref: common.yml#/components/schemas/LocalDataLocationResponse
+              examples:
+                syntheticRefresh:
+                  summary: Synthetic values illustrating an observed response shape; not a captured response.
+                  description: Based on passive portal observation 2026-12-03T09:35:41.815Z, evidence request-e3d4e96265d5065091a2. Scalar values are synthesized; this example illustrates one observed shape. Observed properties the authored schema does not declare are omitted.
+                  value:
+                    AlreadyOptedIn: false
+                    IsWhitelisted: false
+                    LocalDataLocation: null
+                    LocalDataLocationCode: null
+                    LocalDataLocationDisplayName: null
+                    OptInEnabled: false
+                    OptinWindowMoveLength: null
+                    TagID: 0
         '401':
           $ref: common.yml#/components/responses/Unauthorized
 

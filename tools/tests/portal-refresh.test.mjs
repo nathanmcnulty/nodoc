@@ -4,7 +4,7 @@ import { mkdtemp, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import os from "node:os";
 import test from "node:test";
-import { analyzeRefreshCapture, compareRefreshResponse, groupRefreshEnrichments, inferRefreshSchema, loadVerifiedRefreshAnalysis, matchRefreshOperation, responseHealth, syntheticRefreshExample } from "../portal-refresh.mjs";
+import { analyzeRefreshCapture, compareRefreshResponse, contractProjectedExample, groupRefreshEnrichments, inferRefreshSchema, loadVerifiedRefreshAnalysis, matchRefreshOperation, responseHealth, syntheticRefreshExample } from "../portal-refresh.mjs";
 import { buildSpecRouteInventory, loadBundledSpecification, repoRoot } from "../spec-quality-lib.mjs";
 import { writeResponseBodySidecar } from "../response-body-sidecars.mjs";
 import { aggregateInteractionHealth } from "../discovery-capture-policy.mjs";
@@ -58,6 +58,17 @@ test("unsupported constraints never authorize potentially invalid synthetic exam
   assert.equal(compareRefreshResponse([1, 2], { type: "array", minItems: 2, items: { type: "integer" } }), "contract-unverified");
   assert.equal(compareRefreshResponse([1, 2], { type: "array", uniqueItems: true, items: { type: "integer" } }), "contract-unverified");
   assert.equal(compareRefreshResponse({ count: "x" }, { type: "object", properties: { count: { type: "integer" } } }), "contract-conflict");
+});
+
+test("partial contracts project synthetic examples onto declared names only", () => {
+  const schema = { type: "object", required: ["items"], properties: { items: { type: "array", items: { type: "object", properties: { name: { type: "string" }, created: { type: "string", format: "date-time" } } } }, next: { nullable: true, type: "string" } } };
+  const observed = syntheticRefreshExample({ items: [{ name: "private", created: "2026-12-04", tenantKey: "private" }], next: null, undeclared: { secret: 1 } });
+  assert.equal(compareRefreshResponse(observed, schema), "contract-unverified");
+  assert.deepEqual(contractProjectedExample(observed, schema), { items: [{ name: "example" }], next: null });
+  assert.equal(contractProjectedExample({ items: [] }, schema), undefined);
+  assert.equal(contractProjectedExample({ other: "example" }, schema), undefined);
+  assert.equal(contractProjectedExample({ items: [{ name: "example" }] }, { ...schema, additionalProperties: false, required: ["items", "next"] }), undefined);
+  assert.equal(contractProjectedExample({ value: "example" }, { type: "object", properties: { value: { type: "string", enum: ["a"] } } }), undefined);
 });
 
 test("one immutable capture feeds all axes, repeats reuse analysis, tampering fails", async () => {
