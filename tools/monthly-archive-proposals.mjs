@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { execFileSync } from "node:child_process";
 import { loadMonthlyPacket, prepareMonthlyReview } from "./monthly-review.mjs";
-import { loadVerifiedRefreshAnalysis } from "./portal-refresh.mjs";
+import { loadVerifiedRefreshAnalysis, refreshExampleProposable } from "./portal-refresh.mjs";
 import { prepareRefreshProposals } from "./portal-refresh-proposals.mjs";
 import { privateRefreshDirectory, assertNoRefreshLinks } from "./portal-refresh-paths.mjs";
 import { buildSpecRouteInventory } from "./spec-quality-lib.mjs";
@@ -26,7 +26,7 @@ export function archiveProposalPacket(packet, drift, analyses) {
     for (const analysis of analyses) for (const entry of analysis.enrichments ?? []) {
       if (entry.specId !== candidate.specId || entry.method !== candidate.method || entry.path !== candidate.path
         || !entry.observedAt?.startsWith(`${packet.month}-`)) continue;
-      if (!analysis.captureComplete || !["schema-missing", "compatible-observed-types"].includes(entry.comparison)) continue;
+      if (!analysis.captureComplete || !(["schema-missing", "compatible-observed-types"].includes(entry.comparison) || refreshExampleProposable(entry))) continue;
       for (const reason of candidate.kinds) {
         if (!(reason in reasonKind) || (reason === "response-schema-gap" && entry.comparison !== "schema-missing")
           || (reason === "example-gap" && !entry.exampleMissing)) continue;
@@ -57,7 +57,7 @@ export async function prepareMonthlyArchiveProposals({ month, sourceRevision, dr
   const candidateFilter = (specId, operation) => eligibleKeys.has(hash([specId, operation.method, operation.path]))
     && analyses.some(analysis => analysis.captureComplete && analysis.enrichments.some(entry =>
       entry.specId === specId && entry.method === operation.method && entry.path === operation.path
-      && entry.observedAt?.startsWith(`${month}-`) && ["schema-missing", "compatible-observed-types"].includes(entry.comparison)));
+      && entry.observedAt?.startsWith(`${month}-`) && (["schema-missing", "compatible-observed-types"].includes(entry.comparison) || refreshExampleProposable(entry))));
   const { packet, bindings } = archiveProposalPacket(await loadMonthlyPacket(month, sourceRevision, { candidateFilter }), drift, analyses);
   const report = await prepareMonthlyReview(packet, { outputDirectory: path.join(output, "review"),
     reviewer, model: "gpt-6-luna" });

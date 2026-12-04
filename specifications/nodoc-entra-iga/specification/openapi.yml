@@ -265,6 +265,18 @@ paths:
                               type: number
                             resourceCount:
                               type: number
+              examples:
+                syntheticRefresh:
+                  summary: Synthetic values illustrating an observed response shape; not a captured response.
+                  description: Based on passive portal observation 2026-12-03T10:01:30.916Z, evidence request-bee8b9619b9fb6d18ce5. Scalar values are synthesized; this example illustrates one observed shape.
+                  value:
+                    "@odata.context": example
+                    value:
+                      - additionalInfo:
+                          accessPackageCount: 0
+                          catalogId: example
+                          resourceCount: 0
+                        id: example
   /api/v1/checkAccess:
     post:
       x-nodoc-live-capture:

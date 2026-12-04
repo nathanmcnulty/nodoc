@@ -125,8 +125,55 @@ export function syntheticRefreshExample(value, depth = 0) {
   return Number.isInteger(value) ? 0 : 0.5;
 }
 
+const supportedContractKeys = new Set(["type", "nullable", "properties", "items", "additionalProperties", "required", "description", "title", "example", "examples", "deprecated", "readOnly", "writeOnly"]);
+const constrainedContract = schema => Object.keys(schema).some(key => !supportedContractKeys.has(key) && !key.startsWith("x-"))
+  || schema.enum || schema.const !== undefined || schema.format || schema.pattern || schema.minimum !== undefined || schema.maximum !== undefined;
+
+// Projects a synthetic example onto an existing, partial authored contract.
+// Only property names the authored schema already declares survive, so
+// undeclared observed names never reach public files. Optional members whose
+// contract a synthetic value cannot satisfy (formats, enums, composition) are
+// omitted; required ones reject the projection. Returns undefined when no
+// non-empty schema-conformant example remains.
+export function projectRefreshExample(value, schema, depth = 0) {
+  if (depth > 20 || !schema || typeof schema !== "object" || constrainedContract(schema)) return undefined;
+  if (value === null) return schema.nullable === true ? null : undefined;
+  if (Array.isArray(value)) {
+    if (schema.type !== "array" && !(schema.type === undefined && schema.items)) return undefined;
+    if (!value.length) return [];
+    const item = projectRefreshExample(value[0], schema.items, depth + 1);
+    return item === undefined ? undefined : [item];
+  }
+  if (typeof value === "object") {
+    if (schema.type !== "object" && !(schema.type === undefined && schema.properties)) return undefined;
+    const declared = schema.properties ?? {}, projected = {};
+    for (const [key, item] of Object.entries(value)) {
+      if (!Object.hasOwn(declared, key)) { if (schema.additionalProperties === false) return undefined; continue; }
+      const member = projectRefreshExample(item, declared[key], depth + 1);
+      if (member !== undefined) projected[key] = member;
+    }
+    if ((schema.required ?? []).some(key => !Object.hasOwn(projected, key))) return undefined;
+    if (Object.keys(value).length && !Object.keys(projected).length) return undefined;
+    return projected;
+  }
+  return primitiveTypeCompatible(value, schema) === true ? value : undefined;
+}
+
+const emptyExample = value => Array.isArray(value) ? value.every(emptyExample) : value && typeof value === "object" ? Object.values(value).every(emptyExample) : false;
+export function contractProjectedExample(value, schema) {
+  const projected = projectRefreshExample(value, schema);
+  return projected === undefined || emptyExample(projected) || compareRefreshResponse(projected, schema) === "contract-conflict" ? undefined : projected;
+}
+
+// Synthetic examples are proposable for missing or compatible contracts, and
+// for unverified (partial) contracts only through the declared-name projection.
+export function refreshExampleProposable(entry) {
+  return Boolean(entry?.exampleMissing) && (["schema-missing", "compatible-observed-types"].includes(entry.comparison)
+    || entry.comparison === "contract-unverified" && entry.projectedExample !== undefined);
+}
+
 export function compareRefreshResponse(value, schema) {
-  const supported = new Set(["type", "nullable", "properties", "items", "additionalProperties", "required", "description", "title", "example", "examples", "deprecated", "readOnly", "writeOnly"]);
+  const supported = supportedContractKeys;
   if (Object.keys(schema).some(key => !supported.has(key) && !key.startsWith("x-"))) return "contract-unverified";
   const compatibility = primitiveTypeCompatible(value, schema);
   if (compatibility === false) return "contract-conflict";
@@ -262,9 +309,12 @@ export async function analyzeRefreshCapture({ artifacts, specId, cacheDir, inven
       const comparison = !media?.schema || Object.keys(media.schema).length === 0 ? "schema-missing" : compareRefreshResponse(body, media.schema);
       const exampleMissing = !media || (media.example === undefined && !Object.keys(media.examples ?? {}).length && media.schema?.example === undefined && !media.schema?.examples?.length);
       if (comparison === "compatible-observed-types" && !exampleMissing) continue;
+      const syntheticExample = syntheticRefreshExample(body);
+      const projectedExample = comparison === "contract-unverified" && exampleMissing ? contractProjectedExample(syntheticExample, media.schema) : undefined;
       enrichments.push({ ...match, captureId, evidenceId: record.evidenceId, actionIndex, observedAt: record.observedAt ?? null,
         requestVariantDigest: digest({ fingerprint: requestEvidence(record).requestFingerprint, query: new URL(record.url).search }),
-        status: String(record.status), mimeType, comparison, schema: inferRefreshSchema(body), syntheticExample: syntheticRefreshExample(body),
+        status: String(record.status), mimeType, comparison, schema: inferRefreshSchema(body), syntheticExample,
+        ...(projectedExample === undefined ? {} : { projectedExample }),
         exampleMissing: Boolean(exampleMissing), reviewRequired: true,
         limitations: ["Observed token types only; requiredness, enums and minimum roles unproved.", "Property names require privacy review; examples contain synthetic scalar values."] });
     }

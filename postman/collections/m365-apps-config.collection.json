@@ -247,7 +247,7 @@
                                                     "value": "application/json"
                                                 }
                                             ],
-                                            "body": "{\n  \"enableShell\": true,\n  \"enableServiceHealthDashboard\": true,\n  \"enableNewReporting\": false,\n  \"enableDeviceClassificationUX\": true,\n  \"enableStandardConfigs\": true,\n  \"enableInventoryUX\": false,\n  \"enableActionCenter\": true,\n  \"enableSecurityBaselineSupport\": false,\n  \"enableDBSLicensing\": true,\n  \"key_0\": 9294,\n  \"key_1\": 789.4466352498042,\n  \"key_2\": \"string\"\n}",
+                                            "body": "{\n  \"enableActionCenter\": false,\n  \"enableDBSLicensing\": false,\n  \"enableDeviceClassificationUX\": false,\n  \"enableInventoryUX\": false,\n  \"enableNewReporting\": false,\n  \"enableSecurityBaselineSupport\": false,\n  \"enableServiceHealthDashboard\": false,\n  \"enableShell\": false,\n  \"enableStandardConfigs\": false,\n  \"inventoryCacheOverviewCardsTTL\": 0,\n  \"inventoryExportPageSize\": 0\n}",
                                             "cookie": [],
                                             "_postman_previewlanguage": "json"
                                         }
@@ -1313,7 +1313,7 @@
                                                     "value": "application/json"
                                                 }
                                             ],
-                                            "body": "{\n  \"location\": \"string\",\n  \"isHostedInEUDataBoundary\": true,\n  \"isExchangeGoLocalResidencyGuaranteed\": false,\n  \"isSharepointGoLocalResidencyGuaranteed\": true,\n  \"isMNC\": false,\n  \"defaultMailboxRegion\": \"string\",\n  \"allowedMailboxRegions\": [\n    \"string\",\n    \"string\"\n  ]\n}",
+                                            "body": "{\n  \"allowedMailboxRegions\": [\n    \"example\"\n  ],\n  \"defaultMailboxRegion\": \"example\",\n  \"isExchangeGoLocalResidencyGuaranteed\": false,\n  \"isHostedInEUDataBoundary\": false,\n  \"isMNC\": false,\n  \"isSharepointGoLocalResidencyGuaranteed\": false,\n  \"location\": \"example\"\n}",
                                             "cookie": [],
                                             "_postman_previewlanguage": "json"
                                         }

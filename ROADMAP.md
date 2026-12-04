@@ -97,7 +97,8 @@ Each step reuses existing tooling. Steps marked *owner* need a person.
    reuse retained evidence; see the [refresh workflow](REFRESH_WORKFLOW.md).
 4. Worker model: review bounded packets and draft focused proposals. Score the
    worker with the measured benchmark before trusting a new model.
-5. Independent review, then *owner* approval of proposals and the refresh report.
+5. Deterministic source-review code gates plus a recorded agent review (distinct
+   from the drafter), then the coordinator acceptance gate. No owner review step.
 6. `npm run project:coverage -- --input <private inventory.json> --base-revision <sha>`,
    commit the new snapshot and update `REFRESH_STATUS.md`.
 

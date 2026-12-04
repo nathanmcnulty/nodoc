@@ -46,6 +46,24 @@ paths:
             application/json:
               schema:
                 $ref: common.yml#/components/schemas/CoordinatedBootstrapResponse
+              examples:
+                syntheticRefresh:
+                  summary: Synthetic values illustrating an observed response shape; not a captured response.
+                  description: Based on passive portal observation 2026-12-03T09:37:43.252Z, evidence request-3c3a4770f737b44d1ad4. Scalar values are synthesized; this example illustrates one observed shape. Observed properties the authored schema does not declare are omitted.
+                  value:
+                    shellInfo:
+                      enableAccountSwitching: false
+                      enableDownloadApp: false
+                      enableGallatinShellHelp: false
+                      enableGlobalSearch: false
+                      enableMeControlSwitchOrganization: false
+                      navBarJson: example
+                      showAppIcon: false
+                      showCloudShell: false
+                      showCopilot: false
+                      showNotificationBell: false
+                      showStoreShortcut: false
+                    type: example
         '401':
           $ref: common.yml#/components/responses/Unauthorized
 
@@ -354,6 +372,16 @@ paths:
                           additionalProperties: true
                     additionalProperties: true
                 additionalProperties: true
+              examples:
+                syntheticRefresh:
+                  summary: Synthetic values illustrating an observed response shape; not a captured response.
+                  description: Based on passive portal observation 2026-12-03T09:34:54.848Z, evidence request-59cc4053829d3e4c42c7. Scalar values are synthesized; this example illustrates one observed shape.
+                  value:
+                    batchrsp:
+                      errors:
+                        - code: 0
+                          msg: example
+                      ver: example
         '401':
           $ref: common.yml#/components/responses/Unauthorized
 
@@ -377,6 +405,15 @@ paths:
             application/json:
               schema:
                 $ref: common.yml#/components/schemas/NotificationPollResponse
+              examples:
+                syntheticRefresh:
+                  summary: Synthetic values illustrating an observed response shape; not a captured response.
+                  description: Based on passive portal observation 2026-12-03T09:34:56.069Z, evidence request-30a0833aa5bb5f3ce4da. Scalar values are synthesized; this example illustrates one observed shape. Observed properties the authored schema does not declare are omitted.
+                  value:
+                    ContinuePolling: false
+                    MaxPollCount: null
+                    Notifications: []
+                    PollingFreqInSecs: null
         '401':
           $ref: common.yml#/components/responses/Unauthorized
 

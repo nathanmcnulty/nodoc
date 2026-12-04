@@ -736,6 +736,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/UserFlights'
+              examples:
+                syntheticRefresh:
+                  summary: Synthetic values illustrating an observed response shape; not a captured response.
+                  description: Based on passive portal observation 2026-12-03T10:12:24.608Z, evidence request-e8beab84ea4754b6f6a5. Scalar values are synthesized; this example illustrates one observed shape. Observed properties the authored schema does not declare are omitted.
+                  value:
+                    enableActionCenter: false
+                    enableDBSLicensing: false
+                    enableDeviceClassificationUX: false
+                    enableInventoryUX: false
+                    enableNewReporting: false
+                    enableSecurityBaselineSupport: false
+                    enableServiceHealthDashboard: false
+                    enableShell: false
+                    enableStandardConfigs: false
+                    inventoryCacheOverviewCardsTTL: 0
+                    inventoryExportPageSize: 0
   /endpointprovisionhealth/v1.0/tenantassociation:
     get:
       tags: [Device Configuration]
@@ -924,6 +940,19 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ResidencyInfo'
+              examples:
+                syntheticRefresh:
+                  summary: Synthetic values illustrating an observed response shape; not a captured response.
+                  description: Based on passive portal observation 2026-12-03T10:12:13.475Z, evidence request-1d054073b9f27288cf8e. Scalar values are synthesized; this example illustrates one observed shape.
+                  value:
+                    allowedMailboxRegions:
+                      - example
+                    defaultMailboxRegion: example
+                    isExchangeGoLocalResidencyGuaranteed: false
+                    isHostedInEUDataBoundary: false
+                    isMNC: false
+                    isSharepointGoLocalResidencyGuaranteed: false
+                    location: example
   /serviceProfile/v1.0/{profileId}/rules:
     get:
       tags: [Servicing Profiles]

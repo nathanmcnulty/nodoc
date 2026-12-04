@@ -138685,6 +138685,14 @@
                   "Only this primary operation is refreshed. The three other previously scoped native GET observations and the earlier empty dataProviderErrors record remain bounded historical evidence, not revalidated by this response.",
                   "All required actions were accounted in this fresh reviewed remedy. This is scoped operation evidence, not whole-spec freshness, product health, standalone invocation, effective permissions, consent or minimum-role proof."
                 ]
+              },
+              {
+                "source": "authenticated-portal-capture-20261203",
+                "confidence": "high",
+                "notes": [
+                  "Exact wire GET /api/v1/userpreference; HTTP 204 with a complete zero-byte body; action 3; observed 2026-12-03T13:13:28.351Z; evidence request-0edca5f931893cb70478.",
+                  "The service can return 204 No Content instead of a preference payload; the condition that selects 204 over 200 is not established. Clients must treat both as success."
+                ]
               }
             ]
           },
@@ -138709,6 +138717,14 @@
             },
             {
               "source": "authenticated-portal-capture-20261030",
+              "strength": "partial",
+              "reason": "checked-in-annotation-not-cross-validated-by-a-trusted-artifact-and-review-resolver",
+              "evidenceId": null,
+              "artifactSha256": null,
+              "reviewDigest": null
+            },
+            {
+              "source": "authenticated-portal-capture-20261203",
               "strength": "partial",
               "reason": "checked-in-annotation-not-cross-validated-by-a-trusted-artifact-and-review-resolver",
               "evidenceId": null,

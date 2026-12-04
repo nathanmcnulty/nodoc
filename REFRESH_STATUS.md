@@ -157,6 +157,8 @@ Observed means an exact, attributed observation from a complete capture within t
 | Teams | 100 | 15 | 85 | 0 | 100 | 92 | 0 |
 | Viva Engage | 5 | 5 | 0 | 0 | 5 | 1 | 0 |
 
+The December 4 agent-reviewed enrichment added 51 synthetic response examples across 12 specs after this snapshot. Current authored gap counts are in `src/generated/publicCoverage.ts`, and the details are in the [December spec enrichment report](reports/pilots/2026-12-04-spec-enrichment.md).
+
 ## Fresh capture results
 
 Authored discovery leads favor normalized-family diffs for Defender XDR, Entra

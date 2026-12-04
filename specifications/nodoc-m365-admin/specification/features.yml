@@ -44,6 +44,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Agent365Config"
+              examples:
+                syntheticRefresh:
+                  summary: Synthetic values illustrating an observed response shape; not a captured response.
+                  description: Based on passive portal observation 2026-12-03T09:34:52.239Z, evidence request-9d41ea2736e7c10bc816. Scalar values are synthesized; this example illustrates one observed shape. Observed properties the authored schema does not declare are omitted.
+                  value:
+                    EnableAXReqAgents: example
+                    EnableAXUserRequests: example
+                    EnableAgentXConvergence: example
+                    EnableAgentX_Block: example
+                    EnableAgentX_Unblock: example
+                    Rules:
+                      AllowedScheduledActions: []
 
   /admin/api/features/initialload:
     get:
@@ -107,6 +119,26 @@ paths:
             application/json:
               schema:
                 $ref: common.yml#/components/schemas/FeatureConfigResponse
+              examples:
+                syntheticRefresh:
+                  summary: Synthetic values illustrating an observed response shape; not a captured response.
+                  description: Based on passive portal observation 2026-12-03T09:37:41.843Z, evidence request-20cd68ead7faf1ceda69. Scalar values are synthesized; this example illustrates one observed shape. Observed properties the authored schema does not declare are omitted.
+                  value:
+                    CxgLicensingDbsProductIds: example
+                    EnableCustomizeNavigation: example
+                    EnableModalFeedbackOnLeavePreviewMode: example
+                    EnableNavIntelligence: example
+                    EnableUpnUniqueness: example
+                    HideLastSignInInfo: example
+                    MicrosoftTeamsDetailsDeepLink: example
+                    MostUsedNavNodeCap: example
+                    NavNodeClickHistorySessionCap: example
+                    NewPasswordBulkUserLimit: example
+                    NewPasswordEmailOption: example
+                    NewPasswordLength: example
+                    NewPasswordManagement: example
+                    PartnerCenterDashboardUrl: example
+                    TurnOnDiagnostics: example
         '401':
           $ref: common.yml#/components/responses/Unauthorized
 

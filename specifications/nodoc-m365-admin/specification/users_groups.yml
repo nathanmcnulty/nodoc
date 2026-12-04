@@ -172,6 +172,11 @@ paths:
             application/json:
               schema:
                 type: integer
+              examples:
+                syntheticRefresh:
+                  summary: Synthetic values illustrating an observed response shape; not a captured response.
+                  description: Based on passive portal observation 2026-12-03T09:37:42.276Z, evidence request-4a42e0f5e20eddfe7fcb. Scalar values are synthesized; this example illustrates one observed shape.
+                  value: 0
         '401':
           $ref: common.yml#/components/responses/Unauthorized
         '403':

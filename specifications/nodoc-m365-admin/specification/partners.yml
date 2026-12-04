@@ -78,6 +78,13 @@ paths:
                       type: object
                       description: Directory partner record. Exact schema pending.
                 additionalProperties: true
+              examples:
+                syntheticRefresh:
+                  summary: Synthetic values illustrating an observed response shape; not a captured response.
+                  description: Based on passive portal observation 2026-12-03T09:38:38.825Z, evidence request-1c46fb589c51ad758b3d. Scalar values are synthesized; this example illustrates one observed shape. Observed properties the authored schema does not declare are omitted.
+                  value:
+                    "@odata.context": example
+                    value: []
         '401':
           $ref: common.yml#/components/responses/Unauthorized
 

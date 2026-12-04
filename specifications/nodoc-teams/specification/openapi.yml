@@ -926,10 +926,16 @@ paths:
               - The selected target identity was bound from strict authenticated preflight through assignment, exact packet command arrays and driver readiness. No tenant switch, authored API query, request replay or mutation was performed.
               - Only this primary operation is refreshed. The three other previously scoped native GET observations and the earlier empty dataProviderErrors record remain bounded historical evidence, not revalidated by this response.
               - All required actions were accounted in this fresh reviewed remedy. This is scoped operation evidence, not whole-spec freshness, product health, standalone invocation, effective permissions, consent or minimum-role proof.
+          - source: authenticated-portal-capture-20261203
+            confidence: high
+            notes:
+              - Exact wire GET /api/v1/userpreference; HTTP 204 with a complete zero-byte body; action 3; observed 2026-12-03T13:13:28.351Z; evidence request-0edca5f931893cb70478.
+              - The service can return 204 No Content instead of a preference payload; the condition that selects 204 over 200 is not established. Clients must treat both as success.
       tags: [RegionalAdmin]
       summary: Get Teams admin dashboard preferences
       description: |
         Retrieves saved dashboard and carousel layout preferences for the signed-in Teams admin.
+        Returns `204 No Content` without a body in some sessions.
       responses:
         '200':
           description: User preference payload.
@@ -937,6 +943,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TeamsUserPreference'
+        '204':
+          $ref: '#/components/responses/NoContent'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -1064,6 +1072,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/GenericObject'
+              examples:
+                syntheticRefresh:
+                  summary: Synthetic values illustrating an observed response shape; not a captured response.
+                  description: Based on passive portal observation 2026-12-03T13:13:33.170Z, evidence request-74d40604a0e3b619ad58. Scalar values are synthesized; this example illustrates one observed shape.
+                  value: {}
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -1581,6 +1594,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TeamsUserRecord'
+              examples:
+                syntheticRefresh:
+                  summary: Synthetic values illustrating an observed response shape; not a captured response.
+                  description: Based on passive portal observation 2026-12-03T13:13:33.172Z, evidence request-91eee7d1e291f4049347. Scalar values are synthesized; this example illustrates one observed shape. Observed properties the authored schema does not declare are omitted.
+                  value:
+                    assignedPlans: []
+                    dataProviderErrors: {}
+                    directoryStatus: example
+                    displayName: example
+                    featureTypes: []
+                    interpretedUserType: example
+                    teamsUpgradePolicyIsReadOnly: example
         '401':
           $ref: '#/components/responses/Unauthorized'
   /Teams.User/users:

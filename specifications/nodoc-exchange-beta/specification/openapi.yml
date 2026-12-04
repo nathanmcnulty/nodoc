@@ -1560,6 +1560,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ODataCollectionResponse'
+              examples:
+                syntheticRefresh:
+                  summary: Synthetic values illustrating an observed response shape; not a captured response.
+                  description: Based on passive portal observation 2026-12-03T09:46:45.343Z, evidence request-4a3e7c02687ff42f309f. Scalar values are synthesized; this example illustrates one observed shape. Observed properties the authored schema does not declare are omitted.
+                  value:
+                    "@odata.context": example
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -1600,6 +1606,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ODataCollectionResponse'
+              examples:
+                syntheticRefresh:
+                  summary: Synthetic values illustrating an observed response shape; not a captured response.
+                  description: Based on passive portal observation 2026-12-03T09:47:04.473Z, evidence request-c600cb76dc1df4bbb0c5. Scalar values are synthesized; this example illustrates one observed shape. Observed properties the authored schema does not declare are omitted.
+                  value:
+                    "@odata.context": example
+                    value: []
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -1619,6 +1632,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ODataCollectionResponse'
+              examples:
+                syntheticRefresh:
+                  summary: Synthetic values illustrating an observed response shape; not a captured response.
+                  description: Based on passive portal observation 2026-12-03T09:47:04.473Z, evidence request-772c2dee47b16f8c82b2. Scalar values are synthesized; this example illustrates one observed shape. Observed properties the authored schema does not declare are omitted.
+                  value:
+                    "@odata.context": example
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
