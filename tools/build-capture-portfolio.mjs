@@ -52,6 +52,13 @@ async function git(...args) {
   return (await execute("git", args, { cwd: repoRoot, encoding: "buffer", maxBuffer: 64 * 1024 * 1024, windowsHide: true })).stdout;
 }
 
+export async function buildCommittedPortfolio({ revision = "HEAD", tenantId, listPath = defaultList, variablesByEntry = {} }) {
+  revision = (await git("rev-parse", "--verify", `${revision}^{commit}`)).toString("utf8").trim();
+  const readBlob = file => git("cat-file", "blob", `${revision}:${file}`);
+  const list = JSON.parse((await readBlob(listPath)).toString("utf8"));
+  return buildPortfolioPlan({ list, revision, tenantId, readBlob, variablesByEntry });
+}
+
 async function main() {
   const { values } = parseArgs({ options: {
     list: { type: "string", default: defaultList }, revision: { type: "string", default: "HEAD" },
@@ -59,13 +66,10 @@ async function main() {
     variables: { type: "string" },
   } });
   if (!values.tenant || !values.out) throw new Error("Supply --tenant <id> and --out <file>.");
-  const revision = (await git("rev-parse", "--verify", `${values.revision}^{commit}`)).toString("utf8").trim();
-  const readBlob = file => git("cat-file", "blob", `${revision}:${file}`);
-  const list = JSON.parse((await readBlob(values.list)).toString("utf8"));
   const variablesByEntry = values.variables ? JSON.parse(await readFile(values.variables, "utf8")) : {};
-  const plan = await buildPortfolioPlan({ list, revision, tenantId: values.tenant, readBlob, variablesByEntry });
+  const plan = await buildCommittedPortfolio({ revision: values.revision, tenantId: values.tenant, listPath: values.list, variablesByEntry });
   await writeFile(values.out, `${JSON.stringify(plan, null, 2)}\n`);
-  console.log(`Wrote ${plan.entries.length} entries for ${revision}; stage with private-capture-job.mjs --stage --plan ${values.out}`);
+  console.log(`Wrote ${plan.entries.length} entries for ${plan.sourceRevision}; stage with private-capture-job.mjs --stage --plan ${values.out}`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

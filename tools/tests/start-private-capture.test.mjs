@@ -108,6 +108,21 @@ test("rejects unsafe configuration and wrong plans before starting", async () =>
   }
 });
 
+test("Azure transport sends a template PATCH as JSON without exposing the response on error", async () => {
+  const body = { properties: { template: { containers: [{ image: "synthetic" }] } } };
+  const request = createAzureRequester({
+    token: async () => "synthetic-token",
+    send: async (_url, options) => {
+      assert.equal(options.method, "PATCH");
+      assert.equal(options.headers["content-type"], "application/json");
+      assert.deepEqual(JSON.parse(options.body), body);
+      return new Response('{"private":"not logged"}', { status: 403 });
+    },
+  });
+  await assert.rejects(request("patch", `https://management.azure.com${jobId}`, body), error =>
+    error.message === "Azure capture control request failed; inspect the approved Azure resource privately.");
+});
+
 test("failed, unknown and uncertain executions never automatically retry", async () => {
   for (const statuses of [["Failed"], ["Stopped"], ["Unknown"]]) {
     const options = harness({ statuses });
