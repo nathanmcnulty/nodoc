@@ -2,6 +2,8 @@ name: Publish private capture image
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
 
 permissions:
   contents: read
@@ -39,3 +41,12 @@ jobs:
           docker logout ghcr.io
           echo "Pinned image: $digest"
           echo "Pin \`$digest\` as captureImage; the image revision is \`$GITHUB_SHA\`." >> "$GITHUB_STEP_SUMMARY"
+          jq -n --arg image "$digest" --arg revision "$GITHUB_SHA" \
+            '{image: $image, sourceRevision: $revision}' > capture-image.json
+      - name: Record the immutable image for the refresh workflow
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: capture-image
+          path: capture-image.json
+          retention-days: 30
+          if-no-files-found: error

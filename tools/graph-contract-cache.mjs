@@ -2,6 +2,12 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
+export async function requireGraphContractCache(contractDir) {
+  const contracts = await loadGraphContractCache(contractDir);
+  if (!contracts) throw new Error("Graph contract cache is missing; configure NODOC_GRAPH_CONTRACT_DIR and run npm run sync:graph-contract.");
+  return contracts;
+}
+
 export async function loadGraphContractCache(contractDir) {
   if (!contractDir) return null;
   let manifest;

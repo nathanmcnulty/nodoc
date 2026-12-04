@@ -134,9 +134,9 @@
       "title": "Microsoft Graph Research",
       "category": "Microsoft Graph Research",
       "route": "/microsoft-graph-research",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "openapiVersion": "3.0.1",
-      "operationCount": 2
+      "operationCount": 3
     },
     {
       "specId": "power-platform",
@@ -1657,6 +1657,7 @@
     {"specId":"m365-apps-services","method":"POST","path":"/onboarding/odata/v1.0/FeatureProvisiondata","operationId":"M365AppsServices.ProvisionFeature","summary":"Provision or confirm a feature state","tags":["Onboarding"],"deprecated":false,"schemaGap":false,"exampleGap":true,"anchor":"tag/onboarding/POST/onboarding/odata/v1.0/FeatureProvisiondata"},
     {"specId":"m365-apps-services","method":"GET","path":"/releases/v1.0/OfficeReleases","operationId":"M365AppsServices.GetOfficeReleaseCatalog","summary":"Get Office release catalog","tags":["Release Catalog"],"deprecated":false,"schemaGap":false,"exampleGap":true,"anchor":"tag/release-catalog/GET/releases/v1.0/OfficeReleases"},
     {"specId":"graph-research","method":"GET","path":"/deviceManagement/retrieveProjectFlightingStatuses(projectNames=null)","operationId":"GraphResearch.RetrieveProjectFlightingStatuses","summary":"Retrieve Intune project flighting statuses","tags":["DeviceManagement"],"deprecated":false,"schemaGap":true,"exampleGap":false,"anchor":"tag/devicemanagement/GET/deviceManagement/retrieveProjectFlightingStatuses(projectNames=null)"},
+    {"specId":"graph-research","method":"GET","path":"/identityGovernance/insights/accessDriftSummary","operationId":"GraphResearch.GetAccessDriftSummary","summary":"Get identity governance access-drift summary","tags":["IdentityGovernance"],"deprecated":false,"schemaGap":true,"exampleGap":false,"anchor":"tag/identitygovernance/GET/identityGovernance/insights/accessDriftSummary"},
     {"specId":"graph-research","method":"POST","path":"/roleManagement/directory/estimateAccess","operationId":"GraphResearch.EstimateDirectoryAccess","summary":"Estimate directory resource-action access","tags":["RoleManagement"],"deprecated":false,"schemaGap":true,"exampleGap":false,"anchor":"tag/rolemanagement/POST/roleManagement/directory/estimateAccess"},
     {"specId":"power-platform","method":"GET","path":"/api/AppManagement/TenantProducts","operationId":"AdminPortal_get_api_AppManagement_TenantProducts","summary":"GET /api/AppManagement/TenantProducts","tags":["AdminPortal"],"deprecated":false,"schemaGap":true,"exampleGap":false,"anchor":"tag/adminportal/GET/api/AppManagement/TenantProducts"},
     {"specId":"power-platform","method":"POST","path":"/api/data/v9.0/$batch","operationId":"DynamicsCrm_post_api_data_v9_0_batch","summary":"POST /api/data/v9.0/$batch","tags":["DynamicsCrm"],"deprecated":false,"schemaGap":true,"exampleGap":false,"anchor":"tag/dynamicscrm/POST/api/data/v9.0/$batch"},
