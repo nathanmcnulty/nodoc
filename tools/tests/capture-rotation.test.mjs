@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 import { jsonBytes, sha256 } from "../private-capture-store.mjs";
-import { portfolioEntryPlan, selectPortfolioPlan, validatePortfolioPlan } from "../private-capture-job.mjs";
+import { captureArguments, portfolioEntryPlan, selectPortfolioPlan, validatePortfolioPlan } from "../private-capture-job.mjs";
 import { runCaptureRotation, rotationSummary } from "../run-capture-rotation.mjs";
 import { buildPortfolioPlan, entryTimeoutSeconds } from "../build-capture-portfolio.mjs";
 import { repoRoot } from "../spec-quality-lib.mjs";
@@ -102,7 +102,7 @@ test("rotation stops on budget, uncertain starts and unclaimed executions", asyn
   await assert.rejects(runCaptureRotation({ jobId: "job", planDigest: digest, store, period, budgetMs: 1e9, log() {} }), /integrity/u);
 });
 
-test("portfolio builder pins committed recipe bytes and rejects templated recipes", async () => {
+test("portfolio builder pins committed template bytes and carries validated bindings into capture", async () => {
   const recipeBytes = await readFile(path.join(repoRoot, "tools/capture-recipes/teams-deep.json"));
   const list = { portfolioId: "monthly", entries: [{ id: "teams", specId: "teams", recipe: "tools/capture-recipes/teams-deep.json" }] };
   const built = await buildPortfolioPlan({ list, revision: "a".repeat(40), tenantId: "00000000-0000-0000-0000-000000000000",
@@ -114,7 +114,32 @@ test("portfolio builder pins committed recipe bytes and rejects templated recipe
   const templated = Buffer.from(recipeBytes.toString("utf8").replace('"url": "https://admin.teams.microsoft.com"', '"url": "https://admin.teams.microsoft.com/${TenantId}"'));
   assert.notDeepEqual(templated, recipeBytes);
   await assert.rejects(buildPortfolioPlan({ list, revision: "a".repeat(40), tenantId: "00000000-0000-0000-0000-000000000000",
-    readBlob: async () => templated }), /template variables/u);
+    readBlob: async () => templated }), /not provided/u);
+  const boundList = structuredClone(list);
+  boundList.entries[0].variables = { TenantId: "00000000-0000-0000-0000-000000000000" };
+  const bound = await buildPortfolioPlan({ list: boundList, revision: "a".repeat(40),
+    tenantId: boundList.entries[0].variables.TenantId, readBlob: async () => templated });
+  const privateBindings = await buildPortfolioPlan({ list, revision: "a".repeat(40),
+    tenantId: boundList.entries[0].variables.TenantId, readBlob: async () => templated,
+    variablesByEntry: { teams: boundList.entries[0].variables } });
+  assert.deepEqual(privateBindings, bound);
+  await assert.rejects(buildPortfolioPlan({ list, variablesByEntry: { unknown: {} } }), /declared entry IDs/);
+  assert.equal(bound.entries[0].recipeSha256, sha256(templated));
+  const plan = portfolioEntryPlan(bound, bound.entries[0], "2026-12");
+  assert.deepEqual(plan.variables, boundList.entries[0].variables);
+  assert.deepEqual(captureArguments(plan, "private").slice(-2), ["--var", `TenantId=${plan.tenantId}`]);
+  const reboundList = structuredClone(boundList);
+  reboundList.entries[0].variables = { TenantId: "11111111-1111-1111-1111-111111111111" };
+  await assert.rejects(buildPortfolioPlan({ list: reboundList, revision: "a".repeat(40),
+    tenantId: plan.tenantId, readBlob: async () => templated }), /must match/u);
+  const objectTemplate = Buffer.from(JSON.stringify({ url: "https://portal.example/objects/${ObjectId}", actions: [] }));
+  const buildObject = ObjectId => buildPortfolioPlan({ list: { ...list, entries: [{ ...list.entries[0], variables: { ObjectId } }] },
+    revision: "a".repeat(40), tenantId: plan.tenantId, readBlob: async () => objectTemplate });
+  const one = await buildObject("object-one"), two = await buildObject("object-two");
+  assert.equal(one.entries[0].recipeSha256, two.entries[0].recipeSha256);
+  assert.notDeepEqual(one.entries[0].variables, two.entries[0].variables);
+  await assert.rejects(buildObject("https://evil.example/"), /scalar identifier/);
+  assert.throws(() => validatePortfolioPlan({ ...bound, entries: [{ ...bound.entries[0], variables: { Extra: 42 } }] }), /Recipe variables/);
 });
 
 test("checked-in monthly portfolio covers distinct inventory specs", async () => {

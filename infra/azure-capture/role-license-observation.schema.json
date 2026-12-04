@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Private role/license observation (not a minimum-requirement assertion)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "trialId", "observedAt", "subject", "recipeSha256", "profileAlias", "context", "outcome", "evidenceSha256", "confounders"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "trialId": { "type": "string", "pattern": "^[a-z0-9-]{1,80}$" },
+    "observedAt": { "type": "string", "format": "date-time" },
+    "subject": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "specId", "method", "publicPath"],
+          "properties": {
+            "kind": { "const": "public-operation" },
+            "specId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+            "method": { "enum": ["GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"] },
+            "publicPath": { "type": "string", "pattern": "^/" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "subjectSha256"],
+          "properties": {
+            "kind": { "const": "private-operation" },
+            "subjectSha256": { "$ref": "#/$defs/digest" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "recipeId", "stepIndex"],
+          "properties": {
+            "kind": { "const": "page" },
+            "recipeId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+            "stepIndex": { "type": "integer", "minimum": 0 }
+          }
+        }
+      ]
+    },
+    "recipeSha256": { "$ref": "#/$defs/digest" },
+    "profileAlias": { "type": "string", "pattern": "^profile-[a-z0-9-]+$" },
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["verifiedAt", "assignmentEvidenceSha256", "directoryRoles", "workloadRoles", "licenseSkus", "servicePlans", "delegatedScopes", "resourceScopeSha256", "featureContextSha256", "freshSession"],
+      "properties": {
+        "verifiedAt": { "type": "string", "format": "date-time" },
+        "assignmentEvidenceSha256": { "$ref": "#/$defs/digest" },
+        "directoryRoles": { "$ref": "#/$defs/stringSet" },
+        "workloadRoles": { "$ref": "#/$defs/stringSet" },
+        "licenseSkus": { "$ref": "#/$defs/stringSet" },
+        "servicePlans": { "$ref": "#/$defs/stringSet" },
+        "delegatedScopes": { "$ref": "#/$defs/stringSet" },
+        "resourceScopeSha256": { "$ref": "#/$defs/digest" },
+        "featureContextSha256": { "$ref": "#/$defs/digest" },
+        "freshSession": { "type": "boolean" }
+      }
+    },
+    "outcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["classification", "httpStatus", "authenticated", "bodyComplete"],
+      "properties": {
+        "classification": { "enum": ["allowed-observed", "denied-observed", "license-gate-observed", "not-visible", "inconclusive"] },
+        "httpStatus": { "oneOf": [{ "type": "null" }, { "type": "integer", "minimum": 100, "maximum": 599 }] },
+        "authenticated": { "type": "boolean" },
+        "bodyComplete": { "type": "boolean" }
+      }
+    },
+    "evidenceSha256": { "$ref": "#/$defs/digest" },
+    "confounders": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "enum": ["propagation", "stale-session", "feature-flight", "resource-scope", "conditional-access", "control-failed", "capture-incomplete", "unknown"] }
+    }
+  },
+  "$defs": {
+    "digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "stringSet": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1, "maxLength": 200 } }
+  }
+}
