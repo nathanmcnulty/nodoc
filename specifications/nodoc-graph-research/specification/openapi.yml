@@ -13,7 +13,7 @@ info:
     comparison with a pinned `microsoftgraph/msgraph-metadata` snapshot. Portal proxy transports and
     the Graph `$batch` wrapper remain evidence transports; paths in this specification are canonical
     direct Microsoft Graph operations.
-  version: 0.2.0
+  version: 0.3.0
   contact:
     name: nodoc
     url: https://github.com/nathanmcnulty/nodoc
@@ -44,11 +44,13 @@ security:
 tags:
   - name: DeviceManagement
     description: Undocumented Intune and device-management research operations.
+  - name: IdentityGovernance
+    description: Undocumented identity-governance insight research operations.
   - name: RoleManagement
     description: Undocumented role-management and effective-access research operations.
 x-tagGroups:
   - name: Microsoft Graph Research
-    tags: [DeviceManagement, RoleManagement]
+    tags: [DeviceManagement, IdentityGovernance, RoleManagement]
 components:
   securitySchemes:
     bearerAuth:
@@ -138,6 +140,23 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ManagementFeatureProjectDetail'
+    AccessDriftSummaryCollection:
+      type: object
+      description: |
+        Collection envelope observed for access-drift summaries. Both corroborating captures returned
+        an empty `value` array, so item properties remain unobserved and are intentionally not modeled.
+      properties:
+        '@odata.context':
+          type: string
+        '@odata.count':
+          type: integer
+          description: Total number of access-drift summaries matching the filter, returned when `$count=true`.
+          example: 0
+        value:
+          type: array
+          description: Access-drift summaries. Item properties were not observed.
+          items:
+            type: object
 paths:
   /deviceManagement/retrieveProjectFlightingStatuses(projectNames=null):
     get:
@@ -225,6 +244,102 @@ paths:
           description: Microsoft Graph authentication was missing or invalid.
         '403':
           description: The caller lacked permission to read Intune feature-project status.
+  /identityGovernance/insights/accessDriftSummary:
+    get:
+      operationId: GraphResearch.GetAccessDriftSummary
+      summary: Get identity governance access-drift summary
+      description: |
+        Return access-drift summaries for a governed resource type and drift source. The Entra
+        identity governance dashboard requested this collection with an OData filter on
+        `resource/type` and `driftSource`, `$count=true`, and `$top=1`, apparently to read the
+        drift count shown on the dashboard. Only the collection envelope is modeled because every
+        observed response contained an empty `value` array.
+      tags: [IdentityGovernance]
+      servers:
+        - url: https://graph.microsoft.com/beta
+      parameters:
+        - name: $filter
+          in: query
+          required: false
+          description: OData filter over `resource/type` and `driftSource`. Observed resource types were `application` and `group`; the observed drift source was `entra`.
+          schema:
+            type: string
+          example: resource/type eq 'group' and driftSource eq 'entra'
+        - name: $count
+          in: query
+          required: false
+          description: Include `@odata.count` in the response.
+          schema:
+            type: boolean
+          example: true
+        - name: $top
+          in: query
+          required: false
+          description: Maximum number of summaries to return. The portal requested one item.
+          schema:
+            type: integer
+          example: 1
+      x-nodoc-operation-safety:
+        class: read-only
+        tenantMutationObserved: false
+        notes:
+          - Both listed artifact records report completed captures with consistent interaction accounting, zero mutation attempts, HTTP 200, direct transport, and one shared response-shape digest.
+          - The operation was observed only as GET during dashboard load and had no active-operation receipt or tenant configuration change.
+      x-nodoc-graph-evidence:
+        contractCommit: 4c15d2c64f66348a6a2ff7227655c64a14ad39b7
+        contractManifestDigest: 66da77ef4f97d17a737c9c1940af40e7ad4f5091ff10ea89b7eb367fe56f21eb
+        evidenceCount: 2
+        corroboratingCaptureCount: 2
+        captureComplete: true
+        interactionHealth: healthy
+        unresolvedMutation: false
+        evidenceRecord: evidence/access-drift-summary.json
+        successfulStatuses: [200]
+        transports: [direct]
+        corroboratingRequestTransports: []
+        portalSurfaces: [Entra IDGov, Entra IGA]
+        artifactIds:
+          - monthly-2026-12-entra-idgov
+          - monthly-2026-12-entra-iga
+        telemetryDigests:
+          - c786e3365830b89331feaa30ed9f82b61d9213970df76188628effba902251f5
+          - 9bb0ad7f7e495c555629a3739d02bec2aaa3c62f63c79cfb304e21be9a65a838
+        operationIds:
+          - graph-observation-ee53e0adebabdc12489abc33
+          - graph-observation-dc3031c27181eb15f1459c51
+        responseShapeDigests:
+          - 22b86c931bc8d4c2c12fb9c862c557f6d155c4457c856eea4ac9e5f79e5b04f5
+      x-nodoc-operation-context:
+        surface: Entra identity governance dashboard
+        workflows:
+          - Open the Entra ID Governance dashboard and allow it to load access-drift counts for applications and groups.
+        permissions:
+          - Exact delegated permission requirements remain under research; preserve the portal Graph token audience and current identity-governance administrator role when troubleshooting.
+        troubleshooting:
+          - Treat 401 and 403 responses as authentication, consent, role, licensing, or Conditional Access evidence rather than route removal.
+          - An empty `value` array with `@odata.count` of zero was the only observed result; non-empty item shapes remain unknown.
+        provenance:
+          - source: live-authenticated-capture
+            confidence: medium
+            notes:
+              - Observed in two separate December 2026 monthly passive captures (Entra IDGov and Entra IGA recipes) of the same lab tenant, each with a successful direct GET and the same response-shape digest. Both requested the same two filter combinations.
+              - The Entra IGA capture's telemetry was produced without an official contract snapshot; both telemetry operations were re-classified offline against the pinned contract above and against microsoftgraph/msgraph-metadata 060cc9c14be4c609042c96681794009353d936a6, where the operation was also absent.
+              - Response values, body fingerprints, and tenant identifiers are withheld. A shared shape digest does not establish identical response bodies.
+      responses:
+        '200':
+          description: Access-drift summary collection for the requested filter.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessDriftSummaryCollection'
+              example:
+                '@odata.context': https://graph.microsoft.com/beta/$metadata#identityGovernance/insights/accessDriftSummary
+                '@odata.count': 0
+                value: []
+        '401':
+          description: Microsoft Graph authentication was missing or invalid.
+        '403':
+          description: The caller lacked permission to read identity-governance insights.
   /roleManagement/directory/estimateAccess:
     post:
       operationId: GraphResearch.EstimateDirectoryAccess

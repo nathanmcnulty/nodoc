@@ -238,8 +238,8 @@ export const generatedSpecDataByTitle = {
     "specPath": "specifications/nodoc-graph-research/specification/openapi.yml",
     "specSourceUrl": "https://github.com/nathanmcnulty/nodoc/tree/main/specifications/nodoc-graph-research/specification",
     "specDownloadUrl": "https://raw.githubusercontent.com/nathanmcnulty/nodoc/main/specifications/nodoc-graph-research/specification/openapi.yml",
-    "operationCount": 2,
-    "tagCount": 2,
+    "operationCount": 3,
+    "tagCount": 3,
     "tagGroupCount": 1,
     "ungroupedTagCount": 0,
     "duplicateGroupedTagCount": 0,
@@ -256,14 +256,14 @@ export const generatedSpecDataByTitle = {
     "blankDescriptionCount": 0,
     "publicLiveCaptureDescriptionCount": 0,
     "headerProfileCount": 0,
-    "operationContextCount": 2,
+    "operationContextCount": 3,
     "requestExampleCount": 1,
-    "successResponseExampleCount": 2,
-    "evidenceMentionCount": 14,
+    "successResponseExampleCount": 3,
+    "evidenceMentionCount": 21,
     "maturity": {
-      "label": "Growing",
-      "tone": "warning",
-      "description": "Solid structure with examples, but still meaningful debt to reduce."
+      "label": "Advanced",
+      "tone": "success",
+      "description": "Low placeholder debt with multiple response examples."
     }
   },
   "Entra IAM": {
