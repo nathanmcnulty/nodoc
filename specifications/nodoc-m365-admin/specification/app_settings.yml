@@ -108,6 +108,16 @@ paths:
             application/json:
               schema:
                 $ref: common.yml#/components/schemas/TeamsSettingsResponse
+              examples:
+                syntheticRefresh:
+                  summary: Synthetic values illustrating an observed response shape; not a captured response.
+                  description: Based on passive portal observation 2026-12-03T09:37:45.434Z, evidence request-03dafd201987eae2783d. Scalar values are synthesized; this example illustrates one observed shape. Observed properties the authored schema does not declare are omitted.
+                  value:
+                    IsSkypeTeamsLicensed: false
+                    TenantCategorySettings:
+                      - IsSkypeTeamsEnabled:
+                          EnableEditing: false
+                        TenantSkuCategory: example
         '401':
           $ref: common.yml#/components/responses/Unauthorized
 
@@ -1256,6 +1266,12 @@ paths:
                       type: object
                       additionalProperties: true
                 additionalProperties: true
+              examples:
+                syntheticRefresh:
+                  summary: Synthetic values illustrating an observed response shape; not a captured response.
+                  description: Based on passive portal observation 2026-12-03T09:34:53.231Z, evidence request-16e72a694d52ff2a580d. Scalar values are synthesized; this example illustrates one observed shape. Observed properties the authored schema does not declare are omitted.
+                  value:
+                    policiesHash: example
         '401':
           $ref: common.yml#/components/responses/Unauthorized
 

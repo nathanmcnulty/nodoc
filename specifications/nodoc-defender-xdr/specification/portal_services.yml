@@ -33,6 +33,12 @@ paths:
             application/json:
               schema:
                 $ref: common.yml#/components/schemas/UserPreferenceBlobResponse
+              examples:
+                syntheticRefresh:
+                  summary: Synthetic values illustrating an observed response shape; not a captured response.
+                  description: Based on passive portal observation 2026-12-03T13:36:17.152Z, evidence request-14965cb036d67cb072ce. Scalar values are synthesized; this example illustrates one observed shape. Observed properties the authored schema does not declare are omitted.
+                  value:
+                    user_preferences: example
         '401':
           $ref: common.yml#/components/responses/Unauthorized
 

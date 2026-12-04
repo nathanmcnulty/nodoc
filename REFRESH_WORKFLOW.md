@@ -321,7 +321,12 @@ proposing anything. It follows local `$ref`s to the owning source and writes ful
 YAML proposals plus the existing source-review manifest format. It never applies
 them. Shared components and aliased operations need manual reconciliation so a
 single observation cannot change other operations. Independent review inspects the exact manifest, original observations,
-variants, privacy and semantic limitations. Use the existing
+variants, privacy and semantic limitations. That review is agent-driven: a
+recorded agent review from a model distinct from the drafter, plus the
+deterministic source-review code gates (see the runbook), replaces human review.
+Where an authored schema is partial, synthetic examples are projected onto the
+property names it already declares; undeclared observed properties are omitted
+and remain observed-only. Use the existing
 `review:source prepare`, `accept`, and `apply` gates from the runbook. A cache hit
 does not bypass the current source-review gate. Then regenerate the affected
 Postman collections and site data and review the focused diff.
@@ -372,8 +377,9 @@ silently change an unobserved operation. A valid capture
 or another observation in the same file cannot authorize an unrelated edit.
 Example property names must also occur at their exact nesting level in the
 original authored model; open dictionaries do not establish safe names. New
-schema property names require manual review. Independent review and passing
-checks cannot override these advisory exclusions.
+schema property names stay observed-only until a narrow, identifier-free
+schema passes the code gates. Agent review and passing checks cannot override
+these exclusions.
 After application, the original analysis is verified against exact reviewed
 before bytes and the current before-to-proposal transition. The immutable capture
 and analyzer dependencies must still match; post-change reanalysis is not passed
@@ -431,7 +437,8 @@ checks and:
 - A current Node 24 analysis bound to exact capture and source bytes, with
   successful semantic health, exact owner/method/route/status/media, original
   observation times, no alias side effects, and no unrelated edits.
-- Actual independent agent evidence/privacy review plus the separate agent
+- Actual independent evidence/privacy review (a recorded agent review plus the
+  deterministic source-review code gates) and the separate coordinator
   source-acceptance gate. Protected-branch CI rules remain in force; no human
   sign-off is required. Fingerprint scanning alone cannot establish scalar
   privacy or credential absence.

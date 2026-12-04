@@ -197,7 +197,8 @@ it does **not** replace the portal's user session. Do not weaken MFA, CA or
 roles to manufacture unattended access.
 
 After capture, run the existing offline evidence validation, independent review
-and public projection. Only approved sanitized aggregates or spec proposals
+(a recorded agent review plus the source-review code gates; no human step) and
+public projection. Only approved sanitized aggregates or spec proposals
 cross into GitHub. This design still needs provisioning, approved capture inputs
 and a Chromium acceptance exercise; neither the offline workflow nor choosing
 a cloud platform closes M6.

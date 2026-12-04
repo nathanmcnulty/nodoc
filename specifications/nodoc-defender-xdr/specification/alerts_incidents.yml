@@ -1260,6 +1260,15 @@ paths:
                     type: integer
                   totalMaliciousOAuthApps:
                     type: integer
+              examples:
+                syntheticRefresh:
+                  summary: Synthetic values illustrating an observed response shape; not a captured response.
+                  description: Based on passive portal observation 2026-12-03T13:36:21.532Z, evidence request-91489c28ddb054003e9b. Scalar values are synthesized; this example illustrates one observed shape.
+                  value:
+                    totalContainedDevices: 0
+                    totalContainedOrDisabledAccounts: 0
+                    totalDisruptedAttacks: 0
+                    totalMaliciousOAuthApps: 0
         '401':
           $ref: common.yml#/components/responses/Unauthorized
 
@@ -1322,6 +1331,15 @@ paths:
                     properties:
                       total:
                         type: integer
+              examples:
+                syntheticRefresh:
+                  summary: Synthetic values illustrating an observed response shape; not a captured response.
+                  description: Based on passive portal observation 2026-12-03T13:36:08.489Z, evidence request-6c6ade2e75d80b8ad3cd. Scalar values are synthesized; this example illustrates one observed shape.
+                  value:
+                    alerts:
+                      total: 0
+                    incidents:
+                      total: 0
         '401':
           $ref: common.yml#/components/responses/Unauthorized
 

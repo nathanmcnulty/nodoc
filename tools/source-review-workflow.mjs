@@ -2,8 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { portalDiscoveryModelPolicy as policy } from './portal-discovery-model-policy.mjs';
+import { sourceReviewRole, validateCoordinatorAcceptance } from './portal-discovery-model-policy.mjs';
 import { sha256, createSourceReviewReceipt, validateSourceReview } from './source-review-receipt.mjs';
+import { sourceReviewCodeGates } from './source-review-code-gates.mjs';
 
 const json = p => JSON.parse(fs.readFileSync(p, 'utf8').replace(/^\uFEFF/, ''));
 const bytes = value => JSON.stringify(value, null, 2) + '\n';
@@ -17,17 +18,26 @@ const binding = (manifestPath, reviewPath) => {
   return { schemaVersion: 1, manifestSha256: digestFile(manifestPath), reviewSha256: digestFile(reviewPath), changes: m.changes.map(({destination,beforeSha256,proposalSha256}) => ({destination,beforeSha256,proposalSha256})) };
 };
 const expected = (manifestPath, reviewPath) => ({manifestSha256: digestFile(manifestPath), reviewSha256: digestFile(reviewPath), bindingSha256: sha256(bytes(binding(manifestPath, reviewPath)))});
-const checkSol = (sol, hashes) => {
-  if (sol.decision !== 'accept' || sol.model !== policy.orchestrator.model || sol.reasoning !== policy.orchestrator.reasoning || Object.entries(hashes).some(([k,v]) => sol[k] !== v)) fail('Invalid or mismatched Sol acceptance');
+const checkSol = (sol, hashes, review, role) => {
+  if (sol.decision !== 'accept' || Object.entries(hashes).some(([k,v]) => sol[k] !== v)) fail('Invalid or mismatched Sol acceptance');
+  return validateCoordinatorAcceptance(sol, review, role);
 };
 const checkReview = review => {
-  if (review.model !== policy.offlineReview.model || !policy.offlineReview.allowedReasoning.includes(review.reasoning)) fail('Review does not match configured offline review role');
+  try { return sourceReviewRole(review); } catch { fail('Review does not match configured offline review role or agent review role'); }
+};
+// Agent reviews replace human review only together with passing deterministic gates.
+const checkCodeGates = (root, manifestPath, role) => {
+  if (role !== 'agent') return null;
+  const reasons = sourceReviewCodeGates({root: fs.realpathSync(root), manifest: json(manifestPath)});
+  if (reasons.length) fail(`Source review code gates failed: ${reasons.join(', ')}`);
+  return 'passed';
 };
 // Prepare hash values for the independent reviewer and orchestrator. This is not an acceptance.
 export function prepare(manifestPath, reviewPath) { return expected(manifestPath, reviewPath); }
 export function accept({root, manifestPath, reviewPath, solPath, bindingPath, gatePath}) {
-  const hashes = expected(manifestPath, reviewPath);
-  checkReview(json(reviewPath)); checkSol(json(solPath), hashes);
+  const hashes = expected(manifestPath, reviewPath), review = json(reviewPath), sol = json(solPath);
+  const role = checkReview(review), coordinator = checkSol(sol, hashes, review, role);
+  const codeGates = checkCodeGates(root, manifestPath, role);
   const outputs = [bindingPath, gatePath].map(outputPath);
   const inputs = [manifestPath, reviewPath, solPath, ...json(manifestPath).changes.map(c => c.proposal)].map(p => path.resolve(p).toLowerCase());
   const rootPath = fs.realpathSync(root).toLowerCase();
@@ -35,13 +45,16 @@ export function accept({root, manifestPath, reviewPath, solPath, bindingPath, ga
   absent(bindingPath); absent(gatePath);
   createSourceReviewReceipt({root, manifestPath, reviewPath, receiptPath: bindingPath});
   validateSourceReview({root, manifestPath, reviewPath, receiptPath: bindingPath});
-  const gate = { schemaVersion: 1, ...hashes, solAcceptanceSha256: digestFile(solPath), decision: 'accept', model: policy.orchestrator.model, reasoning: policy.orchestrator.reasoning };
+  const gate = { schemaVersion: 1, ...hashes, solAcceptanceSha256: digestFile(solPath), decision: 'accept', model: sol.model, reasoning: sol.reasoning,
+    ...(coordinator === 'agent-coordinator' ? { role: 'agent-coordinator', reviewRole: role, reviewModel: review.model, drafter: review.drafter, codeGates } : {}) };
   fs.writeFileSync(gatePath, bytes(gate), {flag:'wx'});
   return gate;
 }
 export function apply({root, manifestPath, reviewPath, solPath, bindingPath, gatePath, resultPath}) {
-  const hashes = expected(manifestPath, reviewPath), sol = json(solPath), gate = json(gatePath);
-  checkReview(json(reviewPath)); checkSol(sol, hashes); checkSol(gate, hashes);
+  const hashes = expected(manifestPath, reviewPath), sol = json(solPath), gate = json(gatePath), review = json(reviewPath);
+  const role = checkReview(review), coordinator = checkSol(sol, hashes, review, role); checkSol(gate, hashes, review, role);
+  if (gate.model !== sol.model || gate.reasoning !== sol.reasoning || (gate.role ?? null) !== (coordinator === 'agent-coordinator' ? coordinator : null)) fail('Invalid or mismatched Sol acceptance');
+  checkCodeGates(root, manifestPath, role);
   if (gate.schemaVersion !== 1 || gate.solAcceptanceSha256 !== digestFile(solPath) || digestFile(bindingPath) !== hashes.bindingSha256) fail('Gate or binding drift');
   const checked = validateSourceReview({root, manifestPath, reviewPath, receiptPath:bindingPath});
   // Receipts are external evidence, never a source file or any input path.

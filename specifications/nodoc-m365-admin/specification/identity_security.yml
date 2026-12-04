@@ -14,6 +14,12 @@ paths:
             application/json:
               schema:
                 $ref: common.yml#/components/schemas/SecurityDefaultsResponse
+              examples:
+                syntheticRefresh:
+                  summary: Synthetic values illustrating an observed response shape; not a captured response.
+                  description: Based on passive portal observation 2026-12-03T09:34:58.240Z, evidence request-5b4c0150e4cfb6392dfb. Scalar values are synthesized; this example illustrates one observed shape.
+                  value:
+                    isEnabled: false
         '401':
           $ref: common.yml#/components/responses/Unauthorized
 

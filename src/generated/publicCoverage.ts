@@ -29,7 +29,7 @@ export const publicCoverage = {
     "specs": 22,
     "operations": 2038,
     "schemaGaps": 1774,
-    "exampleGaps": 1714
+    "exampleGaps": 1696
   },
   "specs": [
     {
@@ -133,7 +133,7 @@ export const publicCoverage = {
       "current": {
         "operations": 13,
         "schemaGaps": 12,
-        "exampleGaps": 6
+        "exampleGaps": 5
       },
       "latest": {
         "operations": 13,
@@ -171,7 +171,7 @@ export const publicCoverage = {
       "current": {
         "operations": 62,
         "schemaGaps": 62,
-        "exampleGaps": 57
+        "exampleGaps": 54
       },
       "latest": {
         "operations": 62,
@@ -209,7 +209,7 @@ export const publicCoverage = {
       "current": {
         "operations": 5,
         "schemaGaps": 5,
-        "exampleGaps": 3
+        "exampleGaps": 2
       },
       "latest": {
         "operations": 5,
@@ -228,7 +228,7 @@ export const publicCoverage = {
       "current": {
         "operations": 330,
         "schemaGaps": 278,
-        "exampleGaps": 330
+        "exampleGaps": 329
       },
       "latest": {
         "operations": 320,
@@ -247,7 +247,7 @@ export const publicCoverage = {
       "current": {
         "operations": 24,
         "schemaGaps": 11,
-        "exampleGaps": 18
+        "exampleGaps": 16
       },
       "latest": {
         "operations": 24,
@@ -266,7 +266,7 @@ export const publicCoverage = {
       "current": {
         "operations": 27,
         "schemaGaps": 19,
-        "exampleGaps": 25
+        "exampleGaps": 24
       },
       "latest": {
         "operations": 27,
@@ -285,7 +285,7 @@ export const publicCoverage = {
       "current": {
         "operations": 9,
         "schemaGaps": 1,
-        "exampleGaps": 6
+        "exampleGaps": 5
       },
       "latest": {
         "operations": 9,
@@ -361,7 +361,7 @@ export const publicCoverage = {
       "current": {
         "operations": 8,
         "schemaGaps": 8,
-        "exampleGaps": 6
+        "exampleGaps": 5
       },
       "latest": {
         "operations": 8,
@@ -380,7 +380,7 @@ export const publicCoverage = {
       "current": {
         "operations": 42,
         "schemaGaps": 34,
-        "exampleGaps": 39
+        "exampleGaps": 34
       },
       "latest": {
         "operations": 42,
@@ -418,7 +418,7 @@ export const publicCoverage = {
       "current": {
         "operations": 100,
         "schemaGaps": 100,
-        "exampleGaps": 92
+        "exampleGaps": 90
       },
       "latest": {
         "operations": 100,
