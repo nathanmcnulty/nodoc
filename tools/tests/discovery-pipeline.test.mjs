@@ -1779,12 +1779,12 @@ test("M365 Apps Inventory plan accounts for its mandatory orchestration action",
 
   assert.equal(result.status, "planned");
   assert.deepEqual(result.actionBudget.categories, {
-    recipeActions: 21,
+    recipeActions: 11,
     mandatoryOrchestrationActions: 1,
     expandedReplayActions: 0,
   });
-  assert.equal(result.actionBudget.countedActions, 22);
-  assert.equal(result.actionBudget.maxActions, 22);
+  assert.equal(result.actionBudget.countedActions, 12);
+  assert.equal(result.actionBudget.maxActions, 16);
   assert.equal(result.workerPacket.bindings.policyFiles.length, 3);
   assert.ok(result.workerPacket.bindings.policyFiles.every((binding) => binding.sha256.length === 64));
   assert.ok(result.workerPacket.measurements.byteReduction > 0.8);
