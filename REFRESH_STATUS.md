@@ -119,8 +119,11 @@ its fix and the reason for it.
 - **Teams concierge widget:** start the Teams recipe at
   `admin.teams.microsoft.com/dashboardV2` and reload it. December hit the
   widget only on `admin.cloud.microsoft`.
-- **Exchange beta `/beta/Shell`:** reload the legacy `admin.exchange.microsoft.com`
-  host. December hit this route only on `exchange.admin.cloud.microsoft`.
+- **Exchange beta `/beta/Shell`:** no recipe change. December hit this route
+  on `exchange.admin.cloud.microsoft`, the host the console now uses. The
+  legacy `admin.exchange.microsoft.com` host is a different origin from the
+  recipe root, so planning rejects a navigate to it. This is a host-alias gap,
+  not a missing route.
 - **Power Platform `environmentGroups`:** reload `/manage/environments`.
 - **Purview InsiderRiskEntityList, ProtectionCompliancePolicy and IRM insight
   metadata:** navigate to and reload `/home` and the Insider Risk overview.
