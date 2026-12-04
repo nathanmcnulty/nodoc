@@ -18,7 +18,7 @@ const endpointPropertyNames = new Set([
   "uri",
   "url",
 ]);
-const analyzerVersion = "2";
+const analyzerVersion = "3";
 const schemaVersion = 2;
 const wrapperNames = new Set(["axios", "client", "fetch", "http", "request"]);
 const confidence = {
@@ -77,6 +77,7 @@ function validCacheResult(result, key, sourceHash) {
     && result.contentHash === sourceHash
     && result.result
     && Array.isArray(result.result.candidates)
+    && Array.isArray(result.result.navigationRoutes)
     && Array.isArray(result.result.graphqlOperations)
     && Array.isArray(result.result.parseFailures ?? [])
     && Array.isArray(result.result.sourceMaps ?? []);
@@ -645,7 +646,16 @@ export function mineBundleSource(source, options = {}) {
       .filter(Boolean),
   );
   const candidates = new Map();
+  const navigationRoutes = new Map();
   let parseError = null;
+
+  function addNavigationRoute(value, node, discoveryKind) {
+    if (typeof value !== "string" || value.length > 2048 || navigationRoutes.size >= 1000
+      || !/^(?:https:\/\/[^/]+)?\/?#\//u.test(value)) return;
+    if (!navigationRoutes.has(value)) navigationRoutes.set(value, {
+      url: value, sourceFile, line: lineForNode(node), discoveryKind,
+    });
+  }
 
   function addCandidate(value, details = {}) {
     for (const extracted of extractCandidatePaths(value, prefixes)) {
@@ -793,6 +803,7 @@ export function mineBundleSource(source, options = {}) {
       },
       Literal(node, ancestors) {
         if (typeof node.value === "string") {
+          addNavigationRoute(node.value, node, "string-literal");
           const parent = ancestors.at(-2);
           if (
             parent?.type === "AssignmentExpression"
@@ -834,6 +845,7 @@ export function mineBundleSource(source, options = {}) {
         });
       },
       TemplateLiteral(node) {
+        if (node.expressions.length === 0) addNavigationRoute(node.quasis[0].value.cooked, node, "template-literal");
         const value = expressionValue(node, context);
         if (value) {
           addCandidate(value, {
@@ -938,6 +950,7 @@ export function mineBundleSource(source, options = {}) {
 
   return {
     analyzerVersion,
+    navigationRoutes: [...navigationRoutes.values()].sort((a, b) => a.url.localeCompare(b.url)),
     candidates: Array.from(deduplicatedCandidates.values())
       .map(({ occurrenceId: _occurrenceId, ...candidate }) => candidate)
       .sort((left, right) =>
@@ -1005,7 +1018,11 @@ export async function mineJavascriptBundles(options) {
 
   const candidateMap = new Map();
   const graphqlMap = new Map();
+  const navigationMap = new Map();
   for (const result of results) {
+    for (const route of result.navigationRoutes) {
+      navigationMap.set(`${route.url} ${route.sourceFile} ${result.sourceHash}`, { ...route, sourceHash: result.sourceHash });
+    }
     for (const candidate of result.candidates) {
       candidateMap.set(
         `${candidate.method ?? "ANY"} ${candidate.baseUrl ?? candidate.hostname ?? "NO_HOST"} ${candidate.candidatePath} ${candidate.sourceFile} ${result.sourceHash}`,
@@ -1023,6 +1040,7 @@ export async function mineJavascriptBundles(options) {
   return {
     analyzerVersion,
     bundleCount: results.length,
+    navigationRoutes: [...navigationMap.values()].sort((a, b) => `${a.url} ${a.sourceFile}`.localeCompare(`${b.url} ${b.sourceFile}`)),
     candidates: Array.from(candidateMap.values()).sort((left, right) =>
       `${left.hostname ?? ""} ${left.candidatePath} ${left.method ?? ""} ${left.sourceFile}`
         .localeCompare(`${right.hostname ?? ""} ${right.candidatePath} ${right.method ?? ""} ${right.sourceFile}`)),

@@ -1,5 +1,7 @@
 import { assertSelectedNativeTenant } from './browser-cdp-preflight.mjs';
+import { resolveRecipeVariables } from "./recipe-variables.mjs";
 import { parseActionSpec, normalizeRecipeAction, validateInspectionActions, navigationDescriptors, createNavigationObservation } from "./portal-discovery-actions.mjs";
+import { planExploration, withExploration } from "./portal-discovery-exploration.mjs";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -597,33 +599,6 @@ function summarizeResponseHeaderMetadata(headers = {}) {
   };
 }
 
-function expandTemplateVariables(value, variables) {
-  if (typeof value === "string") {
-    return value.replace(/\$\{([^}]+)\}/gu, (_match, variableName) => {
-      if (!Object.prototype.hasOwnProperty.call(variables, variableName)) {
-        throw new Error(`Recipe variable "${variableName}" was not provided.`);
-      }
-
-      return String(variables[variableName]);
-    });
-  }
-
-  if (Array.isArray(value)) {
-    return value.map((item) => expandTemplateVariables(item, variables));
-  }
-
-  if (value && typeof value === "object") {
-    return Object.fromEntries(
-      Object.entries(value).map(([key, entryValue]) => [
-        key,
-        expandTemplateVariables(entryValue, variables),
-      ]),
-    );
-  }
-
-  return value;
-}
-
 function resolveRecipePath(value, recipeDir) {
   if (!value) {
     return null;
@@ -807,10 +782,8 @@ export async function parseArgs(argv) {
 
   let recipePath = null;
   const cliVariables = {};
-  let tenantBindingSeen = false;
   const addCliVariable = ({name,value}) => {
-    if (name === 'TenantId' && tenantBindingSeen) throw new Error('Duplicate TenantId bindings are not allowed.');
-    if (name === 'TenantId') tenantBindingSeen = true;
+    if (Object.hasOwn(cliVariables, name)) throw new Error(`Duplicate ${name} bindings are not allowed.`);
     cliVariables[name] = value;
   };
 
@@ -846,16 +819,14 @@ export async function parseArgs(argv) {
   args.variables = cliVariables;
   if (recipePath) {
     const recipeSource = JSON.parse(stripBom(await readFile(recipePath, "utf8")));
-    const expandedRecipe = expandTemplateVariables(
-      recipeSource,
-      {
-        ...(recipeSource.variables ?? {}),
-        ...cliVariables,
-      },
-    );
-    applyRecipeConfig(args, expandedRecipe, recipePath);
+    const { recipe: expandedRecipe, variables } = resolveRecipeVariables(recipeSource,
+      Object.entries(cliVariables).map(([name, value]) => `${name}=${value}`));
+    const frontierIndex = argv.indexOf("--exploration-frontier");
+    const frontier = frontierIndex < 0 ? null : JSON.parse(await readFile(path.resolve(argv[frontierIndex + 1]), "utf8"));
+    applyRecipeConfig(args, frontier ? withExploration(expandedRecipe, planExploration(expandedRecipe, frontier)) : expandedRecipe, recipePath);
+    if (frontier) args.explorationActionStartIndex = expandedRecipe.actions?.length ?? 0;
     args.recipePath = recipePath;
-    args.variables = { ...(recipeSource.variables ?? {}), ...cliVariables };
+    args.variables = variables;
   }
 
   for (let index = 0; index < argv.length; index += 1) {
@@ -3326,6 +3297,7 @@ async function main() {
       analyzedBytes: downloads.reduce((total, entry) => total + (entry.byteLength ?? 0), 0),
       bundleCount: bundleCandidates.bundleCount,
       candidateCount: bundleCandidates.candidates.length,
+      navigationRouteCount: bundleCandidates.navigationRoutes.length,
       candidateFamilies: uniqueSorted(bundleCandidates.candidates.map((candidate) => `${candidate.hostname ?? "NO_HOST"} ${candidate.method ?? "ANY"} ${candidate.candidatePath}`)),
       graphqlOperationCount: bundleCandidates.graphqlOperations.length,
       parseFailureCount: bundleCandidates.parseFailures.length,
@@ -4416,6 +4388,14 @@ async function main() {
 
       if (action.type === "navigate") {
         const requestedUrl = isAbsoluteUrl(action.value) ? String(action.value) : resolveMaybeRelativeUrl(action.value, await getRootUrl());
+        if (Number.isInteger(args.explorationActionStartIndex) && index >= args.explorationActionStartIndex
+          && pageStates.some(state => state.url === requestedUrl)) {
+          actionResults.push({
+            actionIndex: index, page: pageLabel, required: false, type: action.type, value: action.value,
+            result: { skipped: true, reason: "exploration-state-already-observed" },
+          });
+          continue;
+        }
         // Navigating to the already-loaded URL is a no-op in hash-routed SPAs, so reload to make the action observable.
         const navigationResult = requestedUrl === await getRootUrl()
           ? { ...(await reloadRoot()), reloadedCurrentUrl: true }

@@ -60,7 +60,9 @@ function operations(records, inventory) {
   const result = new Map();
   for (const record of records) {
     if (record.abortedBeforeSend === true) continue;
-    if (typeof record.method !== "string" || typeof record.url !== "string" || !Number.isInteger(record.status)) throw new Error("Invalid API record.");
+    // A null status means the request was sent but no response was recorded.
+    if (typeof record.method !== "string" || typeof record.url !== "string"
+      || (record.status !== null && !Number.isInteger(record.status))) throw new Error("Invalid API record.");
     const url = new URL(record.url);
     const matches = matchRefreshOperation(record, inventory);
     const match = matches.length === 1 ? matches[0] : null;

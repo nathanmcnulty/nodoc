@@ -462,6 +462,15 @@ not discovery work:
    passively emitted GET, POST, or other known methods; it does not authorize an
    API probe or mutation. A changed resolved variable, including a SharePoint
    tenant host, invalidates the plan and approval.
+   Renewal is a new review, not a date edit: retain the historical receipt,
+   review the exact current template and resolved bindings, complete the
+   independent review and separate coordinator/source-review gates, and
+   materialize new expiry, refresh, execution, variable and source-artifact
+   bindings together. Review retained complete evidence first; a live recapture
+   is needed only for a documented current-session/state/field objective that
+   retained evidence cannot satisfy, and requires separate live authority.
+   Expired, legacy, fixture-only, proposal-only and unmaterialized approvals
+   remain non-runnable until those prerequisites are met.
    For GraphQL, require an exact operation name, `query` kind, and a reviewed
    persisted-query or literal-query SHA-256. The operation-definition digest
    binds those selectors, so a same-name request with a changed hash is not a
