@@ -54,6 +54,24 @@
       "allowCanonicalRedirect": true
     },
     "wait-ms=8000",
-    "capture=purview-for-ai"
+    "capture=purview-for-ai",
+    {
+      "type": "navigate",
+      "value": "https://purview.microsoft.com/home",
+      "allowCanonicalRedirect": true
+    },
+    "wait-ms=6000",
+    "reload=home",
+    "wait-ms=8000",
+    "capture=home",
+    {
+      "type": "navigate",
+      "value": "https://purview.microsoft.com/insiderriskmgmt/overviewpage",
+      "allowCanonicalRedirect": true
+    },
+    "wait-ms=6000",
+    "reload=insider-risk-overview",
+    "wait-ms=8000",
+    "capture=insider-risk-overview"
   ]
 }

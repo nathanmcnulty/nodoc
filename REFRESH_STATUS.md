@@ -104,6 +104,43 @@ coverage, or a new reviewed approval, not to renew these approvals.
 | `sharepoint-csp-loop-20261106.json`, `sharepoint-script-sources-known-refresh.json` | SharePoint admin; SharePoint is not in the monthly rotation |
 | `viva-engage-tenant-config-known-refresh.json` | TenantConfigurationAndRoles; only the shared `/graphql` route was matched |
 
+**Monthly-lane gap closure (2026-12-04).** These are passive navigate and
+reload steps added to the monthly recipes, with no new approvals. Live
+capture-job probes confirmed that the lab capture account can reach Defender
+MTO (`TenantContext` returned 200) and SharePoint admin. Each gap below lists
+its fix and the reason for it.
+
+- **M365 admin groups/permissions:** navigate to and reload `#/groups` on
+  `admin.cloud.microsoft`. December hit this route only on the
+  `admin.microsoft.com` alias.
+- **M365 admin GetDeviceSummary and Apps inventory routes:** reload the
+  inventory page. The specification observed GetDeviceSummary after a reload,
+  and the recipe stays within `maxActions` 16.
+- **Teams concierge widget:** start the Teams recipe at
+  `admin.teams.microsoft.com/dashboardV2` and reload it. December hit the
+  widget only on `admin.cloud.microsoft`.
+- **Exchange beta `/beta/Shell`:** no recipe change. December hit this route
+  on `exchange.admin.cloud.microsoft`, the host the console now uses. The
+  legacy `admin.exchange.microsoft.com` host is a different origin from the
+  recipe root, so planning rejects a navigate to it. This is a host-alias gap,
+  not a missing route.
+- **Power Platform `environmentGroups`:** reload `/manage/environments`.
+- **Purview InsiderRiskEntityList, ProtectionCompliancePolicy and IRM insight
+  metadata:** navigate to and reload `/home` and the Insider Risk overview.
+- **B2C:** B2C already had a monthly entry, `entra-b2c`. Its recipe now
+  reloads the External Identities blade.
+- **Defender MTO:** new monthly entry `defender-mto`, using the passive
+  `defender-mto-landing-enrichment.json` landing and reload.
+- **SharePoint CSP and script sources:** new monthly entry `sharepoint-admin`,
+  using `sharepoint-admin-deep.json`. Three stale clicks (Migration, Service
+  health, View report) were replaced by a Content Security Policy navigate and
+  reload. The tenant host binding is private: it is set in the
+  `private-capture` environment secret `CAPTURE_PORTFOLIO_VARIABLES`, not in
+  the public list.
+- **Viva Engage TenantConfigurationAndRoles:** unreachable. The capture
+  account does not hold the Engage admin role that this query requires, so
+  this gap stays open until the role is granted or a reviewed approval exists.
+
 Reviewer notes for other workstreams:
 
 - The `sourceRecipe.sha256` pins in

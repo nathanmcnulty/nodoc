@@ -48,8 +48,6 @@
     "capture=billing",
     "navigate=https://admin.cloud.microsoft/#/homepage",
     "wait-ms=8000",
-    "click-label-root=LeftNavshowMoreLinkNavToggler",
-    "wait-ms=8000",
     "click-label-root=LeftNavSettingsWithSetupNavToggler",
     "wait-ms=8000",
     "capture=settings-menu",
@@ -64,6 +62,11 @@
     "capture=integrated-apps",
     "navigate=https://admin.cloud.microsoft/#/partners",
     "wait-ms=8000",
-    "capture=partner-relationships"
+    "capture=partner-relationships",
+    "navigate=https://admin.cloud.microsoft/#/groups",
+    "wait-ms=6000",
+    "reload=groups",
+    "wait-ms=8000",
+    "capture=groups"
   ]
 }

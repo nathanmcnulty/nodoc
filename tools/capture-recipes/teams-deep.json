@@ -4,6 +4,11 @@
   "postActionSettleMs": 12000,
   "settleMs": 14000,
   "actions": [
+    "navigate=https://admin.teams.microsoft.com/dashboardV2",
+    "wait-ms=6000",
+    "reload=dashboard",
+    "wait-ms=8000",
+    "capture=dashboard",
     "click-contains-root=Users",
     "wait-ms=8000",
     "capture=users",

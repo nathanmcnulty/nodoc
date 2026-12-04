@@ -5,6 +5,8 @@
   "settleMs": 14000,
   "actions": [
     "navigate=https://admin.powerplatform.microsoft.com/manage/environments",
+    "wait-ms=6000",
+    "reload=environments",
     "wait-ms=8000",
     "capture=environments",
     "click-contains-root=Deployment",
