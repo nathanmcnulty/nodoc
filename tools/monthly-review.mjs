@@ -20,13 +20,13 @@ export function assertMonth(month) {
   return month;
 }
 
-export function buildMonthlyPacket({ month, sourceRevision, inventory, snapshot }) {
+export function buildMonthlyPacket({ month, sourceRevision, inventory, snapshot, candidateFilter = () => true }) {
   assertMonth(month);
   if (!revisionPattern.test(sourceRevision)) throw new Error("A full source commit SHA is required.");
   const candidates = [];
   const specs = [...inventory.specs].sort((a, b) => a.specId.localeCompare(b.specId));
   for (const spec of specs) {
-    const eligible = spec.operations.map(operation => {
+    const eligible = spec.operations.filter(operation => candidateFilter(spec.specId, operation)).map(operation => {
       const kinds = [];
       if (operation.schema.gapLocations.some(location => location.startsWith("requestBody"))) kinds.push(reasons[0]);
       if (operation.schema.gapLocations.some(location => location.startsWith("responses"))) kinds.push(reasons[1]);
@@ -58,11 +58,11 @@ export function buildMonthlyPacket({ month, sourceRevision, inventory, snapshot 
   return { ...core, packetDigest: hash(core) };
 }
 
-export async function loadMonthlyPacket(month, sourceRevision) {
+export async function loadMonthlyPacket(month, sourceRevision, { candidateFilter } = {}) {
   const snapshots = await loadPublicCoverageSnapshots();
   const snapshot = snapshots.at(-1);
   const inventory = await buildRefreshInventory({ asOf: `${assertMonth(month)}-01`, freshnessDays: snapshot.windowDays });
-  return buildMonthlyPacket({ month, sourceRevision, inventory, snapshot });
+  return buildMonthlyPacket({ month, sourceRevision, inventory, snapshot, candidateFilter });
 }
 
 export function validateSelections(value, packet) {
