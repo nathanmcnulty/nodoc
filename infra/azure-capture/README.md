@@ -263,6 +263,58 @@ the exact tab and preserves the existing recipe, approval, auth, action-budget
 and read-only-operation checks. A plan neither renews an expired approval nor
 permits writes. A target ID from an old browser is not silently replaced.
 
+#### Recipe variables
+
+The runner accepts repeatable `--var NAME=VALUE` bindings. A `${NAME}` placeholder
+declares a required variable; `recipe.variables` can declare string defaults.
+`TenantId` is also reserved for selected-browser tenant verification. Unknown,
+duplicate, empty, control-containing and nested-template bindings fail closed.
+Ordinary substitutions are scalar identifiers (`A-Z`, `a-z`, digits, `_`, `-`,
+`.`, `@`, `:`), not arbitrary URLs, query fragments, selectors or path segments.
+`.` and `..` are not valid bindings. Host substitutions must be single DNS labels
+under a fixed literal suffix, such as `${tenant}-admin.sharepoint.com`.
+A whole-URL placeholder must resolve to the literal recipe root's HTTPS origin,
+without credentials; existing native-entry shape, query and target checks still
+apply. The same resolver is used by planning, direct capture and operation approval.
+
+For example, the existing SharePoint recipe can be reused without editing it:
+
+```powershell
+npm run discover:portal -- --portal sharepoint-admin --recipe tools\capture-recipes\sharepoint-admin-deep.json --var tenant=examplefixture --phase plan
+```
+
+An input portfolio entry, and the resulting staged portfolio/capture plan, can
+carry an optional `variables` object:
+
+```json
+{
+  "id": "sharepoint-admin",
+  "specId": "sharepoint-admin",
+  "recipe": "tools/capture-recipes/sharepoint-admin-deep.json",
+  "variables": { "tenant": "examplefixture" }
+}
+```
+
+The builder validates the resolved target but hashes the **committed template
+blob**, never a tenant-specific rewrite. Bindings travel separately inside the
+private, digest-bound plan and are passed as argv pairs (not shell text).
+An explicit or default `TenantId` must match the plan's `tenantId`. Bindings used
+to prepare job-local browser sign-in are the same ones passed to capture.
+Do not put credentials in variables or commit private tenant bindings in the
+public monthly list. The builder's optional `--variables C:\private\bindings.json`
+reads a private JSON object keyed by portfolio entry ID, for example
+`{"sharepoint-admin":{"tenant":"examplefixture"}}`. These bindings override the
+entry's defaults; unknown entry IDs are rejected. The recipe and list still come
+from the pinned commit, while private bindings remain separate plan data.
+Private bindings can also be added to an approved plan before staging; staging
+hashes the complete plan, including bindings, and execution revalidates them
+against the pinned template.
+
+Template reuse does not make live known-refresh permission portable. Existing
+`sourceExecutionDigest` binds the raw template, while `executionDigest` and
+`variableBindingsDigest` bind the resolved execution. Changed bindings require
+their own reviewed live approval; no approval check is bypassed.
+
 On an approved operator workstation, explicitly select Azure CLI authentication
 and the approved storage target (the default in the job is managed identity):
 
