@@ -36,7 +36,8 @@
 }
 
 .muted,
-.captureStatus {
+.captureStatus,
+.columnNote {
   color: var(--ifm-color-emphasis-700);
 }
 
@@ -127,9 +128,16 @@
   outline-offset: 2px;
 }
 
-.captureStatus {
+.captureStatus,
+.columnNote {
   display: block;
   font-size: 0.85em;
+  font-weight: 400;
+}
+
+.columnNote {
+  display: block;
+  font-size: 0.79em;
   font-weight: 400;
 }
 
@@ -139,7 +147,7 @@
 }
 
 .investigate {
-  color: var(--ifm-color-warning-darkest);
+  color: #825800;
   font-weight: 700;
 }
 
@@ -236,11 +244,11 @@
   }
 
   .table thead th:first-child {
-    width: 39%;
+    width: 43%;
   }
 
   .table thead th:nth-child(2) {
-    width: 33%;
+    width: 34%;
   }
 
   .portalButton {

@@ -89,7 +89,11 @@ export default function Monthly(): ReactElement {
               <table className={styles.table}>
                 <caption className={styles.visuallyHidden}>Per-portal archive results for {report.month}</caption>
                 <thead>
-                  <tr><th scope="col">Portal</th><th scope="col">Operations</th><th scope="col">Recipe review</th></tr>
+                  <tr>
+                    <th scope="col">Portal</th>
+                    <th scope="col">Operations<span className={styles.columnNote}>Observed / validated</span></th>
+                    <th scope="col">Recipe review</th>
+                  </tr>
                 </thead>
                 <tbody>
                   {report.portals.map(row => (
@@ -104,13 +108,14 @@ export default function Monthly(): ReactElement {
                       </th>
                       <td>
                         {row.status === "not-assessed" ? <span className={styles.muted}>Not assessed</span> : (
-                          <>
-                            <span className={styles.count}><strong>{metric(row.operationsObserved)}</strong> observed</span>
-                            <span className={styles.count}><strong>{metric(row.operationsValidated)}</strong> validated</span>
-                          </>
+                          <span className={styles.count}>
+                            <strong>{metric(row.operationsObserved)}</strong> / {metric(row.operationsValidated)}
+                          </span>
                         )}
                       </td>
-                      <td className={row.recipeNeedsRepair ? styles.investigate : styles.muted}>{reviewLabel(row)}</td>
+                      <td className={row.recipeNeedsRepair ? styles.investigate : styles.muted}>
+                        {row.recipeNeedsRepair ? "Flagged" : reviewLabel(row)}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
