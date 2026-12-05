@@ -1,0 +1,123 @@
+.intro,
+.readingGuide {
+  max-width: 52rem;
+}
+
+.readingGuide {
+  border: 1px solid var(--ifm-table-border-color);
+  border-radius: 0.75rem;
+  padding: 0.65rem 1rem;
+}
+
+.readingGuide summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.readingGuide ul {
+  margin: 0.75rem 0 0;
+}
+
+.report {
+  margin-block: 2rem;
+}
+
+.note,
+.missing {
+  color: var(--ifm-color-emphasis-700);
+}
+
+.scrollHint {
+  display: none;
+}
+
+.tableFrame {
+  position: relative;
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--ifm-table-border-color);
+  border-radius: 0.75rem;
+}
+
+.tableFrame:focus-visible {
+  outline: 2px solid var(--ifm-color-primary);
+  outline-offset: 2px;
+}
+
+.table {
+  display: table;
+  width: 100%;
+  min-width: 62rem;
+  margin: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.875rem;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+  padding: 0.55rem 0.5rem;
+  border: 0;
+  border-bottom: 1px solid var(--ifm-table-border-color);
+  text-align: left;
+}
+
+.table thead th {
+  color: var(--ifm-font-color-base);
+  background: var(--ifm-color-emphasis-100);
+  vertical-align: bottom;
+}
+
+.table thead th[scope="colgroup"] {
+  text-align: center;
+}
+
+.table tbody tr,
+.table tbody tr:nth-child(2n),
+.table tbody .portal {
+  background: var(--ifm-background-surface-color);
+}
+
+.table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.table .value {
+  text-align: right;
+}
+
+.table .groupStart {
+  border-inline-start: 1px solid var(--ifm-table-border-color);
+}
+
+.table .portal {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  min-width: 7.5rem;
+  max-width: 10rem;
+  overflow-wrap: anywhere;
+  border-inline-end: 1px solid var(--ifm-table-border-color);
+}
+
+.flagged {
+  color: var(--ifm-font-color-base);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 66rem) {
+  .scrollHint {
+    display: inline;
+  }
+}

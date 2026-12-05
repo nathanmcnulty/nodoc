@@ -308,3 +308,16 @@ html[data-theme='light'] body .api-client-drawer {
     border-radius: 12px;
   }
 }
+/* Rendered before the reference initializes, including in static HTML. */
+.nodoc-reference-status {
+  padding-block: clamp(2rem, 7vw, 4rem);
+  min-block-size: 20rem;
+}
+.nodoc-reference-status__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.nodoc-reference-status__actions button {
+  min-block-size: 44px;
+}

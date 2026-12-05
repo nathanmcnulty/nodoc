@@ -11,7 +11,6 @@ import {
   checkedInCollectionsTreeUrl,
   gettingStartedGuides,
   gitHubRepositoryUrl,
-  postmanWorkspaceUrl,
   quickStartSteps,
   safeUsePrinciples,
 } from "../data/siteData";
@@ -35,10 +34,7 @@ export default function GettingStarted(): ReactElement {
             headers before you try to automate anything.
           </p>
           <div className={styles.headerActions}>
-            <a className="button button--primary button--lg" href={postmanWorkspaceUrl}>
-              Open Postman workspace
-            </a>
-            <a className="button button--secondary button--lg" href={checkedInCollectionsTreeUrl}>
+            <a className="button button--primary button--lg" href={checkedInCollectionsTreeUrl}>
               Browse checked-in collections
             </a>
             <a className="button button--secondary button--lg" href={gitHubRepositoryUrl}>

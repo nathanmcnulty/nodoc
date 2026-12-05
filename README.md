@@ -1,6 +1,5 @@
 # nodoc
 
-[![Postman Workspace](https://img.shields.io/badge/postman-dolphinlabs-ef5b25?logo=postman&logoColor=white)](https://www.postman.com/dolphinlabs/workspace/nodoc)
 ![GitHub License](https://img.shields.io/github/license/nathanmcnulty/nodoc)
 
 _documenting undocumented interfaces_
@@ -89,7 +88,7 @@ These downloads are served with `Access-Control-Allow-Origin: *`, so browser ext
 
 ### Postman
 
-Postman collections and API definitions can be found for all nodoc APIs within [this workspace](https://www.postman.com/dolphinlabs/workspace/nodoc). These are auto-generated from the specifications using [openapi-to-postman](https://github.com/postmanlabs/openapi-to-postman).
+This repository’s [Postman collections](postman/collections) are generated from the [OpenAPI specifications](specifications) using [openapi-to-postman](https://github.com/postmanlabs/openapi-to-postman).
 
 The repository also keeps checked-in collections under [`postman/collections/`](https://github.com/nathanmcnulty/nodoc/tree/main/postman/collections):
 
