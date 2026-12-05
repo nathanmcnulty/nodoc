@@ -14,6 +14,7 @@ import { actionResultSucceeded, aggregateInteractionHealth } from "./discovery-c
 import { validateMutationEventsArtifact, validateOperationSummary } from "./portal-discovery-operation-safety.mjs";
 import { privateRefreshDirectory, assertNoRefreshLinks } from "./portal-refresh-paths.mjs";
 import { requestEvidence, responseErrorSignature } from "./cdp-deep-capture.mjs";
+import { completeRefreshSchema, responseStatusOverridesFallback } from "./source-review-code-gates.mjs";
 
 export const refreshAnalysisVersion = 1;
 const methods = new Set(["GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE", "TRACE"]);
@@ -299,21 +300,29 @@ export async function analyzeRefreshCapture({ artifacts, specId, cacheDir, inven
         actionIndex: Number.isInteger(actionIndex) ? actionIndex : null, attributed, captureComplete, bodyVerified,
         status: Number(record.status) || null, health: recordHealth, removalRecommended: false };
       observations.push(observation);
-      if (!bodyVerified || recordHealth !== "successful-body-observed" || !attributed || !captureComplete || !observation.evidenceId) continue;
+      if (!bodyVerified || !["successful-body-observed", "http-error-observed"].includes(recordHealth)
+        || !attributed || !captureComplete || !observation.evidenceId) continue;
       const operation = bundled.get(match.specId).paths?.[match.path]?.[match.method.toLowerCase()];
+      if (responseStatusOverridesFallback(operation?.responses, record.status)) continue;
       const mimeType = String(record.mimeType ?? "").split(";")[0].toLowerCase().trim();
       if (!/^application\/(?:[\w.+-]+\+)?json$/u.test(mimeType)) continue;
-      const body = JSON.parse(record.responseBodyForAnalysis);
+      let body;
+      try { body = JSON.parse(record.responseBodyForAnalysis); }
+      catch { continue; } // HTTP errors may have non-JSON bodies despite their media type.
+      if (body === null) continue;
       const response = operation?.responses?.[String(record.status)] ?? operation?.responses?.[`${String(record.status)[0]}XX`] ?? operation?.responses?.default;
       const media = response?.content?.[mimeType];
       const comparison = !media?.schema || Object.keys(media.schema).length === 0 ? "schema-missing" : compareRefreshResponse(body, media.schema);
       const exampleMissing = !media || (media.example === undefined && !Object.keys(media.examples ?? {}).length && media.schema?.example === undefined && !media.schema?.examples?.length);
       if (comparison === "compatible-observed-types" && !exampleMissing) continue;
       const syntheticExample = syntheticRefreshExample(body);
+      const schema = inferRefreshSchema(body);
+      const completedSchema = comparison === "contract-unverified" ? completeRefreshSchema(media.schema, schema) : undefined;
       const projectedExample = comparison === "contract-unverified" && exampleMissing ? contractProjectedExample(syntheticExample, media.schema) : undefined;
       enrichments.push({ ...match, captureId, evidenceId: record.evidenceId, actionIndex, observedAt: record.observedAt ?? null,
         requestVariantDigest: digest({ fingerprint: requestEvidence(record).requestFingerprint, query: new URL(record.url).search }),
-        status: String(record.status), mimeType, comparison, schema: inferRefreshSchema(body), syntheticExample,
+        status: String(record.status), mimeType, comparison, schema, syntheticExample,
+        ...(completedSchema === undefined ? {} : { completedSchema }),
         ...(projectedExample === undefined ? {} : { projectedExample }),
         exampleMissing: Boolean(exampleMissing), reviewRequired: true,
         limitations: ["Observed token types only; requiredness, enums and minimum roles unproved.", "Property names require privacy review; examples contain synthetic scalar values."] });

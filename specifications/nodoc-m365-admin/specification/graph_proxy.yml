@@ -326,6 +326,39 @@ paths:
 
         '404':
           description: Extension with the requested identifier was not found for the user.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      innerError:
+                        type: object
+                        properties:
+                          client-request-id:
+                            type: string
+                          date:
+                            type: string
+                          request-id:
+                            type: string
+                      message:
+                        type: string
+              examples:
+                syntheticRefresh:
+                  summary: Synthetic values illustrating an observed response shape; not a captured response.
+                  description: Based on passive portal observation 2026-12-03T09:32:24.275Z, evidence request-0253e2105897f36de766. Scalar values are synthesized; this example illustrates one observed shape.
+                  value:
+                    error:
+                      code: example
+                      innerError:
+                        client-request-id: example
+                        date: example
+                        request-id: example
+                      message: example
 
   /fd/msgraph/v1.0/$batch:
     post:

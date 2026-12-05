@@ -303,6 +303,71 @@ paths:
               schema:
                 type: object
                 description: ARM billing accounts. Exact schema pending.
+                properties:
+                  value:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        name:
+                          type: string
+                        properties:
+                          type: object
+                          properties:
+                            accountStatus:
+                              type: string
+                            accountSubType:
+                              type: string
+                            accountType:
+                              type: string
+                            agreementType:
+                              type: string
+                            displayName:
+                              type: string
+                            hasReadAccess:
+                              type: boolean
+                            notificationEmailAddress:
+                              type: string
+                            primaryBillingTenantId:
+                              type: string
+                            soldTo:
+                              type: object
+                              properties:
+                                addressLine1:
+                                  type: string
+                                addressLine3:
+                                  type: string
+                                city:
+                                  type: string
+                                companyName:
+                                  type: string
+                                country:
+                                  type: string
+                                firstName:
+                                  type: string
+                                isValidAddress:
+                                  type: boolean
+                                lastName:
+                                  type: string
+                                middleName:
+                                  type: string
+                                phoneNumber:
+                                  type: string
+                                postalCode:
+                                  type: string
+                                region:
+                                  type: string
+                        systemData:
+                          type: object
+                          properties:
+                            createdAt:
+                              type: string
+                            lastModifiedAt:
+                              type: string
+                        type:
+                          type: string
         '401':
           $ref: common.yml#/components/responses/Unauthorized
 
@@ -370,6 +435,13 @@ paths:
                             msg:
                               type: string
                           additionalProperties: true
+                      items:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            item:
+                              type: string
                     additionalProperties: true
                 additionalProperties: true
               examples:

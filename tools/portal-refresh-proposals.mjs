@@ -5,7 +5,7 @@ import YAML from "yaml";
 import { isDeepStrictEqual } from "node:util";
 import { repoRoot, buildSpecRouteInventory, loadBundledSpecification } from "./spec-quality-lib.mjs";
 import { sourceReviewRole } from "./portal-discovery-model-policy.mjs";
-import { additionsOnly, narrowSchema, privatePropertyName, syntheticValuesOnly } from "./source-review-code-gates.mjs";
+import { additionsOnly, completeRefreshSchema, narrowSchema, privatePropertyName, responseStatusOverridesFallback, syntheticValuesOnly } from "./source-review-code-gates.mjs";
 import { privateRefreshDirectory, assertNoRefreshLinks } from "./portal-refresh-paths.mjs";
 import { validateSourceReview } from "./source-review-receipt.mjs";
 import { loadVerifiedRefreshAnalysis, publishPrivateRefreshFile, refreshAnalysisDigest, refreshExampleProposable } from "./portal-refresh.mjs";
@@ -35,6 +35,22 @@ function hasSchemaProperties(schema) {
 
 function markMediaEdit(target, keys, original) {
   const node = original.document.getIn(keys);
+  if (node === undefined) {
+    const parentKeys = keys.slice(0, -1);
+    while (parentKeys.length && original.document.getIn(parentKeys) === undefined) parentKeys.pop();
+    const parent = original.document.getIn(parentKeys);
+    if (YAML.isMap(parent) && parent.range && !parent.flow && !parent.anchor) {
+      const lineStart = original.bytes.lastIndexOf("\n", parent.range[0] - 1) + 1;
+      const indent = original.bytes.slice(lineStart, parent.range[0]);
+      const end = parent.range[2];
+      if (/^ *$/u.test(indent) && original.bytes[end - 1] === "\n") {
+        target.mediaEdits ??= new Map();
+        target.mediaEdits.set(JSON.stringify(parentKeys), { keys: parentKeys, start: end, end, indent,
+          existingKeys: parent.items.map(pair => pair.key.value) });
+        return;
+      }
+    }
+  }
   if (!node?.range || !YAML.isMap(node) || node.anchor) { target.fullRenderRequired = true; return; }
   target.mediaEdits ??= new Map();
   const start = node.range[0], end = node.range[2];
@@ -53,8 +69,11 @@ function renderProposal(source) {
   for (const edit of [...source.mediaEdits.values()].sort((a, b) => b.start - a.start)) {
     if (edit.end > previousStart) throw new Error("Overlapping YAML edit ranges need manual source review.");
     const fragment = new YAML.Document();
-    fragment.contents = source.document.getIn(edit.keys);
-    const text = fragment.toString({ lineWidth: 0 }).split("\n").map((line, index) => index && line ? edit.indent + line : line).join(eol);
+    const node = source.document.getIn(edit.keys);
+    fragment.contents = YAML.isNode(node) ? node.clone() : fragment.createNode(node);
+    if (edit.existingKeys) fragment.contents.items = fragment.contents.items.filter(pair => !edit.existingKeys.includes(pair.key.value));
+    const text = fragment.toString({ lineWidth: 0 }).split("\n").map((line, index) =>
+      line && (index || edit.existingKeys) ? edit.indent + line : line).join(eol);
     bytes = bytes.slice(0, edit.start) + text + bytes.slice(edit.end);
     previousStart = edit.start;
   }
@@ -94,13 +113,15 @@ export async function prepareRefreshProposals({ analysis, selections = [], outpu
   const seen = new Set();
   for (const selection of selections) {
     const newOperation = selection.kind === "new-operation";
+    const completion = selection.kind === "response-schema-completion";
     const candidates = (newOperation ? analysis.discoveryDrafts ?? [] : analysis.enrichments).filter(entry => entry.evidenceId === selection.evidenceId && entry.specId === selection.specId);
     if (candidates.length !== 1) throw new Error("Selection must identify one exact enrichment observation.");
     const entry = candidates[0];
     const projectedOnly = !newOperation && selection.kind === "synthetic-example" && projected(entry);
     if (projectedOnly ? !refreshExampleProposable(entry) || privateExampleNames(entry.projectedExample)
       : privateExampleNames(entry.syntheticExample) || privateSchemaNames(entry.schema)) throw new Error("Identifier-like property names require manual privacy-safe dictionary modeling before proposal generation.");
-    if (!newOperation && !projectedOnly && !["schema-missing", "compatible-observed-types"].includes(entry.comparison)) throw new Error("Changed or unsupported contracts need manual reconciliation.");
+    if (!newOperation && !projectedOnly && !(completion && entry.comparison === "contract-unverified" && entry.completedSchema)
+      && !["schema-missing", "compatible-observed-types"].includes(entry.comparison)) throw new Error("Changed or unsupported contracts need manual reconciliation.");
     if (!analysis.captureComplete || !Number.isInteger(entry.actionIndex) || entry.actionIndex < 0) throw new Error("Proposal requires complete attributed capture evidence.");
     if (!entry.evidenceId || !entry.captureId || !Number.isFinite(Date.parse(entry.observedAt))) throw new Error("Proposal requires original observation date and evidence identity.");
     const spec = inventory.find(item => item.specId === entry.specId);
@@ -126,29 +147,41 @@ export async function prepareRefreshProposals({ analysis, selections = [], outpu
         captureId: entry.captureId, evidenceId: entry.evidenceId, actionIndex: entry.actionIndex, observedAt: entry.observedAt });
       continue;
     }
-    const schemaMode = selection.kind === "response-schema";
+    const schemaMode = selection.kind === "response-schema" || completion;
     if (!schemaMode && selection.kind !== "synthetic-example") throw new Error("Only response-schema and synthetic-example proposals are supported; discovery operations require ownership review.");
-    if (schemaMode && entry.comparison !== "schema-missing") throw new Error("Existing schemas are never overwritten by refresh inference.");
+    if (schemaMode && !completion && entry.comparison !== "schema-missing") throw new Error("Existing schemas are never overwritten by refresh inference.");
     const variants = analysis.enrichments.filter(item => item.specId === entry.specId && item.method === entry.method && item.path === entry.path && item.status === entry.status && item.mimeType === entry.mimeType);
     if (schemaMode && new Set(variants.map(item => JSON.stringify(item.schema))).size > 1) throw new Error("Multiple observed response shapes require manual reconciliation.");
     const keys = ["paths", entry.path, entry.method.toLowerCase(), "responses", entry.status, "content", entry.mimeType];
     const source = await sourceNode(path.join(repoRoot, spec.specPath), keys);
     if (source.keys[0] !== "paths" || source.keys[1] !== entry.path || source.keys[2] !== entry.method.toLowerCase()) throw new Error("Shared components and aliased operations require manual contract reconciliation.");
+    if (responseStatusOverridesFallback(source.document.getIn(source.keys.slice(0, -3))?.toJSON(), entry.status)) {
+      throw new Error("Status-specific proposals must not override an authored response range or default.");
+    }
     const destination = path.relative(repoRoot, source.filename).replaceAll("\\", "/");
     let target = files.get(destination);
     if (!target) { target = source; files.set(destination, target); }
-    markMediaEdit(target, source.keys, source);
     const key = schemaMode ? [...source.keys, "schema"] : [...source.keys, "examples", "syntheticRefresh"];
     const identity = `${destination}:${JSON.stringify(key)}`;
     if (seen.has(identity)) throw new Error("Overlapping refresh proposal selection.");
     seen.add(identity);
     const current = target.document.getIn(key);
-    if (current !== undefined && !(schemaMode && YAML.isMap(current) && current.items.length === 0)) throw new Error("Refresh proposal would overwrite existing data.");
+    if (completion) {
+      const authored = source.document.getIn(key)?.toJSON();
+      const completed = completeRefreshSchema(authored, entry.schema);
+      if (!completed || !isDeepStrictEqual(completed, entry.completedSchema)) throw new Error("Schema completion must preserve the exact authored contract and match observed types.");
+      for (const addition of additionsOnly(authored, completed)) markMediaEdit(target, [...key, ...addition.pointer], source);
+    } else {
+      markMediaEdit(target, source.keys, source);
+      if (current !== undefined && !(schemaMode && YAML.isMap(current) && current.items.length === 0)) throw new Error("Refresh proposal would overwrite existing data.");
+    }
     const responseKeys = source.keys.slice(0, -2);
-    if (target.document.getIn(responseKeys) === undefined) target.document.setIn([...responseKeys, "description"], "Observed successful response.");
-    target.document.setIn(key, schemaMode ? entry.schema : exampleFor(entry));
+    if (target.document.getIn(responseKeys) === undefined) target.document.setIn([...responseKeys, "description"],
+      Number(entry.status) >= 400 ? "Observed error response." : "Observed successful response.");
+    target.document.setIn(key, target.document.createNode(completion ? entry.completedSchema : schemaMode ? entry.schema : exampleFor(entry)));
     evidence.push({ destination, kind: selection.kind, specId: entry.specId, method: entry.method, path: entry.path, status: entry.status, mimeType: entry.mimeType,
       captureId: entry.captureId, evidenceId: entry.evidenceId, actionIndex: entry.actionIndex, observedAt: entry.observedAt,
+      ...(completion ? { observedSchema: entry.schema } : {}),
       ...(entry.supportingObservations ? { supportingObservations: entry.supportingObservations } : {}) });
   }
   const changes = [];
@@ -190,7 +223,7 @@ function editTarget(item) {
   const operation = ["paths", item.path, item.method.toLowerCase()];
   if (item.kind === "new-operation") return operation;
   const media = [...operation, "responses", String(item.status), "content", item.mimeType];
-  return item.kind === "response-schema" ? [...media, "schema"] : [...media, "examples", "syntheticRefresh"];
+  return item.kind.startsWith("response-schema") ? [...media, "schema"] : [...media, "examples", "syntheticRefresh"];
 }
 
 function editsWithinTargets(before, proposed, targets) {
@@ -222,7 +255,12 @@ async function bindProposedEdits({ entry, before, proposed, evidence, analysis, 
     if (!observation || fields.some(key => !isDeepStrictEqual(item[key], observation[key]))) {
       blockers.push("edit-evidence-does-not-match-verified-observation"); continue;
     }
-    if (!["synthetic-example", "response-schema"].includes(item.kind) || !(["schema-missing", "compatible-observed-types"].includes(observation.comparison)
+    const completion = item.kind === "response-schema-completion";
+    if (completion && !isDeepStrictEqual(item.observedSchema, observation.schema)) {
+      blockers.push("schema-completion-does-not-match-observed-types"); continue;
+    }
+    if (!["synthetic-example", "response-schema", "response-schema-completion"].includes(item.kind) || !(["schema-missing", "compatible-observed-types"].includes(observation.comparison)
+      || completion && observation.comparison === "contract-unverified" && observation.completedSchema
       || item.kind === "synthetic-example" && refreshExampleProposable(observation))) {
       blockers.push("edit-kind-or-contract-requires-review"); continue;
     }
@@ -234,15 +272,16 @@ async function bindProposedEdits({ entry, before, proposed, evidence, analysis, 
     if (!owner || path.relative(repoRoot, owner.filename).replaceAll("\\", "/") !== entry.destination || !isDeepStrictEqual(owner.keys, mediaKeys)) {
       blockers.push("edit-operation-owner-does-not-match-evidence"); continue;
     }
-    const schemaMode = item.kind === "response-schema";
+    const schemaMode = item.kind === "response-schema" || completion;
     const keys = schemaMode ? [...mediaKeys, "schema"] : [...mediaKeys, "examples", "syntheticRefresh"];
     const identity = JSON.stringify(keys), current = expected.getIn(keys);
-    if (seen.has(identity) || current !== undefined && !(schemaMode && YAML.isMap(current) && current.items.length === 0)) {
+    if (seen.has(identity) || !completion && current !== undefined && !(schemaMode && YAML.isMap(current) && current.items.length === 0)) {
       blockers.push("edit-overwrites-existing-or-duplicate-data"); continue;
     }
     seen.add(identity);
     targets.push(keys);
-    if (schemaMode && observation.comparison !== "schema-missing") blockers.push("edit-kind-or-contract-requires-review");
+    if (schemaMode && !completion && observation.comparison !== "schema-missing") blockers.push("edit-kind-or-contract-requires-review");
+    if (completion && !isDeepStrictEqual(completeRefreshSchema(current?.toJSON(), observation.schema), observation.completedSchema)) blockers.push("schema-completion-does-not-match-observed-types");
     if (schemaMode && new Set(analysis.enrichments.filter(candidate => ["specId", "method", "path", "status", "mimeType"].every(key => candidate[key] === observation[key])).map(candidate => json(candidate.schema))).size > 1) blockers.push("conflicting-observed-shapes-require-review");
     if (schemaMode && hasSchemaProperties(observation.schema)) blockers.push("new-schema-property-names-require-review");
     if (!schemaMode) {
@@ -255,8 +294,9 @@ async function bindProposedEdits({ entry, before, proposed, evidence, analysis, 
     }
     if (schemaMode ? privateExampleNames(observation.syntheticExample) || privateSchemaNames(observation.schema) : privateExampleNames(exampleValue(observation))) blockers.push("identifier-like-property-names-require-review");
     const responseKeys = mediaKeys.slice(0, -2);
-    if (expected.getIn(responseKeys) === undefined) expected.setIn([...responseKeys, "description"], "Observed successful response.");
-    expected.setIn(keys, schemaMode ? observation.schema : exampleFor(observation));
+    if (expected.getIn(responseKeys) === undefined) expected.setIn([...responseKeys, "description"],
+      Number(observation.status) >= 400 ? "Observed error response." : "Observed successful response.");
+    expected.setIn(keys, completion ? observation.completedSchema : schemaMode ? observation.schema : exampleFor(observation));
   }
   if (!isDeepStrictEqual(expected.toJSON(), YAML.parse(proposed))) blockers.push("proposed-edits-do-not-match-verified-evidence");
   if (!editsWithinTargets(before, proposed, targets)) blockers.push("semantic-edit-outside-verified-target");

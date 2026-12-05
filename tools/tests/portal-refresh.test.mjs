@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtemp, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, readdir, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import os from "node:os";
 import test from "node:test";
@@ -132,6 +132,21 @@ test("one immutable capture feeds all axes, repeats reuse analysis, tampering fa
   assert.equal(changedEvidence.analysis.observations[0].health, "http-error-observed");
   assert.equal(changedEvidence.analysis.observations[0].removalRecommended, false);
   assert.equal(changedEvidence.analysis.observations[0].observedAt, records[0].observedAt);
+  const errorEnrichment = changedEvidence.analysis.enrichments.find(entry => entry.status === "404");
+  assert.ok(errorEnrichment, "A complete JSON HTTP-error body can supply an observed shape without becoming a success.");
+  assert.deepEqual(errorEnrichment.syntheticExample, { count: 0, items: [] });
+  assert.equal(errorEnrichment.comparison, "schema-missing");
+  for (const responseBodyForAnalysis of ['{"partial":', "null"]) {
+    const evidenceId = `invalid-error-${responseBodyForAnalysis.length}`;
+    const errorSidecar = await writeResponseBodySidecar({ artifactDir: artifacts,
+      evidenceId, sanitizedBody: responseBodyForAnalysis });
+    await writeFile(rawPath, JSON.stringify([{ ...records[0], evidenceId, status: 404, bodyCapture: errorSidecar.bodyCapture }]));
+    const invalidError = await analyzeRefreshCapture({ artifacts, cacheDir, specId: spec.specId, inventory });
+    assert.equal(invalidError.analysis.observations[0].health, "http-error-observed");
+    assert.equal(invalidError.analysis.enrichments.length, 0);
+    await unlink(path.join(artifacts, errorSidecar.bodyCapture.path));
+  }
+  await writeFile(rawPath, JSON.stringify([{ ...records[0], status: 404 }]));
   await assert.rejects(loadVerifiedRefreshAnalysis(first.analysisReference.analysisPath), /stale/u);
   await writeFile(rawPath, originalRaw);
   const cacheFile = path.join(cacheDir, `${first.cacheKey}.json`), cached = JSON.parse(await readFile(cacheFile));

@@ -15,6 +15,60 @@ paths:
               schema:
                 type: object
                 description: pending
+                properties:
+                  "@odata.context":
+                    type: string
+                  value:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        accountId:
+                          type: string
+                        accountName:
+                          type: string
+                        appliesTo:
+                          type: string
+                        capabilityStatus:
+                          type: string
+                        consumedUnits:
+                          type: integer
+                        id:
+                          type: string
+                        prepaidUnits:
+                          type: object
+                          properties:
+                            enabled:
+                              type: integer
+                            lockedOut:
+                              type: integer
+                            suspended:
+                              type: integer
+                            warning:
+                              type: integer
+                        servicePlans:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              appliesTo:
+                                type: string
+                              provisioningStatus:
+                                type: string
+                              servicePlanId:
+                                type: string
+                              servicePlanName:
+                                type: string
+                              servicePlanType:
+                                type: string
+                        skuId:
+                          type: string
+                        skuPartNumber:
+                          type: string
+                        subscriptionIds:
+                          type: array
+                          items:
+                            type: string
         '401':
           $ref: common.yml#/components/responses/Unauthorized
 

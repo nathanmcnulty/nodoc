@@ -61,7 +61,7 @@ export const generatedSpecDataByTitle = {
     "operationContextCount": 16,
     "requestExampleCount": 6,
     "successResponseExampleCount": 14,
-    "evidenceMentionCount": 253,
+    "evidenceMentionCount": 254,
     "maturity": {
       "label": "Foundational",
       "tone": "neutral",
@@ -94,7 +94,7 @@ export const generatedSpecDataByTitle = {
     "operationContextCount": 3,
     "requestExampleCount": 0,
     "successResponseExampleCount": 3,
-    "evidenceMentionCount": 8,
+    "evidenceMentionCount": 9,
     "maturity": {
       "label": "Advanced",
       "tone": "success",
@@ -391,7 +391,7 @@ export const generatedSpecDataByTitle = {
     "operationContextCount": 102,
     "requestExampleCount": 1,
     "successResponseExampleCount": 26,
-    "evidenceMentionCount": 252,
+    "evidenceMentionCount": 253,
     "maturity": {
       "label": "Foundational",
       "tone": "neutral",
