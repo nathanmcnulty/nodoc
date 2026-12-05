@@ -130,7 +130,7 @@ export default function Monthly(): ReactElement {
             <>
               <header className={styles.dialogHeader}>
                 <div>
-                  <Heading as="h2" id="monthly-result-title">{selected.row.specId}</Heading>
+                  <h2 id="monthly-result-title">{selected.row.specId}</h2>
                   <p className={styles.muted}>{selected.report.month} capture</p>
                 </div>
                 <form method="dialog">
