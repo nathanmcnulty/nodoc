@@ -4,3 +4,10 @@
   Access-Control-Allow-Origin: *
 /llms.txt
   Access-Control-Allow-Origin: *
+
+# Docusaurus fingerprints everything in these directories.
+# Keep HTML, API downloads and other changing URLs revalidatable.
+/assets/js/*
+  Cache-Control: public, max-age=31536000, immutable
+/assets/css/*
+  Cache-Control: public, max-age=31536000, immutable

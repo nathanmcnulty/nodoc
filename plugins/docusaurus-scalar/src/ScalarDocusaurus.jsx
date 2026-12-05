@@ -19,25 +19,37 @@ const ScalarDocusaurus = ({ configuration }) => {
     return { default: () => <ApiReferenceReact configuration={loadedConfiguration} /> };
   }), [configuration, attempt]);
 
+  const title = configuration.title || "API reference";
+  const loading = (
+    <main className="container nodoc-reference-status">
+      <h1>{title}</h1>
+      <p role="status">Loading API reference…</p>
+    </main>
+  );
+
   return (
     <Layout
-      title={configuration.title}
+      title={title}
       description={configuration.description}
     >
       <ErrorBoundary fallback={({ tryAgain }) => (
-        <div className="scalar-api-reference" role="alert">
-          <p>Unable to display this API reference.</p>
-          <button type="button" onClick={() => {
-            setAttempt((value) => value + 1);
-            tryAgain();
-          }}>Try again</button>
-          {" "}
-          <button type="button" onClick={() => window.location.reload()}>Reload page</button>
-        </div>
+        <main className="container nodoc-reference-status">
+          <h1>{title}</h1>
+          <p role="alert">Unable to display this API reference.</p>
+          <div className="nodoc-reference-status__actions">
+            <button className="button button--primary" type="button" onClick={() => {
+              setAttempt((value) => value + 1);
+              tryAgain();
+            }}>Try again</button>
+            <button className="button button--secondary" type="button" onClick={() => window.location.reload()}>
+              Reload page
+            </button>
+          </div>
+        </main>
       )}>
-        <BrowserOnly fallback={<div className="scalar-api-reference" />}>
+        <BrowserOnly fallback={loading}>
           {() => (
-            <Suspense fallback={<div className="scalar-api-reference" />}>
+            <Suspense fallback={loading}>
               <LazyApiReference />
             </Suspense>
           )}
