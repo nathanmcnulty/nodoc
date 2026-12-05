@@ -114,21 +114,37 @@ its fix and the reason for it.
   `admin.cloud.microsoft`. December hit this route only on the
   `admin.microsoft.com` alias.
 - **M365 admin GetDeviceSummary and Apps inventory routes:** reload the
-  inventory page. The specification observed GetDeviceSummary after a reload,
-  and the recipe stays within `maxActions` 16.
-- **Teams concierge widget:** start the Teams recipe at
-  `admin.teams.microsoft.com/dashboardV2` and reload it. December hit the
-  widget only on `admin.cloud.microsoft`.
+  inventory page. The live run returned 200 for GetDeviceSummary. Two device
+  drilldown navigates redirected to their parent pages because the lab has no
+  inventoried devices. They were removed, which leaves 12 of 16 counted
+  actions as frontier headroom.
+- **Teams concierge widget:** covered by the M365 admin entry. The live
+  2026-12-04 run returned 200 for `DefaultMinimizeSupportWidget` on
+  `admin.cloud.microsoft`. The Teams recipe also starts at
+  `admin.teams.microsoft.com/dashboardV2` and reloads it, but that dashboard
+  did not request the widget.
 - **Exchange beta `/beta/Shell`:** no recipe change. December hit this route
   on `exchange.admin.cloud.microsoft`, the host the console now uses. The
   legacy `admin.exchange.microsoft.com` host is a different origin from the
   recipe root, so planning rejects a navigate to it. This is a host-alias gap,
   not a missing route.
 - **Power Platform `environmentGroups`:** reload `/manage/environments`.
-- **Purview InsiderRiskEntityList, ProtectionCompliancePolicy and IRM insight
-  metadata:** navigate to and reload `/home` and the Insider Risk overview.
+- **Purview InsiderRiskEntityList:** navigate to and reload `/home` and the
+  Insider Risk overview. The live run returned 200.
+- **Purview IRM insight metadata:** unreachable. On the Insider Risk overview,
+  `IsAllowedPermissionWithScopes` returns `Allowed: false` with
+  `RoleNotGranted` for `microsoft.compliance/InsiderRiskPolicy/Get`, so the
+  page never requests `InsiderRiskAnalyticsInsightMetadata`. This gap stays
+  open until the capture account holds an Insider Risk Management role.
+- **Purview ProtectionCompliancePolicy:** not reached. The live `/home`
+  reload requested the other Home insight routes but not
+  `di/find/ProtectionCompliancePolicy`, and no passive monthly step is known
+  to trigger it. The gap stays open.
 - **B2C:** B2C already had a monthly entry, `entra-b2c`. Its recipe now
-  reloads the External Identities blade.
+  opens the canonical `#view` External Identities blade, which avoids a
+  redirect that left the old `#blade` navigate unsettled. It also reloads
+  the Custom user attributes view that the retired recipe used for
+  `GetAvailableOutputClaimsList`.
 - **Defender MTO:** new monthly entry `defender-mto`, using the passive
   `defender-mto-landing-enrichment.json` landing and reload.
 - **SharePoint CSP and script sources:** new monthly entry `sharepoint-admin`,

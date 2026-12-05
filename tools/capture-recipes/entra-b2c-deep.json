@@ -25,13 +25,18 @@
   "postActionSettleMs": 6000,
   "settleMs": 8000,
   "actions": [
-    "navigate=https://entra.microsoft.com/#blade/Microsoft_AAD_IAM/CompanyRelationshipsMenuBlade/menuId/ExternalIdentitiesGettingStarted",
+    "navigate=https://entra.microsoft.com/#view/Microsoft_AAD_IAM/CompanyRelationshipsMenuBlade/~/ExternalIdentitiesGettingStarted/menuId/ExternalIdentitiesGettingStarted",
     "wait-ms=6000",
     "reload=external-identities",
     "wait-ms=8000",
     "capture=external-identities",
     "navigate=https://entra.microsoft.com/#view/Microsoft_AAD_IAM/CompanyRelationshipsMenuBlade/~/RestApiCalls/menuId/ExternalIdentitiesGettingStarted",
     "wait-ms=4000",
-    "capture=api-connectors-graph"
+    "capture=api-connectors-graph",
+    "navigate=https://entra.microsoft.com/#view/Microsoft_AAD_IAM/CompanyRelationshipsMenuBlade/~/UserAttributes/menuId/ExternalIdentitiesGettingStarted",
+    "wait-ms=6000",
+    "reload=b2c-custom-user-attributes",
+    "wait-ms=8000",
+    "capture=b2c-custom-user-attributes"
   ]
 }
