@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { sha256 } from '../source-review-receipt.mjs';
 import { prepare, accept, apply } from '../source-review-workflow.mjs';
-import { sourceReviewCodeGates, sourceLinesPreserved } from '../source-review-code-gates.mjs';
+import { completeRefreshSchema, sourceReviewCodeGates, sourceLinesPreserved } from '../source-review-code-gates.mjs';
 import { sourceReviewRole, validateCoordinatorAcceptance } from '../portal-discovery-model-policy.mjs';
 
 const destination = 'specifications/nodoc-demo/specification/openapi.yml';
@@ -35,16 +35,16 @@ const example = (value, description = 'Based on passive portal observation 2026-
 const evidence = { destination, kind: 'synthetic-example', specId: 'demo', method: 'GET', path: '/items', status: '200', mimeType: 'application/json',
   captureId: 'synthetic-capture', evidenceId: 'synthetic-request', actionIndex: 0, observedAt: '2026-12-04T00:00:00Z' };
 
-function fixture(t, proposed, item = evidence) {
+function fixture(t, proposed, item = evidence, original = before) {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'nodoc-gates-'));
   t.after(() => fs.rmSync(base, { recursive: true, force: true }));
   const root = path.join(base, 'root'), file = path.join(root, ...destination.split('/'));
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, before);
+  fs.writeFileSync(file, original);
   const proposal = path.join(base, 'proposal.yml');
   fs.writeFileSync(proposal, proposed);
   const manifest = { schemaVersion: 1, visibility: 'private-evidence-only', rawResponseValuesIncluded: false, syntheticScalarExamplesOnly: true,
-    changes: [{ destination, beforeSha256: sha256(before), beforeSource: before, proposalSha256: sha256(proposed), proposal }], evidence: [item] };
+    changes: [{ destination, beforeSha256: sha256(original), beforeSource: original, proposalSha256: sha256(proposed), proposal }], evidence: [item] };
   const manifestPath = path.join(base, 'manifest.json');
   fs.writeFileSync(manifestPath, JSON.stringify(manifest));
   return { base, root, file, manifest, manifestPath };
@@ -77,6 +77,58 @@ test('agent review roles require a distinct drafter and a coordinator other than
   assert.equal(validateCoordinatorAcceptance({ role: 'agent-coordinator', model: 'copilot-auto', reasoning: 'auto' }, review, 'agent'), 'agent-coordinator');
   assert.throws(() => validateCoordinatorAcceptance({ role: 'agent-coordinator', model: review.model, reasoning: 'high' }, review, 'agent'), /Sol/);
   assert.throws(() => validateCoordinatorAcceptance({ role: 'agent-coordinator', model: 'copilot-auto', reasoning: 'auto' }, review, 'offline'), /Sol/);
+});
+
+test('schema completion preserves authored types and annotations without widening constraints', () => {
+  const authored = { type: 'object', additionalProperties: true, description: 'Authored text.',
+    properties: { count: { type: 'number' }, values: { type: 'array', items: {} } } };
+  const observed = { type: 'object', properties: { count: { type: 'integer' },
+    values: { type: 'array', items: {} }, enabled: { type: 'boolean' } } };
+  assert.deepEqual(completeRefreshSchema(authored, observed), {
+    ...authored, properties: { ...authored.properties, enabled: { type: 'boolean' } } });
+  assert.equal(completeRefreshSchema(authored, { type: 'string' }), undefined);
+  assert.equal(completeRefreshSchema({ type: 'string' }, { nullable: true }), undefined);
+  for (const constraint of [{ required: ['name'] }, { additionalProperties: false }, { enum: ['a'] }, { anyOf: [{}] }]) {
+    assert.equal(completeRefreshSchema({ type: 'object', ...constraint }, observed), undefined);
+  }
+  assert.equal(completeRefreshSchema(authored, { type: 'object', properties: { count: { type: 'string' } } }), undefined);
+  assert.equal(completeRefreshSchema(authored, { type: 'object' }), undefined);
+  assert.equal(completeRefreshSchema({ properties: { name: { type: 'string' } } }, { type: 'array', items: { type: 'string' } }), undefined);
+  assert.equal(completeRefreshSchema({ items: { type: 'string' } }, { type: 'object', properties: { name: { type: 'string' } } }), undefined);
+});
+
+test('completion gate permits only additive type nodes, not new annotations or constraints', t => {
+  const completed = before + '                  count: { type: integer }\n';
+  const item = { ...evidence, kind: 'response-schema-completion',
+    observedSchema: { type: 'object', properties: { count: { type: 'integer' } } } };
+  const passing = fixture(t, completed, item);
+  assert.deepEqual(sourceReviewCodeGates({ root: passing.root, manifest: passing.manifest }), []);
+  for (const tail of ['description: guessed', 'enum: [1]', 'additionalProperties: true']) {
+    const failing = fixture(t, before + `                  count: { type: integer, ${tail} }\n`, item);
+    assert.ok(sourceReviewCodeGates({ root: failing.root, manifest: failing.manifest }).includes('schema-constraints-or-property-names-need-review'));
+  }
+  const nullable = fixture(t, before.replace('type: object\n', 'type: object\n                nullable: true\n'),
+    { ...item, observedSchema: { nullable: true } });
+  assert.ok(sourceReviewCodeGates({ root: nullable.root, manifest: nullable.manifest }).includes('schema-constraints-or-property-names-need-review'));
+  const inconsistent = fixture(t, before + '                items: { type: string }\n',
+    { ...item, observedSchema: { type: 'array', items: { type: 'string' } } });
+  assert.ok(sourceReviewCodeGates({ root: inconsistent.root, manifest: inconsistent.manifest }).includes('schema-constraints-or-property-names-need-review'));
+});
+
+test('new status-specific responses cannot shadow a range or default contract', t => {
+  for (const status of ['4XX', 'default']) {
+    const original = before.replace('"200":', `"${status}":`);
+    const proposed = original + `        "404":
+          description: Observed error.
+          content:
+            application/json:
+              schema:
+                type: string
+`;
+    const item = { ...evidence, status: '404', kind: 'response-schema' };
+    const check = fixture(t, proposed, item, original);
+    assert.ok(sourceReviewCodeGates({ root: check.root, manifest: check.manifest }).includes('response-range-or-default-requires-reconciliation'));
+  }
 });
 
 test('agent-reviewed proposals apply only after code gates pass', t => {

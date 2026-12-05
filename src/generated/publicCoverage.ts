@@ -28,8 +28,8 @@ export const publicCoverage = {
   "currentSource": {
     "specs": 22,
     "operations": 2038,
-    "schemaGaps": 1774,
-    "exampleGaps": 1696
+    "schemaGaps": 1772,
+    "exampleGaps": 1695
   },
   "specs": [
     {
@@ -76,7 +76,7 @@ export const publicCoverage = {
       "current": {
         "operations": 7,
         "schemaGaps": 4,
-        "exampleGaps": 5
+        "exampleGaps": 4
       },
       "latest": {
         "operations": 7,
@@ -227,7 +227,7 @@ export const publicCoverage = {
       "title": "M365 Admin",
       "current": {
         "operations": 330,
-        "schemaGaps": 278,
+        "schemaGaps": 277,
         "exampleGaps": 329
       },
       "latest": {
@@ -341,7 +341,7 @@ export const publicCoverage = {
       "title": "Purview",
       "current": {
         "operations": 136,
-        "schemaGaps": 107,
+        "schemaGaps": 106,
         "exampleGaps": 136
       },
       "latest": {

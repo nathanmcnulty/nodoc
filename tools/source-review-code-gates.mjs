@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
+import { isDeepStrictEqual } from 'node:util';
 import { sha256 } from './source-review-receipt.mjs';
 
 // Deterministic gates shared by refresh eligibility and the agent-reviewed
@@ -8,15 +9,59 @@ import { sha256 } from './source-review-receipt.mjs';
 export const odataControlNames = Object.freeze(['@odata.context', '@odata.type', '@odata.id', '@odata.etag', '@odata.nextLink', '@odata.count', '@odata.deltaLink']);
 export const privatePropertyName = key => !odataControlNames.includes(key) && /[@\\/]|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|(?:[a-z0-9-]+\.)+[a-z]{2,}(?:$|:)/iu.test(key)
   || ['__proto__', 'constructor', 'prototype'].includes(key);
+const structuralType = schema => schema.type ?? (schema.properties !== undefined ? 'object' : schema.items !== undefined ? 'array' : undefined);
+const coherentStructure = schema => (schema.properties === undefined || structuralType(schema) === 'object')
+  && (schema.items === undefined || structuralType(schema) === 'array');
+export const responseStatusOverridesFallback = (responses, status) => !Object.hasOwn(responses ?? {}, String(status))
+  && (Object.hasOwn(responses ?? {}, `${String(status)[0]}XX`) || Object.hasOwn(responses ?? {}, 'default'));
 
 export function narrowSchema(schema) {
   if (!schema || typeof schema !== 'object' || Array.isArray(schema)) return false;
   if (Object.keys(schema).some(key => !['type', 'properties', 'items', 'nullable'].includes(key))) return false;
   if (schema.type !== undefined && !['object', 'array', 'string', 'integer', 'number', 'boolean'].includes(schema.type)) return false;
+  if (!coherentStructure(schema)) return false;
   if (schema.nullable !== undefined && schema.nullable !== true) return false;
-  if (schema.properties && !Object.values(schema.properties).every(narrowSchema)) return false;
-  if (schema.items && !narrowSchema(schema.items)) return false;
+  if (schema.properties !== undefined && (!schema.properties || typeof schema.properties !== 'object'
+    || Array.isArray(schema.properties) || !Object.values(schema.properties).every(narrowSchema))) return false;
+  if (schema.items !== undefined && !narrowSchema(schema.items)) return false;
   return true;
+}
+
+// Preserve authored annotations and open-object declarations, but never extend
+// constrained contracts or infer requiredness, dictionary types or composition.
+export function completeRefreshSchema(authored, observed) {
+  const allowed = ['type', 'properties', 'items', 'nullable', 'description', 'title', 'additionalProperties'];
+  const safeAuthored = schema => Boolean(schema && typeof schema === 'object' && !Array.isArray(schema))
+    && coherentStructure(schema) && Object.keys(schema).every(key => allowed.includes(key))
+    && (schema.additionalProperties === undefined || schema.additionalProperties === true)
+    && (schema.properties === undefined || Boolean(schema.properties && typeof schema.properties === 'object' && !Array.isArray(schema.properties))
+      && Object.values(schema.properties).every(safeAuthored))
+    && (schema.items === undefined || safeAuthored(schema.items));
+  if (!safeAuthored(authored) || !narrowSchema(observed)) return undefined;
+  const merge = (before, inferred) => {
+    const beforeType = structuralType(before), inferredType = structuralType(inferred);
+    if (beforeType !== undefined && inferredType !== undefined && beforeType !== inferredType
+        && !(beforeType === 'number' && inferredType === 'integer')
+      || inferred.nullable && before.type && !before.nullable) return undefined;
+    const result = structuredClone(before);
+    if (result.type === undefined && inferred.type) result.type = inferred.type;
+    if (inferred.nullable) result.nullable = true;
+    if (inferred.properties) {
+      result.properties ??= {};
+      for (const [key, value] of Object.entries(inferred.properties)) {
+        const merged = merge(result.properties[key] ?? {}, value);
+        if (!merged) return undefined;
+        result.properties[key] = merged;
+      }
+    }
+    if (inferred.items) {
+      result.items = merge(result.items ?? {}, inferred.items);
+      if (!result.items) return undefined;
+    }
+    return result;
+  };
+  const result = merge(authored, observed);
+  return result && additionsOnly(authored, result).length ? result : undefined;
 }
 
 export function syntheticValuesOnly(value) {
@@ -97,12 +142,17 @@ export function sourceReviewCodeGates({ root, manifest }) {
       if (typeof item.evidenceId !== 'string' || !item.evidenceId || typeof item.captureId !== 'string' || !item.captureId
         || !Number.isInteger(item.actionIndex) || item.actionIndex < 0 || !Number.isFinite(Date.parse(item.observedAt))) reasons.push('exact-observation-traceability-incomplete');
       if (item.method !== 'GET') reasons.push('method-requires-safety-review');
-      if (!['response-schema', 'synthetic-example'].includes(item.kind)) reasons.push('change-kind-requires-contract-reconciliation');
+      if (!['response-schema', 'response-schema-completion', 'synthetic-example'].includes(item.kind)) reasons.push('change-kind-requires-contract-reconciliation');
     }
     const targets = items.map(item => ['paths', item.path, String(item.method).toLowerCase(), 'responses', String(item.status), 'content', item.mimeType,
-      ...(item.kind === 'response-schema' ? ['schema'] : ['examples', 'syntheticRefresh'])]);
+      ...(['response-schema', 'response-schema-completion'].includes(item.kind) ? ['schema'] : ['examples', 'syntheticRefresh'])]);
     const proposedValue = document.toJSON();
-    const additions = additionsOnly(YAML.parse(before), proposedValue);
+    const beforeValue = YAML.parse(before);
+    const additions = additionsOnly(beforeValue, proposedValue);
+    for (const item of items) {
+      const responses = beforeValue.paths?.[item.path]?.[String(item.method).toLowerCase()]?.responses;
+      if (responseStatusOverridesFallback(responses, item.status)) reasons.push('response-range-or-default-requires-reconciliation');
+    }
     if (!additions.length) reasons.push('no-semantic-change');
     const prefix = (left, right) => left.length <= right.length && left.every((part, index) => part === right[index]);
     const touched = new Set();
@@ -126,7 +176,11 @@ export function sourceReviewCodeGates({ root, manifest }) {
     for (const target of [...touched].map(value => JSON.parse(value))) {
       const node = target.reduce((value, key) => value?.[key], proposedValue);
       if (target.at(-1) === 'schema') {
-        if (!narrowSchema(node) || schemaNames(node)) reasons.push('schema-constraints-or-property-names-need-review');
+        const completion = items.find(item => item.kind === 'response-schema-completion'
+          && JSON.stringify(['paths', item.path, String(item.method).toLowerCase(), 'responses', String(item.status), 'content', item.mimeType, 'schema']) === JSON.stringify(target));
+        const original = target.reduce((value, key) => value?.[key], beforeValue);
+        const expected = completion && completeRefreshSchema(original, completion.observedSchema);
+        if (!(completion ? expected && isDeepStrictEqual(expected, node) : narrowSchema(node)) || schemaNames(node)) reasons.push('schema-constraints-or-property-names-need-review');
       } else if (!node || typeof node !== 'object' || Object.keys(node).some(key => !['summary', 'description', 'value'].includes(key))
         || !syntheticValuesOnly(node.value) || privateNames(node.value)) reasons.push('example-values-or-names-are-not-synthetic');
       else if (strings([node.summary, node.description]).some(value => identifierText.test(value))) reasons.push('free-text-contains-identifier-like-value');

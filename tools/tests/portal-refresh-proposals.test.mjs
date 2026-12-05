@@ -10,6 +10,7 @@ import { inferRefreshSchema, refreshAnalysisDigest, syntheticRefreshExample } fr
 import { portalDiscoveryModelPolicy } from "../portal-discovery-model-policy.mjs";
 import { repoRoot } from "../spec-quality-lib.mjs";
 import { createSourceReviewReceipt, validateSourceReview } from "../source-review-receipt.mjs";
+import { completeRefreshSchema, sourceLinesPreserved, sourceReviewCodeGates } from "../source-review-code-gates.mjs";
 
 const hash = value => createHash("sha256").update(value).digest("hex");
 const serialized = value => `${JSON.stringify(value, null, 2)}\n`;
@@ -91,6 +92,54 @@ test("split-spec references resolve to owning file and examples use synthetic sc
   assert.doesNotMatch(serialized(manifest), /private-person-986|91327/);
   assert.deepEqual(await readFile(path.join(repoRoot, inventory[1].specPath)), rootBefore);
   assert.deepEqual(await readFile(path.join(repoRoot, splitPath)), ownerBefore);
+});
+
+test("new error responses insert only new lines and retain their observed status", async t => {
+  const outputDir = await temporary(t), captureDirectory = await temporary(t);
+  const entry = { ...baseEntry, status: "599", mimeType: "application/json",
+    schema: { type: "object", properties: { error: { type: "string" } } }, syntheticExample: { error: "example" } };
+  const manifest = await prepareRefreshProposals({ analysis: analysisFor(entry),
+    selections: [selection(entry), selection(entry, "synthetic-example")], outputDir, inventory, captureDirectory });
+  const change = manifest.changes[0], proposal = await readFile(change.proposal, "utf8");
+  assert.equal(sourceLinesPreserved(change.beforeSource, proposal), true);
+  assert.deepEqual(sourceReviewCodeGates({ root: repoRoot, manifest }), []);
+  const response = YAML.parse(proposal).paths[entry.path].get.responses["599"];
+  assert.equal(response.description, "Observed error response.");
+  assert.deepEqual(response.content[entry.mimeType].schema, entry.schema);
+  assert.deepEqual(response.content[entry.mimeType].examples.syntheticRefresh.value, { error: "example" });
+});
+
+test("explicit partial-schema completion adds observed types without changing authored source lines", async t => {
+  const outputDir = await temporary(t), captureDirectory = await temporary(t);
+  const owner = "specifications/nodoc-m365-admin/specification/agents.yml";
+  const operationPath = "/admin/api/settings/company/frontier/access";
+  const authored = YAML.parse(await readFile(path.join(repoRoot, owner), "utf8"))
+    .paths[operationPath].get.responses["200"].content["application/json"].schema;
+  const schema = { type: "object", properties: {
+    FrontierPolicy: { type: "object", properties: { syntheticFixtureFlag: { type: "boolean" } } } } };
+  const completedSchema = completeRefreshSchema(authored, schema);
+  const entry = { ...baseEntry, specId: "m365-admin", path: operationPath, mimeType: "application/json",
+    comparison: "contract-unverified", schema, completedSchema, syntheticExample: { FrontierPolicy: { syntheticFixtureFlag: false } } };
+  const specInventory = [{ specId: entry.specId, specPath: "specifications/nodoc-m365-admin/specification/openapi.yml" }];
+  const manifest = await prepareRefreshProposals({ analysis: analysisFor(entry),
+    selections: [selection(entry, "response-schema-completion")], outputDir, inventory: specInventory, captureDirectory });
+  const change = manifest.changes[0], proposal = await readFile(change.proposal, "utf8");
+  assert.equal(sourceLinesPreserved(change.beforeSource, proposal), true);
+  assert.deepEqual(sourceReviewCodeGates({ root: repoRoot, manifest }), []);
+  assert.deepEqual(YAML.parse(proposal).paths[operationPath].get.responses["200"].content[entry.mimeType].schema, completedSchema);
+  await assert.rejects(prepareRefreshProposals({ analysis: analysisFor({ ...entry, completedSchema: schema }),
+    selections: [selection(entry, "response-schema-completion")], outputDir: path.join(outputDir, "tampered"),
+    inventory: specInventory, captureDirectory }), /exact authored contract/);
+});
+
+test("error examples cannot shadow the schema or headers of an authored response range", async t => {
+  const outputDir = await temporary(t), captureDirectory = await temporary(t);
+  const entry = { ...baseEntry, specId: "ibiza-iam", path: "/AccountSkus", status: "404",
+    mimeType: "application/json", comparison: "compatible-observed-types" };
+  await assert.rejects(prepareRefreshProposals({ analysis: analysisFor(entry),
+    selections: [selection(entry, "synthetic-example")], outputDir,
+    inventory: [{ specId: entry.specId, specPath: "specifications/nodoc-ibiza-iam/specification/openapi.yml" }], captureDirectory }),
+  /must not override an authored response range or default/);
 });
 
 test("unchanged proposal preparation reuses exact files and rejects changed evidence or tampering", async t => {

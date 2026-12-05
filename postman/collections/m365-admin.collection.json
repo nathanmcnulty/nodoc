@@ -53556,14 +53556,26 @@
                                                                                         }
                                                                                     ]
                                                                                 },
+                                                                                "header": [
+                                                                                    {
+                                                                                        "key": "Accept",
+                                                                                        "value": "application/json"
+                                                                                    }
+                                                                                ],
                                                                                 "method": "GET",
                                                                                 "body": {}
                                                                             },
                                                                             "status": "Not Found",
                                                                             "code": 404,
-                                                                            "header": [],
+                                                                            "header": [
+                                                                                {
+                                                                                    "key": "Content-Type",
+                                                                                    "value": "application/json"
+                                                                                }
+                                                                            ],
+                                                                            "body": "{\n  \"error\": {\n    \"code\": \"example\",\n    \"innerError\": {\n      \"client-request-id\": \"example\",\n      \"date\": \"example\",\n      \"request-id\": \"example\"\n    },\n    \"message\": \"example\"\n  }\n}",
                                                                             "cookie": [],
-                                                                            "_postman_previewlanguage": "text"
+                                                                            "_postman_previewlanguage": "json"
                                                                         }
                                                                     ],
                                                                     "event": [],
