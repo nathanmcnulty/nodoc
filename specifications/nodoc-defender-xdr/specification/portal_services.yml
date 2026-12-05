@@ -222,6 +222,22 @@ paths:
                             type: string
                       traceId:
                         type: string
+              examples:
+                syntheticRefresh:
+                  summary: Synthetic values illustrating an observed response shape; not a captured response.
+                  description: Based on passive portal observation 2026-12-03T13:36:33.265Z, evidence request-46a1d632de4b8e1b8abb. Scalar values are synthesized; this example illustrates one observed shape. Observed properties the authored schema does not declare are omitted.
+                  value:
+                    code: example
+                    error:
+                      code: example
+                      copilotErrorId: example
+                      innerError:
+                        correlationId: example
+                        date: example
+                        message: null
+                      message: example
+                      traceId: example
+                    message: example
         "403":
           $ref: common.yml#/components/responses/Forbidden
         "404":

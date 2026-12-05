@@ -30,6 +30,10 @@ export function archiveProposalPacket(packet, drift, analyses) {
       for (const reason of candidate.kinds) {
         if (!(reason in reasonKind) || (reason === "response-schema-gap" && entry.comparison !== "schema-missing")
           || (reason === "example-gap" && !entry.exampleMissing)) continue;
+        const response = `responses/${entry.status}`;
+        const media = `${response}/content/${String(entry.mimeType).replaceAll("~", "~0").replaceAll("/", "~1")}`;
+        const gaps = reason === "response-schema-gap" ? candidate.schemaGaps : candidate.exampleGaps;
+        if (!gaps?.includes(media) && !(reason === "response-schema-gap" && gaps?.includes(`${response}/content-unknown`))) continue;
         eligible.push({ reason, kind: reasonKind[reason], specId: entry.specId, evidenceId: entry.evidenceId, analysis });
       }
     }

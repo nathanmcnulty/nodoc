@@ -110,7 +110,7 @@ function packet() {
     inventory: { specs: [{ specId: "teams", title: "Teams", specPath: "public.yml", operationCount: 2,
       freshness: { schemaGaps: 2, exampleGaps: 2 },
       operations: ["/unrelated", "/changed"].map(route => ({ method: "GET", path: route,
-        schema: { gapLocations: ["responses/200/content"] }, examples: { gapLocations: ["responses/200/content"] } })) }] },
+        schema: { gapLocations: ["responses/200/content/application~1json"] }, examples: { gapLocations: ["responses/200/content/application~1json"] } })) }] },
     candidateFilter: (specId, operation) => operation.path === "/changed",
   });
 }
@@ -121,13 +121,18 @@ test("archive proposal selection is filtered before per-spec selection and exclu
   const drift = { schemaVersion: 1, month: "2027-01", portals: [{ specId: "teams", added: [],
     changed: [hash(["teams", "GET", "/changed"])] }] };
   const analysis = { captureComplete: true, enrichments: [{ specId: "teams", method: "GET", path: "/changed",
-    observedAt: "2027-01-02T00:00:00Z", comparison: "schema-missing", evidenceId: "PRIVATE_SENTINEL",
+    observedAt: "2027-01-02T00:00:00Z", status: "200", mimeType: "application/json", comparison: "schema-missing", evidenceId: "PRIVATE_SENTINEL",
     schema: { PRIVATE_SENTINEL: true }, exampleMissing: true }] };
   const result = archiveProposalPacket(input, drift, [analysis]);
   assert.equal(result.packet.candidates.length, 1);
   assert.deepEqual(result.packet.candidates[0].kinds, ["response-schema-gap", "example-gap"]);
   assert.doesNotMatch(JSON.stringify(result.packet), /PRIVATE_SENTINEL/u);
   assert.equal(result.bindings.get(input.candidates[0].id)[0].evidenceId, "PRIVATE_SENTINEL");
+  const error = { ...analysis.enrichments[0], status: "404", evidenceId: "ERROR_SENTINEL" };
+  const wrongMedia = { ...analysis.enrichments[0], mimeType: "application/problem+json", evidenceId: "MEDIA_SENTINEL" };
+  const mixed = archiveProposalPacket(input, drift, [{ ...analysis, enrichments: [error, wrongMedia, ...analysis.enrichments] }]);
+  assert.ok(mixed.bindings.get(input.candidates[0].id).every(binding => binding.evidenceId === "PRIVATE_SENTINEL"));
+  assert.equal(archiveProposalPacket(input, drift, [{ ...analysis, enrichments: [error, wrongMedia] }]).packet.candidates.length, 0);
   for (const comparison of ["contract-conflict", "contract-unverified"]) {
     analysis.enrichments[0].comparison = comparison;
     assert.equal(archiveProposalPacket(input, drift, [analysis]).packet.candidates.length, 0);

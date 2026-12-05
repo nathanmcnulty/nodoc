@@ -298,18 +298,34 @@ destination spec IDs; do not promote a whole candidate queue:
 npm run refresh:proposals -- C:/private/refresh/proposals-input.json
 ```
 
-Supported selections are `response-schema`, `synthetic-example`, and
+Supported selections are `response-schema`, `response-schema-completion`, `synthetic-example`, and
 `new-operation`. New-operation drafts require `ownershipConfirmed: true`, a
 complete observed GET response and one existing public server-template binding.
 They always need contract/ownership review. Other methods are retained in the
 handoff for safety and request-contract review rather than guessed into drafts.
 
 Missing/empty schemas may receive optional observed token types. Existing
-nonempty schemas are not overwritten. Changed contracts, unsupported composition
-and conflicting shapes require reconciliation. Null-only fields do not acquire
+nonempty schemas are not overwritten. An explicit `response-schema-completion`
+selection may add missing type nodes to an unconstrained partial schema while
+preserving every authored type, annotation and source line. Only existing
+`description`, `title` and open-object `additionalProperties: true` annotations
+are permitted beside the inferred type nodes; no new annotations or constraints
+are inferred. Conflicting types, closed objects, unsupported composition
+and conflicting shapes require reconciliation. Typeless `properties` and `items`
+still imply object and array shapes; completion cannot contradict them. The
+completion manifest binds the inferred schema, and the code gate recomputes the
+exact additive result. Null-only fields do not acquire
 a non-null type; empty arrays do not supply item schemas. Examples replace
 scalar values with synthetic constants and illustrate one shape, not all states.
 Property names and dynamic dictionaries still require privacy review.
+Complete, attributed HTTP-error JSON bodies may also supply inferred response
+types and synthetic examples at their observed error status. Invalid JSON and
+null bodies stay observed-only. This never changes error health into success,
+authorizes removal, or promotes an HTTP-200 semantic error as a successful body.
+An observed status covered only by an authored range or `default` response stays
+observed-only, so a new status entry cannot shadow inherited schemas or headers.
+Monthly proposals bind each gap to its exact status and media type, not just
+the operation route.
 Proposal generation rejects identifier-like keys (including nested emails,
 GUIDs, domains and filesystem/URL paths). Synthetic scalar substitution does
 not sanitize those keys. Model dictionaries manually with reviewed generic
