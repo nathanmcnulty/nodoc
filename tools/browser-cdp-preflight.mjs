@@ -1,5 +1,6 @@
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import { RE2JS } from "re2js";
 
 import { classifyGetProbeUrl } from "./discovery-safety.mjs";
 
@@ -35,7 +36,7 @@ function failWith(code, message, details = {}) {
 }
 
 function matchesConfiguredPattern(value, pattern) {
-  return pattern instanceof RegExp
+  return pattern instanceof RegExp || pattern instanceof RE2JS
     ? pattern.test(String(value))
     : String(value).toLocaleLowerCase().includes(String(pattern).toLocaleLowerCase());
 }

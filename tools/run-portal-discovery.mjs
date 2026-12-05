@@ -6,6 +6,7 @@ import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
+import { RE2JS } from "re2js";
 
 import {
   buildCandidateHandoff,
@@ -119,10 +120,14 @@ function compileRecipeUrlPattern(recipe) {
   if (patterns.some((value) => value !== patterns[0])) {
     throw new Error("conflicting recipe URL match patterns at root and pageTarget.");
   }
+  if (patterns[0].length > 2048) {
+    throw new Error("recipe URL match pattern must not exceed 2048 characters.");
+  }
+  // Recipe files are input. Do not run their patterns in the backtracking JS engine.
   try {
-    return new RegExp(patterns[0], "iu");
+    return RE2JS.compile(patterns[0], RE2JS.CASE_INSENSITIVE);
   } catch {
-    throw new Error("recipe URL match pattern is not a valid regular expression.");
+    throw new Error("recipe URL match pattern is not a supported RE2 regular expression.");
   }
 }
 

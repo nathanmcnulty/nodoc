@@ -1,5 +1,7 @@
+import { RE2JS } from "re2js";
 import { buildPreflightCriteria, buildBootstrapPreflightCriteria, preflightRecipeTarget, validateSelectedRecipeTarget } from "../run-portal-discovery.mjs";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import test from "node:test";
 
@@ -364,7 +366,7 @@ test("recipe root URL regex selects the exact Graph caller through production pr
     const result = await preflightRecipeTarget({ recipe, endpoint: cdp.endpoint, expectedProduct: "Edge", stabilityMs: 1, pollMs: 1 });
     assert.equal(result.target.id, "advanced-hub");
     assert.equal(result.authenticationStatus, "verified");
-    assert.ok(buildPreflightCriteria(recipe).urlPattern instanceof RegExp);
+    assert.ok(buildPreflightCriteria(recipe).urlPattern instanceof RE2JS);
   } finally { restore(); await cdp.close(); }
 });
 
@@ -388,7 +390,7 @@ test("nested pageTarget URL regex is enforced against same-host wrong Guest blad
 test("recipe URL patterns reject malformed and conflicting declarations without broad fallback", () => {
   const url = "https://config.office.com/officeSettings/inventory";
   const good = urlPatternRecipe(url);
-  for (const pattern of ["[", "", "   ", null, 7]) {
+  for (const pattern of ["[", "", "   ", null, 7, "a".repeat(2049), String.raw`(x)\1`]) {
     const invalid = { ...good, matchUrlPattern: pattern };
     assert.throws(() => buildPreflightCriteria(invalid), /recipe URL match pattern/);
     assert.throws(() => validateSelectedRecipeTarget(invalid), error => error.code === "recipe-target-invalid" && /recipe URL match pattern/.test(error.message));
@@ -396,7 +398,9 @@ test("recipe URL patterns reject malformed and conflicting declarations without 
   const conflicting = { ...good, pageTarget: { ...good.pageTarget, matchUrlPattern: "^https://different\\.example/$" } };
   assert.throws(() => buildPreflightCriteria(conflicting), /conflicting recipe URL match patterns/);
   const matching = { ...good, pageTarget: { ...good.pageTarget, matchUrlPattern: good.matchUrlPattern } };
-  assert.equal(buildPreflightCriteria(matching).urlPattern.source, new RegExp(good.matchUrlPattern, "iu").source);
+  const pattern = buildPreflightCriteria(matching).urlPattern;
+  assert.equal(pattern.test(url.toUpperCase()), true);
+  assert.equal(pattern.test(`${url}/wrong`), false);
 });
 
 test("bootstrap criteria compile declared recipe URL regex without changing host and path restrictions", () => {
@@ -404,11 +408,26 @@ test("bootstrap criteria compile declared recipe URL regex without changing host
   recipe.matchUrlPattern = "^https://config\\.office\\.com/(?:home|officeSettings/inventory)$";
   recipe.pageTarget.bootstrap = { matchHosts: ["config.office.com"], matchPathnames: ["/home"] };
   const criteria = buildBootstrapPreflightCriteria(recipe);
-  assert.ok(criteria.urlPattern instanceof RegExp);
+  assert.ok(criteria.urlPattern instanceof RE2JS);
   assert.equal(criteria.urlPattern.test("https://config.office.com/home"), true);
   assert.equal(criteria.urlPattern.test("https://other.example/home"), false);
   assert.deepEqual(criteria.matchHosts, ["config.office.com"]);
   assert.deepEqual(criteria.matchPathnames, ["/home"]);
+});
+
+test("the shipped Purview recipe preserves route alternatives and the optional tenant query", async () => {
+  const recipe = JSON.parse(await readFile(new URL(
+    "../capture-recipes/security-copilot-purview-loki-overview-import-home-entry-20261105.json",
+    import.meta.url,
+  ), "utf8"));
+  const pattern = buildPreflightCriteria(recipe).urlPattern;
+  const origin = "https://purview.microsoft.com";
+  for (const route of ["/home", "/datalifecyclemanagement/overview", "/datalifecyclemanagement/import?tid=fixture"]) {
+    assert.equal(pattern.test(origin + route), true);
+  }
+  for (const route of ["/homepage", "/home?tid=", "/home?tid=fixture&extra=fixture", "/datalifecyclemanagement/other"]) {
+    assert.equal(pattern.test(origin + route), false);
+  }
 });
 
 test("generic production preflight string patterns retain literal containment semantics", async () => {
