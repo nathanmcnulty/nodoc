@@ -131,15 +131,21 @@ its fix and the reason for it.
 - **Power Platform `environmentGroups`:** reload `/manage/environments`.
 - **Purview InsiderRiskEntityList:** navigate to and reload `/home` and the
   Insider Risk overview. The live run returned 200.
-- **Purview IRM insight metadata:** unreachable. On the Insider Risk overview,
-  `IsAllowedPermissionWithScopes` returns `Allowed: false` with
-  `RoleNotGranted` for `microsoft.compliance/InsiderRiskPolicy/Get`, so the
-  page never requests `InsiderRiskAnalyticsInsightMetadata`. This gap stays
-  open until the capture account holds an Insider Risk Management role.
+- **Purview IRM insight metadata:** closed 2026-12-05. The capture account's
+  roles were expanded (Global Administrator and Compliance Administrator), and
+  the 2026-12-05 full-portfolio job run of the unchanged Insider Risk overview
+  step returned 200 for `InsiderRiskAnalyticsInsightMetadata`,
+  `di/find/InsiderRiskPolicy` and `di/find/InsiderRiskEntityList`. Before the
+  role change, the page returned `RoleNotGranted` for
+  `microsoft.compliance/InsiderRiskPolicy/Get`. The recipe now also opens the
+  Insider Risk policies page.
 - **Purview ProtectionCompliancePolicy:** not reached. The live `/home`
   reload requested the other Home insight routes but not
   `di/find/ProtectionCompliancePolicy`, and no passive monthly step is known
-  to trigger it. The gap stays open.
+  to trigger it. On 2026-12-05, with expanded roles, read-only probes of the
+  DLP policies, label policies and retention pages also did not request it,
+  and the full-portfolio run only showed the name inside response bodies. The
+  gap stays open.
 - **B2C:** B2C already had a monthly entry, `entra-b2c`. Its recipe now
   opens the canonical `#view` External Identities blade, which avoids a
   redirect that left the old `#blade` navigate unsettled. It also reloads
@@ -153,9 +159,30 @@ its fix and the reason for it.
   reload. The tenant host binding is private: it is set in the
   `private-capture` environment secret `CAPTURE_PORTFOLIO_VARIABLES`, not in
   the public list.
-- **Viva Engage TenantConfigurationAndRoles:** unreachable. The capture
-  account does not hold the Engage admin role that this query requires, so
-  this gap stays open until the role is granted or a reviewed approval exists.
+- **Viva Engage TenantConfigurationAndRoles:** closed 2026-12-05. With the
+  capture account now a Global Administrator, `/main/admin` renders the Engage
+  admin center. The 2026-12-05 full-portfolio job run returned 200 for the
+  `TenantConfigurationAndRoles` GraphQL POST. The recipe now also navigates to
+  the read-only admin pages: roles, tenant settings, users, data export,
+  external networks, segmentation, brand center, information barriers,
+  campaigns and storyline settings.
+
+**Role-expansion restoration (2026-12-05).** Steps previously dropped for role
+reasons were restored as observe-only navigations after read-only live
+probes:
+
+- **Power Platform:** Advisor, Tenant settings, Resources, Security overview,
+  Data protection, Data policies, Identity and access, Copilot overview,
+  Copilot settings and Power Apps licensing. Monitor is excluded because it
+  calls `environments/getOrCreate`.
+- **Security Copilot:** Owner settings, Plugin settings, Role assignment,
+  Manage workspaces and Usage monitoring. The recipe never submits the
+  landing "Create a Security capacity" dialog.
+- **Teams:** the Meetings nav item now expands a group instead of navigating.
+  The step navigates directly to `/policies/meetings`.
+- **Still not restored:** the Apps inventory device drilldowns, because the
+  lab has no inventoried devices. The M365 admin Devices menu and `#/Edge`
+  are also not restored, because the product removed them.
 
 Reviewer notes for other workstreams:
 
