@@ -2,8 +2,12 @@
   "portal": "Security Copilot",
   "url": "https://securitycopilot.microsoft.com",
   "pageTarget": {
-    "matchHosts": ["securitycopilot.microsoft.com"],
-    "matchPathPrefixes": ["/"]
+    "matchHosts": [
+      "securitycopilot.microsoft.com"
+    ],
+    "matchPathPrefixes": [
+      "/"
+    ]
   },
   "noveltyStatus": {
     "status": "satisfied",
@@ -52,6 +56,21 @@
     "capture=build",
     "click-label-root=Get started",
     "wait-ms=6000",
-    "capture=builder"
+    "capture=builder",
+    "navigate=https://securitycopilot.microsoft.com/owner-settings",
+    "wait-ms=10000",
+    "capture=owner-settings",
+    "navigate=https://securitycopilot.microsoft.com/plugin-settings",
+    "wait-ms=10000",
+    "capture=plugin-settings",
+    "navigate=https://securitycopilot.microsoft.com/role-assignment",
+    "wait-ms=10000",
+    "capture=role-assignment",
+    "navigate=https://securitycopilot.microsoft.com/manage-workspaces",
+    "wait-ms=10000",
+    "capture=manage-workspaces",
+    "navigate=https://securitycopilot.microsoft.com/usage-monitoring",
+    "wait-ms=10000",
+    "capture=usage-monitoring"
   ]
 }

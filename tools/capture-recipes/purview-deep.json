@@ -72,6 +72,13 @@
     "wait-ms=6000",
     "reload=insider-risk-overview",
     "wait-ms=8000",
-    "capture=insider-risk-overview"
+    "capture=insider-risk-overview",
+    {
+      "type": "navigate",
+      "value": "https://purview.microsoft.com/insiderriskmgmt/policiespage",
+      "allowCanonicalRedirect": true
+    },
+    "wait-ms=8000",
+    "capture=insider-risk-policies"
   ]
 }
