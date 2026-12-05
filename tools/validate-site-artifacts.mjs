@@ -1,4 +1,4 @@
-import { access, readFile } from "node:fs/promises";
+import { access, readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 
 import { repoRoot } from "./spec-quality-lib.mjs";
@@ -84,7 +84,23 @@ for (const entry of catalog.specifications) {
 for (const route of ["/operations", "/coverage"]) {
   if (!await routeHtmlExists(route)) fail(`Built site is missing ${route}.`);
 }
-if (!await exists(path.join(buildDir, "_headers"))) fail("Built site is missing _headers for artifact CORS.");
+if (!await exists(path.join(buildDir, "_headers"))) fail("Built site is missing _headers for artifact CORS and asset caching.");
+else {
+  const headers = await readBuildFile("_headers");
+  // The Cloudflare rules apply to every asset in these directories, so fail
+  // the build if a non-fingerprinted file gets added to either directory.
+  for (const extension of ["js", "css"]) {
+    const directory = `assets/${extension}`;
+    const cacheRule = `/${directory}/*\n  Cache-Control: public, max-age=31536000, immutable`;
+    if (!headers.replace(/\r\n/gu, "\n").includes(cacheRule)) fail(`Built site is missing immutable cache rule for ${directory}.`);
+    const fingerprinted = new RegExp(`^.+\\.[a-f0-9]{8}\\.${extension}(?:\\.map|\\.LICENSE\\.txt)?$`, "u");
+    const entries = await readdir(path.join(buildDir, directory), { withFileTypes: true });
+    if (!entries.length) fail(`No built assets in ${directory}.`);
+    for (const entry of entries) {
+      if (!entry.isFile() || !fingerprinted.test(entry.name)) fail(`Cannot cache a non-fingerprinted asset as immutable: ${directory}/${entry.name}.`);
+    }
+  }
+}
 
 if (failures.length) {
   console.error(failures.map(message => `- ${message}`).join("\n"));

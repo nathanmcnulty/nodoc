@@ -67,8 +67,6 @@ export type GettingStartedGuide = {
 export const gitHubRepositoryUrl = "https://github.com/nathanmcnulty/nodoc";
 export const checkedInCollectionsTreeUrl =
   "https://github.com/nathanmcnulty/nodoc/tree/main/postman/collections";
-export const postmanWorkspaceUrl =
-  "https://www.postman.com/dolphinlabs/workspace/nodoc";
 export const publishedSiteUrl = "https://nodoc.nathanmcnulty.com";
 
 type ApiCatalogSeed = Omit<
@@ -601,22 +599,9 @@ export const accessModels: AccessModel[] = [
 ];
 
 const modeledOperationCount = apiCatalog.reduce((total, api) => total + api.operations, 0);
-const checkedInCollectionCount = apiCatalog.length;
-const standardizedNavigationCount = apiCatalog.filter(
-  (api) => api.quality?.navigationStandardized,
-).length;
-const remainingPlaceholderCount = apiCatalog.reduce(
-  (total, api) => total + (api.quality?.placeholderCount ?? 0),
-  0,
-);
-
 export const launchStats = [
-  { label: "Published specs", value: String(apiCatalog.length) },
-  { label: "Modeled operations", value: modeledOperationCount.toLocaleString() },
-  { label: "Standardized nav specs", value: String(standardizedNavigationCount) },
-  { label: "Remaining placeholders", value: remainingPlaceholderCount.toLocaleString() },
-  { label: "Access models", value: String(accessModels.length) },
-  { label: "Checked-in collections", value: String(checkedInCollectionCount) },
+  { label: "published specs", value: String(apiCatalog.length) },
+  { label: "documented operations", value: modeledOperationCount.toLocaleString("en-US") },
 ];
 
 export const quickStartSteps: QuickStartStep[] = [

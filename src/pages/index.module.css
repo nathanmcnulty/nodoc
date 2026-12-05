@@ -1,7 +1,5 @@
 .heroBanner {
-  padding: 5rem 0 4rem;
-  position: relative;
-  overflow: hidden;
+  padding: clamp(2.25rem, 5vw, 4.25rem) 0 clamp(1.75rem, 4vw, 3rem);
   background:
     radial-gradient(circle at top, rgba(64, 243, 157, 0.2), transparent 35%),
     linear-gradient(180deg, rgba(1, 42, 45, 0.08), transparent 100%);
@@ -16,16 +14,17 @@
 }
 
 .heroTitle {
-  max-width: 16ch;
+  max-width: 23ch;
   margin-bottom: 1rem;
-  font-size: clamp(2.6rem, 7vw, 4.75rem);
-  line-height: 0.98;
+  font-size: clamp(2.15rem, 5.5vw, 4.25rem);
+  line-height: 1.06;
+  text-wrap: balance;
 }
 
 .heroSubtitle {
-  max-width: 58rem;
+  max-width: 47rem;
   margin: 0 0 1.5rem;
-  font-size: 1.15rem;
+  font-size: clamp(1rem, 1.75vw, 1.15rem);
   line-height: 1.6;
 }
 
@@ -38,11 +37,10 @@
 
 .callout {
   max-width: 64rem;
-  padding: 1rem 1.25rem;
+  padding: 0.85rem 1rem;
   border: 1px solid var(--ifm-color-emphasis-300);
   border-radius: 1rem;
   background: rgba(255, 255, 255, 0.65);
-  backdrop-filter: blur(12px);
 }
 
 [data-theme="dark"] .callout {
@@ -50,8 +48,29 @@
 }
 
 .section,
-.sectionAlt {
+.sectionAlt,
+.catalogSection {
   padding: 2.5rem 0 3rem;
+}
+
+.catalogSection {
+  scroll-margin-top: calc(var(--ifm-navbar-height) + 0.75rem);
+}
+
+.catalogStats,
+.catalogLinks {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.25rem;
+  row-gap: 0.25rem;
+}
+
+.catalogLinks a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
 }
 
 .sectionAlt {
@@ -93,7 +112,6 @@
   color: var(--ifm-color-emphasis-700);
 }
 
-.statGrid,
 .cardGrid,
 .modelGrid,
 .principlesGrid {
@@ -101,12 +119,9 @@
   gap: 1rem;
 }
 
-.statGrid {
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-}
-
 .cardGrid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
 }
 
 .modelGrid,
@@ -114,32 +129,13 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.statCard,
 .apiCard,
 .modelCard,
 .principleCard {
   border: 1px solid var(--ifm-color-emphasis-300);
   border-radius: 1rem;
   background: var(--ifm-background-surface-color);
-  box-shadow: 0 18px 40px rgba(1, 42, 45, 0.06);
-}
-
-.statCard {
-  padding: 1.25rem;
-}
-
-.statValue {
-  display: block;
-  margin-bottom: 0.25rem;
-  color: var(--ifm-color-primary);
-  font-size: 2rem;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.statLabel {
-  color: var(--ifm-color-emphasis-700);
-  font-size: 0.95rem;
+  box-shadow: 0 4px 16px rgba(1, 42, 45, 0.06);
 }
 
 .apiCard,
@@ -150,29 +146,25 @@
 
 .apiCardHeader {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  align-items: flex-start;
-  gap: 1rem;
+  align-items: center;
+  gap: 0.45rem 0.75rem;
+  margin-bottom: 0.65rem;
 }
 
 .apiBadges {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
   gap: 0.5rem;
 }
 
-.apiFamily {
-  display: inline-block;
-  margin-bottom: 0.5rem;
-  color: var(--ifm-color-primary);
-  font-size: 0.85rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+.apiTitle {
+  min-width: 0;
+  margin-bottom: 0;
+  overflow-wrap: anywhere;
 }
 
-.apiTitle,
 .modelTitle {
   margin-bottom: 0.5rem;
 }
@@ -191,11 +183,16 @@
   margin-bottom: 1rem;
 }
 
-.qualitySummary {
-  margin-bottom: 1rem;
-  color: var(--ifm-color-emphasis-700);
-  font-size: 0.95rem;
-  line-height: 1.55;
+.cardDetails {
+  margin-top: 0.65rem;
+  border-top: 1px solid var(--ifm-color-emphasis-200);
+}
+
+.cardDetails summary {
+  cursor: pointer;
+  padding: 0.55rem 0;
+  min-height: 2.75rem;
+  font-weight: 600;
 }
 
 .detailList {
@@ -226,7 +223,7 @@
 }
 
 .highlightList {
-  margin: 0 0 1rem;
+  margin: 0;
   padding-left: 1.1rem;
 }
 
@@ -238,7 +235,30 @@
 .resourceRow {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+}
+
+.browseButton,
+.secondaryAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+}
+
+.secondaryAction {
+  padding: 0.35rem 0.15rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.cardActions a:focus-visible,
+.catalogLinks a:focus-visible,
+.cardDetails summary:focus-visible {
+  outline: 2px solid var(--ifm-color-primary);
+  outline-offset: 2px;
 }
 
 .modelPortals {
@@ -252,23 +272,16 @@
   line-height: 1.6;
 }
 
-@media screen and (max-width: 996px) {
-  .heroBanner {
-    padding: 3.5rem 0 2.5rem;
-  }
-
-  .statGrid,
+@media screen and (max-width: 720px) {
   .cardGrid,
   .modelGrid,
   .principlesGrid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
+}
 
-  .apiCardHeader {
-    flex-direction: column;
-  }
-
-  .apiBadges {
-    justify-content: flex-start;
+@media screen and (max-width: 540px) {
+  .browseButton {
+    flex-basis: 100%;
   }
 }
