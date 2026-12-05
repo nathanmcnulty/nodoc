@@ -9,9 +9,7 @@ import {
   accessModels,
   apiCatalog,
   checkedInCollectionsTreeUrl,
-  gitHubRepositoryUrl,
   launchStats,
-  postmanWorkspaceUrl,
   safeUsePrinciples,
 } from "../data/siteData";
 import styles from "./index.module.css";
@@ -39,25 +37,16 @@ function HomepageHeader(): ReactElement {
           Documenting undocumented Microsoft portal APIs
         </Heading>
         <p className={styles.heroSubtitle}>
-          Browse {apiCatalog.length} portal-backed specs covering Defender XDR, Exchange,
-          Teams, Intune, M365 Admin, SharePoint, M365 Apps, Power Platform, Purview, Purview Portal,
-          Viva, and Entra surfaces, with
-          checked-in Postman collections and launch-focused guidance on auth,
-          headers, and safe usage.
+          Browse OpenAPI references and download matching Postman collections for
+          Microsoft portals, including Defender XDR, Intune, Purview, and Entra.
         </p>
         <div className={styles.heroActions}>
-          <Link className="button button--primary button--lg" to="/getting-started">
-            Getting Started
+          <a className="button button--primary button--lg" href="#api-catalog">
+            Browse APIs
+          </a>
+          <Link className="button button--secondary button--lg" to="/getting-started">
+            Getting started
           </Link>
-          <a
-            className="button button--secondary button--lg"
-            href={postmanWorkspaceUrl}
-          >
-            Postman Workspace
-          </a>
-          <a className="button button--secondary button--lg" href={gitHubRepositoryUrl}>
-            GitHub Repo
-          </a>
         </div>
         <div className={styles.callout}>
           <strong>Use with care.</strong> These APIs are undocumented, unsupported
@@ -77,30 +66,28 @@ export default function Home(): ReactElement {
     >
       <HomepageHeader />
       <main>
-        <section className={styles.section}>
-          <div className="container">
-            <div className={styles.statGrid}>
-              {launchStats.map((stat) => (
-                <div key={stat.label} className={styles.statCard}>
-                  <span className={styles.statValue}>{stat.value}</span>
-                  <span className={styles.statLabel}>{stat.label}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section className={styles.section}>
+        <section
+          id="api-catalog"
+          className={styles.catalogSection}
+          aria-labelledby="api-catalog-heading"
+          tabIndex={-1}
+        >
           <div className="container">
             <div className={styles.sectionHeader}>
-              <Heading as="h2">Coverage</Heading>
-              <p>
-                Every published spec has a matching checked-in Postman collection
-                and is grouped below by portal family.{" "}
-                <Link to="/coverage">See which operations were recently observed</Link>{" "}
-                and where schemas or examples are still missing, or{" "}
-                <Link to="/operations">search every documented operation</Link>.
+              <Heading as="h2" id="api-catalog-heading">
+                API catalog
+              </Heading>
+              <p className={styles.catalogStats}>
+                {launchStats.map(({ label, value }) => (
+                  <span key={label}>
+                    <strong>{value}</strong> {label}
+                  </span>
+                ))}
               </p>
+              <div className={styles.catalogLinks}>
+                <Link to="/operations">Search operations</Link>
+                <Link to="/coverage">Review capture coverage</Link>
+              </div>
             </div>
             {apiCatalogByFamily.map(([family, familyApis]) => (
               <div key={family} className={styles.familyGroup}>
@@ -129,54 +116,61 @@ export default function Home(): ReactElement {
                       <p className={styles.apiSummary}>
                         <InlineCodeText text={api.summary} />
                       </p>
-                      <p className={styles.qualitySummary}>
-                        <strong>Quality:</strong>{" "}
-                        <InlineCodeText text={api.qualitySummary} />
-                      </p>
-                      <dl className={styles.detailList}>
-                        <div>
-                          <dt>Auth</dt>
-                          <dd>
-                            <InlineCodeText text={api.authModel} />
-                          </dd>
-                        </div>
-                        <div>
-                          <dt>Base URL</dt>
-                          <dd>
-                            <code>{api.baseUrl}</code>
-                          </dd>
-                        </div>
-                        <div>
-                          <dt>Collection</dt>
-                          <dd>
-                            <code>{api.collectionPath}</code>
-                          </dd>
-                        </div>
-                        <div>
-                          <dt>OpenAPI</dt>
-                          <dd>
-                            <code>{api.specPath}</code>
-                          </dd>
-                        </div>
-                      </dl>
-                      <ul className={styles.highlightList}>
-                        {api.highlights.map((highlight) => (
-                          <li key={highlight}>
-                            <InlineCodeText text={highlight} />
-                          </li>
-                        ))}
-                      </ul>
                       <div className={styles.cardActions}>
-                        <Link className="button button--primary button--sm" to={api.slug}>
+                        <Link
+                          className={`button button--primary ${styles.browseButton}`}
+                          to={api.slug}
+                          aria-label={`Browse spec: ${api.title}`}
+                        >
                           Browse spec
                         </Link>
-                        <a className="button button--secondary button--sm" href={api.specSourceUrl}>
+                        <a
+                          className={styles.secondaryAction}
+                          href={api.specSourceUrl}
+                          aria-label={`OpenAPI source for ${api.title}`}
+                        >
                           OpenAPI source
                         </a>
-                        <a className="button button--secondary button--sm" href={api.collectionDownloadUrl}>
+                        <a
+                          className={styles.secondaryAction}
+                          href={api.collectionDownloadUrl}
+                          aria-label={`Download collection for ${api.title}`}
+                        >
                           Download collection
                         </a>
                       </div>
+                      <details className={styles.cardDetails}>
+                        <summary aria-label={`Auth and coverage details for ${api.title}`}>
+                          Auth and coverage details
+                        </summary>
+                        <dl className={styles.detailList}>
+                          <div>
+                            <dt>Auth</dt>
+                            <dd>
+                              <InlineCodeText text={api.authModel} />
+                            </dd>
+                          </div>
+                          <div>
+                            <dt>Base URL</dt>
+                            <dd>
+                              <code>{api.baseUrl}</code>
+                            </dd>
+                          </div>
+                          <div>
+                            <dt>Quality</dt>
+                            <dd>
+                              <InlineCodeText text={api.qualitySummary} />
+                            </dd>
+                          </div>
+                        </dl>
+                        <ul className={styles.highlightList}>
+                          {api.highlights.map((highlight) => (
+                            <li key={highlight}>
+                              <InlineCodeText text={highlight} />
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
                     </article>
                   ))}
                 </div>
