@@ -53,6 +53,45 @@ test("static HTML shows inherited and overridden content without executable inpu
   assert.throws(() => renderOperationPreview(spec(), op, { ...options, full: "/" + String.fromCharCode(92) + "example.com" }), /internal URL/);
 });
 
+test("documented server URLs respect precedence and preserve authored base paths", () => {
+  const doc = spec();
+  const item = doc.paths[op.path];
+  doc.servers = [{ url: "https://document.example/apiproxy" }];
+  item.servers = [{ url: "https://path.example/{region}/v1" }];
+  item.get.servers = [{ url: "/relative/v2" }];
+  const render = () => renderOperationPreview(doc, op, options);
+  assert.match(render(), /Server:<\/strong> <code>\/relative\/v2<\/code>/);
+  assert.doesNotMatch(render(), /path\.example|document\.example/);
+  delete item.get.servers;
+  assert.match(render(), /https:\/\/path\.example\/\{region\}\/v1/);
+  assert.doesNotMatch(render(), /document\.example/);
+  delete item.servers;
+  assert.match(render(), /https:\/\/document\.example\/apiproxy/);
+});
+
+test("explicit empty or unusable server lists never invent or inherit a URL", () => {
+  const doc = spec();
+  const item = doc.paths[op.path];
+  const render = () => renderOperationPreview(doc, op, options);
+  assert.doesNotMatch(render(), />Servers?:/);
+  doc.servers = [{ url: "https://document.example" }];
+  item.servers = [];
+  assert.doesNotMatch(render(), />Servers?:|document\.example/);
+  item.servers = [{ url: "https://path.example" }];
+  item.get.servers = [];
+  assert.doesNotMatch(render(), />Servers?:|path\.example|document\.example/);
+  item.get.servers = [null, { url: 1 }, { url: " " }];
+  assert.doesNotMatch(render(), />Servers?:|path\.example|document\.example/);
+});
+
+test("alternative servers are escaped, deduplicated inert text", () => {
+  const doc = spec();
+  doc.servers = [{ url: "/relative?a=1&b=2" }, { url: "<img src=x>" }, { url: "/relative?a=1&b=2" }];
+  const html = renderOperationPreview(doc, op, options);
+  assert.ok(html.includes("<strong>Servers:</strong></p><ul><li><code>/relative?a=1&amp;b=2</code></li><li><code>&lt;img src=x&gt;</code></li></ul>"));
+  assert.doesNotMatch(html, /<img|href="\/relative/);
+});
+
 test("long schema excerpts and unknown shapes are labelled", () => {
   const doc = spec();
   doc.components.schemas.Example = { description: "x".repeat(4001) };
