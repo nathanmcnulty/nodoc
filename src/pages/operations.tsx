@@ -1,4 +1,5 @@
 import Link from "@docusaurus/Link";
+import { operationPreviewRoute } from "../utils/operation-preview-route.mjs";
 import { useHistory, useLocation } from "@docusaurus/router";
 import useBaseUrl, { useBaseUrlUtils } from "@docusaurus/useBaseUrl";
 import Heading from "@theme/Heading";
@@ -200,8 +201,9 @@ export default function Operations(): ReactElement {
             Find any documented operation
           </Heading>
           <p className={styles.pageIntro}>
-            Search by path, summary, operation ID, tag, or portal. Each result opens its section in the API
-            reference. Gap flags describe the checked-in documents only; they are not observations of portal
+            Search by path, summary, operation ID, tag, or portal. Defender XDR and Purview results open a
+            lightweight preview with a link to the full reference. Other results open the reference directly.
+            Gap flags describe the checked-in documents only; they are not observations of portal
             behavior. See <Link to="/coverage">coverage</Link> for reviewed observation snapshots.
           </p>
           <ul className={styles.downloads} aria-label="Machine-readable downloads">
@@ -304,7 +306,8 @@ export default function Operations(): ReactElement {
                       {visible.map((operation) => {
                         const spec = specsById.get(operation.specId);
                         const route = withBaseUrl(spec?.route ?? "/");
-                        const href = spec && operation.anchor ? `${route}#${operation.anchor}` : route;
+                        const preview = operationPreviewRoute(operation);
+                        const href = preview ? withBaseUrl(preview) : spec && operation.anchor ? `${route}#${operation.anchor}` : route;
                         return (
                           <tr key={`${operation.specId} ${operation.method} ${operation.path}`}>
                             <td>
@@ -316,7 +319,7 @@ export default function Operations(): ReactElement {
                               </a>
                               {operation.summary ? <span className={styles.summary}>{operation.summary}</span> : null}
                               {operation.deprecated ? <span className={styles.deprecated}>Deprecated</span> : null}
-                              {!operation.anchor ? (
+                              {!preview && !operation.anchor ? (
                                 <span className={styles.muted}> Opens the specification page; this path has no stable section link.</span>
                               ) : null}
                             </td>

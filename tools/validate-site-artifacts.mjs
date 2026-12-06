@@ -2,6 +2,7 @@ import { access, readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 
 import { repoRoot } from "./spec-quality-lib.mjs";
+import { operationPreviewRoute } from "../src/utils/operation-preview-route.mjs";
 import { assertOperationIndexShape, operationIndexPath, sha256 } from "./site-artifacts.mjs";
 
 const buildDir = path.resolve(repoRoot, process.argv[2] ?? "build");
@@ -77,6 +78,27 @@ for (const operation of published.operations) {
   }
 }
 
+const previews = new Set();
+for (const operation of committed.operations) {
+  const route = operationPreviewRoute(operation);
+  if (!route) continue;
+  const file = route.slice(1) + ".html";
+  if (previews.has(file)) fail(`Duplicate preview route: ${route}.`);
+  previews.add(file);
+  if (!await exists(path.join(buildDir, file))) {
+    fail(`Missing static operation preview: ${route}.`);
+    continue;
+  }
+  const html = await readBuildFile(file);
+  if (/<(?:script|iframe|link)\b/i.test(html)) fail(`Preview requires external or executable resources: ${route}.`);
+  if (Buffer.byteLength(html, "utf8") > 64 * 1024) fail(`Preview exceeds 64 KiB: ${route}.`);
+}
+if (previews.size) {
+  const emitted = await readdir(path.join(buildDir, "operation"), { recursive: true, withFileTypes: true }).catch(() => []);
+  const files = emitted.filter(entry => entry.isFile());
+  if (files.length !== previews.size) fail(`Expected ${previews.size} static operation preview files; found ${files.length}.`);
+}
+
 const llms = await readBuildFile("llms.txt");
 for (const entry of catalog.specifications) {
   if (!llms.includes(`](${entry.page})`)) fail(`llms.txt does not link ${entry.specId}.`);
@@ -106,4 +128,4 @@ if (failures.length) {
   console.error(failures.map(message => `- ${message}`).join("\n"));
   process.exit(1);
 }
-console.log(`Validated ${catalog.specifications.length} OpenAPI downloads, ${published.operations.length} indexed operations, and llms.txt in ${path.relative(repoRoot, buildDir) || "."}.`);
+console.log(`Validated ${catalog.specifications.length} OpenAPI downloads, ${published.operations.length} indexed operations, ${previews.size} static operation previews, and llms.txt in ${path.relative(repoRoot, buildDir) || "."}.`);

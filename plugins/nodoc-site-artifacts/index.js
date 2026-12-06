@@ -1,5 +1,5 @@
 /**
- * Publishes machine-readable site artifacts after the static build:
+ * Publishes machine-readable site artifacts and static operation previews:
  * per-specification OpenAPI JSON downloads, a catalog, the operation index,
  * and llms.txt. The specification tooling is ESM, so it is imported lazily.
  */
@@ -24,12 +24,17 @@ module.exports = function nodocSiteArtifacts(context) {
         siteUrl: siteConfig.url,
         baseUrl: siteConfig.baseUrl,
       });
-      for (const [relativePath, text] of files) {
+      const { buildOperationPreviewFiles } = await import(
+        pathToFileURL(path.join(context.siteDir, "tools", "operation-previews.mjs")).href
+      );
+      const previews = buildOperationPreviewFiles({ specifications, operationIndex, baseUrl: siteConfig.baseUrl });
+      for (const [relativePath, text] of [...files, ...previews]) {
         const target = path.join(outDir, ...relativePath.split("/"));
         await fsp.mkdir(path.dirname(target), { recursive: true });
         await fsp.writeFile(target, text, "utf8");
       }
       logger.info`[nodoc] number=${files.size} machine-readable site artifacts written`;
+      logger.info`[nodoc] number=${previews.size} static operation previews written`;
     },
   };
 };
