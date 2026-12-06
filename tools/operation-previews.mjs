@@ -29,6 +29,14 @@ const safeUrl = url => {
   if (!/^\/(?![\\/])/.test(url)) throw Error("Preview requires an internal URL");
   return escape(url);
 };
+function documentedServers(servers) {
+  if (!Array.isArray(servers)) return "";
+  const urls = [...new Set(servers.map(server => server?.url)
+    .filter(url => typeof url === "string" && url.trim()))];
+  if (!urls.length) return "";
+  if (urls.length === 1) return `<p><strong>Server:</strong> <code>${escape(urls[0])}</code></p>`;
+  return `<p><strong>Servers:</strong></p><ul>${urls.map(url => `<li><code>${escape(url)}</code></li>`).join("")}</ul>`;
+}
 function mediaTypes(document, content = {}) {
   return Object.entries(content ?? {}).map(([type, data]) => {
     const schema = localRef(document, data?.schema);
@@ -93,6 +101,7 @@ export function renderOperationPreview(document, entry, { title, home, search, f
 <p class="kicker">${escape(title)} · Operation</p>
 <h1>${escape(name)}</h1>
 <p class="path"><code>${escape(entry.method)} ${escape(entry.path)}</code></p>
+${documentedServers(operation.servers ?? pathItem.servers ?? document.servers)}
 <div class="links"><a class="link-primary" href="${safeUrl(full)}">Open full reference</a><a href="${safeUrl(download)}">Download OpenAPI</a></div>
 <p class="kicker">Community documentation for an undocumented interface. This page shows authored contract details; it does not run requests.</p>
 ${operation.deprecated === true ? "<p><strong>Deprecated operation</strong></p>" : ""}
