@@ -2,6 +2,7 @@ import { access, readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 
 import { repoRoot } from "./spec-quality-lib.mjs";
+import { buildSearchDataFiles } from "./operation-search-data.mjs";
 import { operationPreviewRoute } from "../src/utils/operation-preview-route.mjs";
 import { assertOperationIndexShape, operationIndexPath, sha256 } from "./site-artifacts.mjs";
 
@@ -110,6 +111,11 @@ for (const spec of committed.specs) {
   if (!home.includes(`href="${spec.route}"`)) {
     fail(`Homepage is missing the full reference shortcut for ${spec.specId}.`);
   }
+}
+
+for (const [file, expected] of buildSearchDataFiles(committed)) {
+  const actual = await readBuildFile(file).catch(() => null);
+  if (actual !== expected) fail(`Missing or stale operation search data: ${file}.`);
 }
 
 const llms = await readBuildFile("llms.txt");
