@@ -4,7 +4,7 @@ import { useHistory, useLocation } from "@docusaurus/router";
 import useBaseUrl, { useBaseUrlUtils } from "@docusaurus/useBaseUrl";
 import Heading from "@theme/Heading";
 import Layout from "@theme/Layout";
-import { useEffect, useMemo, useState, type FormEvent, type ReactElement } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactElement } from "react";
 
 import styles from "./operations.module.css";
 
@@ -32,6 +32,9 @@ type IndexedOperation = {
 };
 
 type OperationIndex = {
+  scope: string;
+  methods: string[];
+  totalOperations: number;
   specs: IndexedSpec[];
   operations: IndexedOperation[];
 };
@@ -107,8 +110,9 @@ function GapBadges({ operation }: { operation: IndexedOperation }): ReactElement
 export default function Operations(): ReactElement {
   const location = useLocation();
   const history = useHistory();
-  const [index, setIndex] = useState<OperationIndex | null>(null);
-  const [loadError, setLoadError] = useState(false);
+  const cache = useRef(new Map<string, OperationIndex>());
+  const [request, setRequest] = useState<{ spec: string; result: OperationIndex | null } | null>(null);
+  const [metadata, setMetadata] = useState<Pick<OperationIndex, "specs" | "methods"> | null>(null);
   const filters = useMemo(() => readFilters(location.search), [location.search]);
   const [query, setQuery] = useState(filters.q);
   const catalogUrl = useBaseUrl("/openapi/index.json");
@@ -116,19 +120,42 @@ export default function Operations(): ReactElement {
   const llmsUrl = useBaseUrl("/llms.txt");
   const { withBaseUrl } = useBaseUrlUtils();
 
+  const spec = filters.spec;
+  const searchDataRoot = useBaseUrl("/operation-search/v1");
+  const index = request?.spec === spec ? request.result : null;
+  const loadError = request?.spec === spec && request.result === null;
+
   useEffect(() => {
-    let active = true;
-    import("../generated/operationIndex.json")
-      .then((module) => {
-        if (active) setIndex((module.default ?? module) as unknown as OperationIndex);
-      })
-      .catch(() => {
-        if (active) setLoadError(true);
-      });
-    return () => {
-      active = false;
+    const saved = cache.current.get(spec) ?? cache.current.get("");
+    if (saved) {
+      setRequest({ spec, result: saved });
+      return;
+    }
+    const controller = new AbortController();
+    const { signal } = controller;
+    const fetchIndex = async () => {
+      let scope = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(spec) ? spec : "";
+      let response = await fetch(searchDataRoot + (scope ? `/spec-${scope}.json` : "/all.json"), { signal });
+      if (scope && response.status === 404) {
+        // Old or unknown spec filters retain the normal empty-results behavior.
+        scope = "";
+        response = await fetch(searchDataRoot + "/all.json", { signal });
+      }
+      if (!response.ok) throw new Error(`Search data returned ${response.status}`);
+      const data: OperationIndex = await response.json();
+      if (data.scope !== scope || !Number.isInteger(data.totalOperations) || !Array.isArray(data.specs) || !Array.isArray(data.methods) || !Array.isArray(data.operations)) {
+        throw new Error("Mismatched operation search data");
+      }
+      if (signal.aborted) return;
+      cache.current.set(scope, data);
+      setMetadata({ specs: data.specs, methods: data.methods });
+      setRequest({ spec, result: data });
     };
-  }, []);
+    void fetchIndex().catch(() => {
+      if (!signal.aborted) setRequest({ spec, result: null });
+    });
+    return () => controller.abort();
+  }, [spec, searchDataRoot]);
 
   useEffect(() => {
     setQuery(filters.q);
@@ -161,10 +188,7 @@ export default function Operations(): ReactElement {
       })),
     [index, specsById],
   );
-  const methods = useMemo(
-    () => [...new Set((index?.operations ?? []).map((operation) => operation.method))].sort(),
-    [index],
-  );
+  const methods = metadata?.methods ?? [];
 
   const results = useMemo(() => {
     const terms = filters.q.toLowerCase().split(/\s+/u).filter(Boolean);
@@ -240,7 +264,7 @@ export default function Operations(): ReactElement {
               <span>Specification</span>
               <select value={filters.spec} onChange={(event) => update({ spec: event.target.value })}>
                 <option value="">All specifications</option>
-                {(index?.specs ?? []).map((spec) => (
+                {(metadata?.specs ?? []).map((spec) => (
                   <option key={spec.specId} value={spec.specId}>
                     {spec.title} ({count(spec.operationCount)})
                   </option>
@@ -287,8 +311,8 @@ export default function Operations(): ReactElement {
                 {results.length
                   ? `Showing ${count(firstShown)}–${count(firstShown + visible.length - 1)} of ${count(results.length)} operations`
                   : "No operations match these filters."}
-                {results.length !== index.operations.length
-                  ? ` (filtered from ${count(index.operations.length)})`
+                {results.length !== index.totalOperations
+                  ? ` (filtered from ${count(index.totalOperations)})`
                   : ` across ${count(index.specs.length)} specifications`}
               </p>
               {visible.length ? (

@@ -28,7 +28,11 @@ module.exports = function nodocSiteArtifacts(context) {
         pathToFileURL(path.join(context.siteDir, "tools", "operation-previews.mjs")).href
       );
       const previews = buildOperationPreviewFiles({ specifications, operationIndex, baseUrl: siteConfig.baseUrl });
-      for (const [relativePath, text] of [...files, ...previews]) {
+      const { buildSearchDataFiles } = await import(
+        pathToFileURL(path.join(context.siteDir, "tools", "operation-search-data.mjs")).href
+      );
+      const search = buildSearchDataFiles(operationIndex);
+      for (const [relativePath, text] of [...files, ...previews, ...search]) {
         const target = path.join(outDir, ...relativePath.split("/"));
         await fsp.mkdir(path.dirname(target), { recursive: true });
         await fsp.writeFile(target, text, "utf8");
