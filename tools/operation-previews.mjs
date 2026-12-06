@@ -90,11 +90,11 @@ export function renderOperationPreview(document, entry, { title, home, search, f
 <body>
 <header><nav class="wrap" aria-label="Nodoc"><a class="brand" href="${safeUrl(home)}">nodoc</a><a href="${safeUrl(search)}">Operations</a></nav></header>
 <main class="wrap">
-<p class="kicker">${escape(title)} · Operation preview</p>
+<p class="kicker">${escape(title)} · Operation</p>
 <h1>${escape(name)}</h1>
 <p class="path"><code>${escape(entry.method)} ${escape(entry.path)}</code></p>
 <div class="links"><a class="link-primary" href="${safeUrl(full)}">Open full reference</a><a href="${safeUrl(download)}">Download OpenAPI</a></div>
-<p class="kicker">Community documentation for an undocumented interface. This preview shows authored contract details; it does not run requests.</p>
+<p class="kicker">Community documentation for an undocumented interface. This page shows authored contract details; it does not run requests.</p>
 ${operation.deprecated === true ? "<p><strong>Deprecated operation</strong></p>" : ""}
 ${paragraph(operation.description)}
 <h2>Parameters</h2>
@@ -115,7 +115,7 @@ export function buildOperationPreviewFiles({ specifications, operationIndex, bas
   const base = baseUrl.replace(/\/+$/u, "");
   for (const operation of operationIndex.operations) {
     const url = operationPreviewRoute(operation);
-    if (!url) continue;
+    if (!url) throw Error(`Invalid operation preview specification ID: ${operation.specId}`);
     const file = url.slice(1) + ".html";
     if (files.has(file)) throw Error(`Duplicate operation preview URL: ${url}`);
     const spec = specs.get(operation.specId);
@@ -123,7 +123,7 @@ export function buildOperationPreviewFiles({ specifications, operationIndex, bas
     files.set(file, renderOperationPreview(docs.get(operation.specId), operation, {
       title: spec.title,
       home: `${base}/`,
-      search: `${base}/operations`,
+      search: `${base}/operations?spec=${operation.specId}`,
       full: `${base}${spec.route}${operation.anchor ? `#${operation.anchor}` : ""}`,
       download: `${base}/openapi/${operation.specId}.json`,
     }));

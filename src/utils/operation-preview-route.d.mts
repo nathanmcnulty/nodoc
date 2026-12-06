@@ -3,3 +3,5 @@ export function operationPreviewRoute(operation: {
   method: string;
   path: string;
 }): string | null;
+
+export function operationSearchRoute(specPath: string): string | null;

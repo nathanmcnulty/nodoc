@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { operationPreviewRoute } from "../../src/utils/operation-preview-route.mjs";
+import { operationPreviewRoute, operationSearchRoute } from "../../src/utils/operation-preview-route.mjs";
 import { buildOperationPreviewFiles, renderOperationPreview } from "../operation-previews.mjs";
 
 const op = { specId: "purview", method: "GET", path: "/x//{id}", anchor: "tag/read/GET/x" };
@@ -33,7 +33,11 @@ test("preview keys preserve exact path and do not depend on operation IDs or Sca
   assert.equal(route, operationPreviewRoute({ ...op, operationId: "changed", anchor: null }));
   assert.notEqual(route, operationPreviewRoute({ ...op, path: "/x/{id}" }));
   assert.notEqual(route, operationPreviewRoute({ ...op, method: "POST" }));
-  assert.equal(operationPreviewRoute({ ...op, specId: "teams" }), null);
+  assert.match(operationPreviewRoute({ ...op, specId: "teams" }), /^\/operation\/teams\/[a-f0-9]{16}$/);
+  assert.equal(operationPreviewRoute({ ...op, specId: ".." }), null);
+  assert.equal(operationPreviewRoute({ ...op, specId: "teams/version" }), null);
+  assert.equal(operationPreviewRoute({ specId: "defender-xdr", method: "GET", path: "/aatp/api/alertthresholds/withExpiry" }), "/operation/defender-xdr/f936e08fe0269a30");
+  assert.equal(operationPreviewRoute({ specId: "purview", method: "GET", path: "/adtsch/AuditEnabled" }), "/operation/purview/3f71f517e9d60cf0");
 });
 
 test("static HTML shows inherited and overridden content without executable inputs", () => {
@@ -57,18 +61,26 @@ test("long schema excerpts and unknown shapes are labelled", () => {
   assert.match(renderOperationPreview(doc, op, options), /No schema documented or the reference is unavailable/);
 });
 
-test("the publisher emits only pilot routes and supports base URLs and missing anchors", () => {
+test("the publisher supports base URLs and missing Scalar anchors", () => {
   const withoutAnchor = { ...op, anchor: null };
   const args = {
     specifications: [{ specId: "purview", specification: spec() }],
-    operationIndex: { specs: [{ specId: "purview", title: "Fixture", route: "/purview" }], operations: [{ ...op, specId: "teams" }, withoutAnchor] },
+    operationIndex: { specs: [{ specId: "purview", title: "Fixture", route: "/purview" }], operations: [withoutAnchor] },
     baseUrl: "/nodoc/",
   };
   const files = buildOperationPreviewFiles(args);
   assert.equal(files.size, 1);
   const page = files.get(operationPreviewRoute(op).slice(1) + ".html");
   assert.match(page, /href="\/nodoc\/purview"/);
+  assert.match(page, /href="\/nodoc\/operations\?spec=purview"/);
   assert.match(page, /href="\/nodoc\/openapi\/purview\.json"/);
   args.operationIndex.operations.push(op);
   assert.throws(() => buildOperationPreviewFiles(args), /Duplicate operation preview URL/);
+});
+
+test("catalog shortcuts use the inventory ID, not the title or Scalar slug", () => {
+  assert.equal(operationSearchRoute("specifications/nodoc-exchange-beta/specification/openapi.yml"), "/operations?spec=exchange-beta");
+  assert.equal(operationSearchRoute("specifications/nodoc-entra-b2c/specification/openapi.yaml"), "/operations?spec=entra-b2c");
+  assert.equal(operationSearchRoute("specifications/nodoc-teams/../openapi.json"), null);
+  assert.equal(operationSearchRoute(""), null);
 });
