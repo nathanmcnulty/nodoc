@@ -1,4 +1,5 @@
 import Link from "@docusaurus/Link";
+import { useBaseUrlUtils } from "@docusaurus/useBaseUrl";
 import Layout from "@theme/Layout";
 import Heading from "@theme/Heading";
 import type { ReactElement } from "react";
@@ -11,7 +12,9 @@ import {
   checkedInCollectionsTreeUrl,
   launchStats,
   safeUsePrinciples,
+  type ApiCatalogItem,
 } from "../data/siteData";
+import { operationSearchRoute } from "../utils/operation-preview-route.mjs";
 import styles from "./index.module.css";
 
 const apiCatalogByFamily = Array.from(
@@ -55,6 +58,45 @@ function HomepageHeader(): ReactElement {
         </div>
       </div>
     </header>
+  );
+}
+
+function CatalogActions({ api }: { api: ApiCatalogItem }): ReactElement {
+  const browse = operationSearchRoute(api.specPath);
+  const { withBaseUrl } = useBaseUrlUtils();
+  return (
+    <div className={styles.cardActions}>
+      <Link
+        className={`button button--primary ${styles.browseButton}`}
+        to={browse ?? api.slug}
+        aria-label={browse ? `Browse operations: ${api.title}` : `Browse spec: ${api.title}`}
+      >
+        {browse ? "Browse operations" : "Browse spec"}
+      </Link>
+      {browse && (
+        <a
+          className={styles.secondaryAction}
+          href={withBaseUrl(api.slug)}
+          aria-label={`Full API reference for ${api.title}`}
+        >
+          Full API reference
+        </a>
+      )}
+      <a
+        className={styles.secondaryAction}
+        href={api.specSourceUrl}
+        aria-label={`OpenAPI source for ${api.title}`}
+      >
+        OpenAPI source
+      </a>
+      <a
+        className={styles.secondaryAction}
+        href={api.collectionDownloadUrl}
+        aria-label={`Download collection for ${api.title}`}
+      >
+        Download collection
+      </a>
+    </div>
   );
 }
 
@@ -116,29 +158,7 @@ export default function Home(): ReactElement {
                       <p className={styles.apiSummary}>
                         <InlineCodeText text={api.summary} />
                       </p>
-                      <div className={styles.cardActions}>
-                        <Link
-                          className={`button button--primary ${styles.browseButton}`}
-                          to={api.slug}
-                          aria-label={`Browse spec: ${api.title}`}
-                        >
-                          Browse spec
-                        </Link>
-                        <a
-                          className={styles.secondaryAction}
-                          href={api.specSourceUrl}
-                          aria-label={`OpenAPI source for ${api.title}`}
-                        >
-                          OpenAPI source
-                        </a>
-                        <a
-                          className={styles.secondaryAction}
-                          href={api.collectionDownloadUrl}
-                          aria-label={`Download collection for ${api.title}`}
-                        >
-                          Download collection
-                        </a>
-                      </div>
+                      <CatalogActions api={api} />
                       <details className={styles.cardDetails}>
                         <summary aria-label={`Auth and coverage details for ${api.title}`}>
                           Auth and coverage details

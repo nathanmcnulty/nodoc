@@ -81,7 +81,10 @@ for (const operation of published.operations) {
 const previews = new Set();
 for (const operation of committed.operations) {
   const route = operationPreviewRoute(operation);
-  if (!route) continue;
+  if (!route) {
+    fail(`Invalid specification ID for static operation page: ${operation.specId}.`);
+    continue;
+  }
   const file = route.slice(1) + ".html";
   if (previews.has(file)) fail(`Duplicate preview route: ${route}.`);
   previews.add(file);
@@ -97,6 +100,16 @@ if (previews.size) {
   const emitted = await readdir(path.join(buildDir, "operation"), { recursive: true, withFileTypes: true }).catch(() => []);
   const files = emitted.filter(entry => entry.isFile());
   if (files.length !== previews.size) fail(`Expected ${previews.size} static operation preview files; found ${files.length}.`);
+}
+
+const home = await readBuildFile("index.html");
+for (const spec of committed.specs) {
+  if (!home.includes(`href="/operations?spec=${spec.specId}"`)) {
+    fail(`Homepage is missing the operations shortcut for ${spec.specId}.`);
+  }
+  if (!home.includes(`href="${spec.route}"`)) {
+    fail(`Homepage is missing the full reference shortcut for ${spec.specId}.`);
+  }
 }
 
 const llms = await readBuildFile("llms.txt");

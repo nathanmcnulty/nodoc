@@ -1,6 +1,6 @@
 // The renderer and search UI must agree on stable routes without a browser manifest.
 export function operationPreviewRoute({ specId, method, path }) {
-  if (specId !== "defender-xdr" && specId !== "purview") return null;
+  if (typeof specId !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(specId)) return null;
   const identity = JSON.stringify([specId, method, path]);
   let hash = 0xcbf29ce484222325n;
   for (const byte of new TextEncoder().encode(identity)) {
@@ -8,4 +8,10 @@ export function operationPreviewRoute({ specId, method, path }) {
   }
   // A collision is rejected by the build; this is a URL key, not a security hash.
   return `/operation/${specId}/${hash.toString(16).padStart(16, "0")}`;
+}
+
+// Select the same IDs that the site inventory assigns to specification folders.
+export function operationSearchRoute(specPath) {
+  const id = /^specifications\/nodoc-([a-z0-9]+(?:-[a-z0-9]+)*)\/specification\/openapi\.(?:ya?ml|json)$/u.exec(specPath)?.[1];
+  return id ? `/operations?spec=${id}` : null;
 }

@@ -201,8 +201,8 @@ export default function Operations(): ReactElement {
             Find any documented operation
           </Heading>
           <p className={styles.pageIntro}>
-            Search by path, summary, operation ID, tag, or portal. Defender XDR and Purview results open a
-            lightweight preview with a link to the full reference. Other results open the reference directly.
+            Search by path, summary, operation ID, tag, or portal. Results open a lightweight operation page
+            with a link to the full API reference.
             Gap flags describe the checked-in documents only; they are not observations of portal
             behavior. See <Link to="/coverage">coverage</Link> for reviewed observation snapshots.
           </p>
