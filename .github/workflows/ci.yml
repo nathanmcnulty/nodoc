@@ -224,10 +224,11 @@ jobs:
         run: npm run generate:postman -- --check
 
       - name: Build site
-        run: npm run build
+        # This checkout already generated and checked the inputs above.
+        run: ./node_modules/.bin/docusaurus build
 
       - name: Validate published site artifacts
         run: npm run validate:site-artifacts
 
       - name: Typecheck
-        run: npm run typecheck
+        run: ./node_modules/.bin/tsc
