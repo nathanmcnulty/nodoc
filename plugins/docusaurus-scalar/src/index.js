@@ -441,69 +441,35 @@ function collapseSingleItemDropdowns(context) {
   });
 }
 
-function escapeHtml(value) {
-  return String(value)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
+const API_MENU_CLASS = "nodoc-api-menu";
 
-const GROUPED_NAV_CLASS = "nodoc-api-menu";
+function addApiMenu(context, contentItems, label) {
+  const references = contentItems
+    .filter((item) => item.nav?.label && item.route?.route)
+    .map((item) => ({
+      label: item.nav.label,
+      to: item.route.route,
+      className: `${API_MENU_CLASS}__reference`,
+    }))
+    .sort((left, right) => left.label.localeCompare(right.label, "en"));
 
-// One dropdown keeps the navbar usable as specifications are added. Categories
-// with several specifications get a heading; single-spec categories stay links.
-function buildGroupedNavItem(contentItems, label) {
-  const groups = new Map();
-  for (const contentItem of contentItems) {
-    if (!contentItem.nav?.label || !contentItem.route?.route) {
-      continue;
-    }
-    const key = contentItem.nav.category || contentItem.nav.label;
-    if (!groups.has(key)) {
-      groups.set(key, []);
-    }
-    groups.get(key).push({
-      label: contentItem.nav.label,
-      to: contentItem.route.route,
-    });
-  }
-
-  const items = [];
-  for (const [key, entries] of [...groups].sort(([left], [right]) =>
-    left.localeCompare(right)
-  )) {
-    entries.sort((left, right) => left.label.localeCompare(right.label));
-    if (entries.length > 1) {
-      items.push({
-        type: "html",
-        value: `<span>${escapeHtml(key)}</span>`,
-        className: `${GROUPED_NAV_CLASS}__heading`,
-      });
-    }
-    for (const entry of entries) {
-      items.push({
-        ...entry,
-        className: entries.length > 1 ? `${GROUPED_NAV_CLASS}__nested` : undefined,
-      });
-    }
-  }
-
-  return {
-    type: "dropdown",
-    label,
-    position: "left",
-    className: GROUPED_NAV_CLASS,
-    items,
-  };
-}
-
-function addGroupedNav(context, contentItems, label) {
   const navBar = context.siteConfig.themeConfig.navbar;
   navBar.items = [
-    buildGroupedNavItem(contentItems, label),
-    ...navBar.items.filter((navItem) => navItem.className !== GROUPED_NAV_CLASS),
+    {
+      type: "dropdown",
+      label,
+      position: "left",
+      className: API_MENU_CLASS,
+      items: [
+        {
+          label: "Browse all APIs",
+          to: "/#api-catalog",
+          className: `${API_MENU_CLASS}__catalog`,
+        },
+        ...references,
+      ],
+    },
+    ...navBar.items.filter((navItem) => navItem.className !== API_MENU_CLASS),
   ];
 }
 
@@ -575,7 +541,7 @@ const ScalarDocusaurus = (context, userOptions) => {
         }
       }
       if (options.nav?.group?.label) {
-        addGroupedNav(context, content, options.nav.group.label);
+        addApiMenu(context, content, options.nav.group.label);
       } else {
         collapseSingleItemDropdowns(context);
       }
