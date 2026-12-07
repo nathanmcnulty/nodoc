@@ -160,38 +160,33 @@ html[data-theme="dark"] .icon--github:before {
   color: var(--method-color, var(--scalar-color-1)) !important;
 }
 
-/* Grouped API reference menu. The class lands on the toggle link, so the menu is its sibling. */
+/* Docusaurus renders the desktop menu next to its toggle, and a native list on mobile. */
 .nodoc-api-menu + .dropdown__menu {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.125rem 0.5rem;
+  width: 28rem;
   max-height: min(70vh, 36rem);
   overflow-y: auto;
-  min-width: 15rem;
 }
 
-.dropdown__menu .nodoc-api-menu__heading {
-  padding: 0.35rem 0.75rem 0.15rem;
-  font-size: 0.72rem;
+.nodoc-api-menu + .dropdown__menu > li:first-child {
+  grid-column: 1 / -1;
+  padding-bottom: 0.375rem;
+  margin-bottom: 0.25rem;
+  border-bottom: 1px solid var(--ifm-color-emphasis-200);
+}
+
+.dropdown__link.nodoc-api-menu__catalog,
+.dropdown__link.nodoc-api-menu__reference {
+  white-space: normal;
+}
+
+.nodoc-api-menu__catalog {
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--ifm-color-emphasis-600);
-  pointer-events: none;
 }
 
-.dropdown__menu .nodoc-api-menu__heading:not(:first-child) {
-  margin-top: 0.35rem;
-  border-top: 1px solid var(--ifm-color-emphasis-200);
-  padding-top: 0.5rem;
-}
-
-.dropdown__link.nodoc-api-menu__nested {
-  padding-left: 1.25rem;
-}
-
-.menu__list-item.nodoc-api-menu__heading {
-  padding: 0.5rem var(--ifm-menu-link-padding-horizontal) 0.1rem;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--ifm-color-emphasis-600);
+.menu__link.nodoc-api-menu__catalog,
+.menu__link.nodoc-api-menu__reference {
+  min-height: 44px;
 }
