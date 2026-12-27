@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import YAML from "yaml";
 
@@ -8,17 +9,38 @@ import { buildGraphContractIndex } from "./graph-telemetry.mjs";
 
 const repository = "microsoftgraph/msgraph-metadata";
 const maxContractBytes = 80 * 1024 * 1024;
+const retryDelaysMs = [500, 1000];
+const maxRetryWaitMs = 2000;
 
 function sha256(value) {
   return createHash("sha256").update(value).digest("hex");
 }
 
-async function fetchBytes(fetchImpl, url) {
-  const response = await fetchImpl(url, { headers: { Accept: "application/vnd.github+json", "User-Agent": "nodoc-graph-contract-sync" } });
-  if (!response.ok) throw new Error(`Graph contract source returned HTTP ${response.status}.`);
-  const bytes = Buffer.from(await response.arrayBuffer());
-  if (bytes.length === 0 || bytes.length > maxContractBytes) throw new Error("Graph contract source has an invalid byte length.");
-  return bytes;
+function retryAfterMs(value) {
+  if (value == null) return 0;
+  if (/^\d+$/u.test(value)) return Number(value) * 1000;
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime()) || date.toUTCString() !== value) return Infinity;
+  return date.getTime() - Date.now();
+}
+
+async function fetchBytes(fetchImpl, url, sleep) {
+  let remainingMs = maxRetryWaitMs;
+  for (let attempt = 0; ; attempt++) {
+    const response = await fetchImpl(url, { headers: { Accept: "application/vnd.github+json", "User-Agent": "nodoc-graph-contract-sync" } });
+    if (response.ok) {
+      const bytes = Buffer.from(await response.arrayBuffer());
+      if (bytes.length === 0 || bytes.length > maxContractBytes) throw new Error("Graph contract source has an invalid byte length.");
+      return bytes;
+    }
+    try { await response.body?.cancel(); } catch { /* Preserve the source HTTP error. */ }
+    const error = new Error(`Graph contract source returned HTTP ${response.status}.`);
+    if (![502, 503, 504].includes(response.status) || attempt >= retryDelaysMs.length) throw error;
+    const waitMs = Math.max(retryDelaysMs[attempt], retryAfterMs(response.headers?.get("Retry-After")));
+    if (waitMs > remainingMs) throw error;
+    remainingMs -= waitMs;
+    await sleep(waitMs);
+  }
 }
 
 function validateCommit(commitSha) {
@@ -42,7 +64,7 @@ async function loadContractPin(pinnedSpec) {
   return pin;
 }
 
-export async function syncGraphContracts({ outputDir, fetchImpl = fetch, pinnedSpec = null, commitSha = null,
+export async function syncGraphContracts({ outputDir, fetchImpl = fetch, sleep = delay, pinnedSpec = null, commitSha = null,
   githubToken = process.env.NODOC_GITHUB_API_TOKEN || null } = {}) {
   if (!outputDir) throw new Error("Graph contract synchronization requires outputDir.");
   const pin = pinnedSpec ? await loadContractPin(pinnedSpec) : null;
@@ -63,7 +85,7 @@ export async function syncGraphContracts({ outputDir, fetchImpl = fetch, pinnedS
   const contracts = [], outputs = [];
   for (const version of ["v1.0", "beta"]) {
     const sourceUrl = `https://raw.githubusercontent.com/${repository}/${commitSha}/openapi/${version}/openapi.yaml`;
-    const bytes = await fetchBytes(fetchImpl, sourceUrl);
+    const bytes = await fetchBytes(fetchImpl, sourceUrl, sleep);
     const filename = `graph-${version}-openapi.yaml`;
     const sourceSha256 = sha256(bytes);
     if (pin && sourceSha256 !== pin.sources[version].sha256) throw new Error(`Pinned Graph ${version} source digest mismatch.`);
