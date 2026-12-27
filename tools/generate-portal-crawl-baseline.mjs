@@ -1,12 +1,10 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
-
+import portalConfig from "./nodoc-recorder/portal-config.js";
 import {
   crawlMetadataByTitle,
   hasRecorderSupport,
   readRecorderPortalIds,
 } from "./portal-discovery-metadata.mjs";
-import { buildSpecInventory, repoRoot } from "./spec-quality-lib.mjs";
+import { buildSpecInventory } from "./spec-quality-lib.mjs";
 
 const crawlPriorityOrder = new Map([
   ["high", 0],
@@ -66,11 +64,7 @@ function buildRows(specInventory, recorderPortalIds) {
 
 async function main() {
   const specInventory = await buildSpecInventory();
-  const recorderSource = await readFile(
-    path.join(repoRoot, "tools", "nodoc-recorder", "background.js"),
-    "utf8",
-  );
-  const recorderPortalIds = readRecorderPortalIds(recorderSource);
+  const recorderPortalIds = readRecorderPortalIds(portalConfig);
   const rows = buildRows(specInventory, recorderPortalIds);
   const jsonMode = process.argv.includes("--json");
 

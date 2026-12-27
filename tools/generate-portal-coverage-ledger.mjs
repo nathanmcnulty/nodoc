@@ -1,6 +1,7 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 
+import portalConfig from "./nodoc-recorder/portal-config.js";
 import {
   buildCoverageLedgerEntry,
   readRecorderPortalIds,
@@ -41,11 +42,7 @@ function parseArgs(argv) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const specInventory = await buildSpecInventory();
-  const recorderSource = await readFile(
-    path.join(repoRoot, "tools", "nodoc-recorder", "background.js"),
-    "utf8",
-  );
-  const recorderPortalIds = readRecorderPortalIds(recorderSource);
+  const recorderPortalIds = readRecorderPortalIds(portalConfig);
   const ledger = specInventory.map((specRecord) => buildCoverageLedgerEntry(specRecord, recorderPortalIds));
 
   if (args.json) {

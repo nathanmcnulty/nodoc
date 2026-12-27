@@ -70,6 +70,7 @@ For live acceptance, first coordinate exclusive use with the existing discovery 
 
 ```
 manifest.json        → Extension manifest (Manifest V3)
+portal-config.js     → Portal definitions shared by the worker, panel and documentation generators
 background.js        → Service worker: intercepts request bodies via webRequest API
 devtools.html/js     → Registers the DevTools panel
 panel.html           → Panel UI (dark theme, split-pane layout)
@@ -79,4 +80,4 @@ panel.js             → Capture logic, rendering, deduplication, and export
 
 ## Adding New Portals
 
-Edit the `portalConfig` array in both `background.js` and `panel.js`, including any exact `hostnames`, wildcard `hostSuffixes`, and `pathPrefixes`, then update `host_permissions` in `manifest.json` with the new URL patterns.
+Edit the `portalConfig` array in `portal-config.js`, including any exact `hostnames`, wildcard `hostnameSuffixes`, and `pathPrefixes`, then update `host_permissions` in `manifest.json` with the new URL patterns.
