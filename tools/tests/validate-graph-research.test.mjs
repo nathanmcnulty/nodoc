@@ -92,6 +92,34 @@ test("Graph research validator admits only corroborated successful contract delt
   assert.equal(result.operationCount, 1);
 });
 
+test("Graph research requires an explicit response for the observed status", () => {
+  const spec = specification();
+  const op = spec.paths["/undocumented"].get;
+  const response = op.responses[200];
+  for (const responses of [{ 201: response }, { 201: response, "2XX": response, default: response }]) {
+    op.responses = responses;
+    assert.throws(() => validateGraphResearchSpecification({
+      specification: spec, betaContract: { paths: {} }, v1Contract: { paths: {} }, manifest, evidenceRecords,
+    }), /response contract for 200/u);
+  }
+});
+
+test("Graph research checks each corroborated success and all documented success schemas", () => {
+  const spec = specification(), records = structuredClone(evidenceRecords);
+  const op = spec.paths["/undocumented"].get;
+  const validate = () => validateGraphResearchSpecification({
+    specification: spec, betaContract: { paths: {} }, v1Contract: { paths: {} }, manifest, evidenceRecords: records,
+  });
+  op["x-nodoc-graph-evidence"].successfulStatuses.push(201);
+  assert.throws(validate, /successful statuses do not match/u);
+  records["evidence/test.json"].artifacts[1].statuses = [201];
+  assert.throws(validate, /response contract for 201/u);
+  op.responses[201] = op.responses[200];
+  assert.equal(validate().operationCount, 1);
+  op.responses[202] = { description: "accepted" };
+  assert.throws(validate, /every successful response requires an application\/json schema/u);
+});
+
 test("Graph research validator rejects documented, batch, and error-only operations", () => {
   assert.throws(() => validateGraphResearchSpecification({
     specification: specification("/documented"),

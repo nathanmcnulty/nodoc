@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { requireGraphContractCache } from "./graph-contract-cache.mjs";
 import { buildGraphTelemetry, buildGraphResearchQueue, validateGraphTelemetry, validateGraphResearchQueue } from "./graph-telemetry.mjs";
+import { readMonthlyRun } from "./monthly-run.mjs";
 import { assertNoRefreshLinks, privateRefreshDirectory } from "./portal-refresh-paths.mjs";
 import { hydrateResponseBodySidecars } from "./response-body-sidecars.mjs";
 
@@ -40,11 +41,8 @@ export async function monthlyGraphResearch({ period, captures, contracts, expect
   const operations = new Map(), portals = [];
   for (const capture of captures) {
     await privateRefreshDirectory(capture.artifacts);
-    await assertNoRefreshLinks(path.join(capture.artifacts, "discovery-run.json"));
-    const run = JSON.parse(await readFile(path.join(capture.artifacts, "discovery-run.json"), "utf8"));
-    if (run.brief?.specId !== capture.specId || typeof run.status !== "string" || !run.status) {
-      throw new Error("Monthly Graph capture portal binding mismatch.");
-    }
+    const run = await readMonthlyRun(capture.artifacts, capture.specId, period);
+    if (typeof run.status !== "string" || !run.status) throw new Error("Missing monthly Graph capture status.");
     // Reclassify every restored capture against one snapshot, including archives predating telemetry.
     const records = await readCaptureRecords(capture.artifacts);
     const telemetry = validateGraphTelemetry(buildGraphTelemetry({ apiRecords: records, ...contracts }));

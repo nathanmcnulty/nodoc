@@ -75,7 +75,9 @@ export function validateGraphResearchSpecification({ specification, v1Contract, 
       if (!Array.isArray(evidence?.telemetryDigests) || evidence.telemetryDigests.length < 2 || evidence.telemetryDigests.some((value) => !/^[a-f0-9]{64}$/u.test(value))) fail(errors, `${label}: valid telemetry digests are required.`);
       if (!Array.isArray(evidence?.responseShapeDigests) || evidence.responseShapeDigests.length === 0) fail(errors, `${label}: response shape evidence is required.`);
       if (method === "post" && (!Array.isArray(evidence?.requestShapeDigests) || evidence.requestShapeDigests.length === 0)) fail(errors, `${label}: POST request shape evidence is required.`);
-      if (!Array.isArray(evidence?.successfulStatuses) || !evidence.successfulStatuses.some((status) => Number(status) >= 200 && Number(status) < 300)) fail(errors, `${label}: a successful live status is required.`);
+      const observedSuccesses = Array.isArray(evidence?.successfulStatuses)
+        ? evidence.successfulStatuses.filter((status) => Number(status) >= 200 && Number(status) < 300) : [];
+      if (!observedSuccesses.length) fail(errors, `${label}: a successful live status is required.`);
       if (!Array.isArray(evidence?.transports) || evidence.transports.some((entry) => !allowedTransports.has(entry))) fail(errors, `${label}: evidence transport is missing or unsupported.`);
       const record = evidenceRecords[evidence?.evidenceRecord];
       if (!record) {
@@ -98,8 +100,10 @@ export function validateGraphResearchSpecification({ specification, v1Contract, 
         if (!sameValues(evidence?.corroboratingRequestTransports, values("corroboratingRequestTransports"))) fail(errors, `${label}: corroborating request transports do not match the evidence record.`);
       }
       const successfulResponses = Object.entries(operation.responses ?? {}).filter(([status]) => /^2\d\d$/u.test(status));
-      const documentedSuccess = successfulResponses.length > 0;
-      if (!documentedSuccess) fail(errors, `${label}: a successful response contract is required.`);
+      if (!successfulResponses.length) fail(errors, `${label}: a successful response contract is required.`);
+      for (const status of observedSuccesses) {
+        if (!successfulResponses.some(([code]) => code === String(status))) fail(errors, `${label}: an explicit response contract for ${status} is required.`);
+      }
       if (successfulResponses.some(([, response]) => !response?.content?.["application/json"]?.schema)) fail(errors, `${label}: every successful response requires an application/json schema.`);
       if (method === "post" && !operation?.requestBody?.content?.["application/json"]?.schema) fail(errors, `${label}: POST requires an application/json request schema.`);
 

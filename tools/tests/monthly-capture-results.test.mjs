@@ -89,7 +89,7 @@ test("archive period binding rejects mislabeled months and preserves missing por
   const directory = path.join(root, "teams", "capture");
   await mkdir(directory, { recursive: true });
   const write = (name, value) => writeFile(path.join(directory, name), JSON.stringify(value));
-  await write("discovery-run.json", { startedAt: "2027-01-02T00:00:00Z", status: "completed", capture: { captureComplete: true } });
+  await write("discovery-run.json", { brief: { specId: "teams" }, startedAt: "2027-01-02T00:00:00Z", status: "completed", capture: { captureComplete: true } });
   await write("api-records.json", [record("/new")]);
   await write("action-results.json", []);
   const options = { currentRoot: root, month: "2027-01",
@@ -102,6 +102,55 @@ test("archive period binding rejects mislabeled months and preserves missing por
   await assert.rejects(buildMonthlyCaptureResults({ ...options, month: "2027-02" }), /period mismatch/u);
   await assert.rejects(buildMonthlyCaptureResults({ ...options, previousRoot: root, previousMonth: "2026-11" }), /previous month/u);
   await assert.rejects(buildMonthlyCaptureResults({ ...options, portfolio: { entries: [{ id: "../escape", specId: "teams" }] } }), /portfolio/u);
+});
+
+test("current and prior captures must each belong to their portal and UTC month", async t => {
+  const root = await mkdtemp(path.join(tmpdir(), "nodoc-monthly-pair-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const options = { currentRoot: path.join(root, "current"), previousRoot: path.join(root, "prior"),
+    month: "2027-01", previousMonth: "2026-12", inventory, portfolio: { entries: [{ id: "entry", specId: "teams" }] } };
+  const build = () => buildMonthlyCaptureResults(options);
+  const current = { brief: { specId: "teams" }, startedAt: "2027-01-01T00:00:00.000Z", status: "completed", capture: { captureComplete: true } };
+  const prior = { ...current, startedAt: "2026-12-31T23:59:59.999Z" };
+  async function archive(directory, run, route) {
+    const folder = path.join(directory, "entry", "capture");
+    await mkdir(folder, { recursive: true });
+    await writeFile(path.join(folder, "api-records.json"), JSON.stringify([record(route)]));
+    await writeFile(path.join(folder, "action-results.json"), "[]");
+    const writeRun = value => writeFile(path.join(folder, "discovery-run.json"), JSON.stringify(value));
+    await writeRun(run);
+    return writeRun;
+  }
+  const writeCurrent = await archive(options.currentRoot, current, "/new");
+  const writePrior = await archive(options.previousRoot, prior, "/lost");
+  const result = await build();
+  assert.deepEqual(result.publicReport, publicReport({ status: "complete", operationsObserved: 1, operationsValidated: 1,
+    failedSteps: 0, selectorsNotFound: 0, newFailedSteps: 0, new: 1, changed: 0, notReobserved: 1,
+    shapeUnknown: 0, recipeNeedsRepair: true, undocumentedGraph: null }));
+  assert.doesNotMatch(JSON.stringify(result.publicReport), /PRIVATE_SENTINEL|startedAt|portal\.example/u);
+
+  for (const [side, write, run, swapped] of [["current", writeCurrent, current, prior], ["prior", writePrior, prior, current]]) {
+    await t.test(`${side} run rejects invalid bindings and preserves partial outcomes`, async t => {
+      t.after(() => write(run));
+      // A present legacy receipt without identity cannot inherit it from the directory.
+      for (const brief of [{ specId: "other" }, undefined, { specId: ["teams"] }]) {
+        await write({ ...run, brief });
+        await assert.rejects(build(), /portal binding mismatch/u);
+      }
+      await write(null);
+      await assert.rejects(build(), /portal binding mismatch/u);
+      const month = run.startedAt.slice(0, 7);
+      for (const startedAt of [swapped.startedAt, undefined, 42, month, `${month}-private`, `${month}-32T00:00:00Z`]) {
+        await write({ ...run, startedAt });
+        await assert.rejects(build(), /period mismatch/u);
+      }
+      await write({ ...run, status: "blocked" });
+      const [row] = (await build()).publicReport.portals;
+      assert.equal(row.status, side === "current" ? "partial" : "complete");
+      assert.equal(row.operationsObserved, 1);
+      for (const key of ["new", "changed", "notReobserved", "shapeUnknown", "newFailedSteps"]) assert.equal(row[key], null);
+    });
+  }
 });
 
 function packet() {

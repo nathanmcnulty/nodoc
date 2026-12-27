@@ -200,11 +200,13 @@ This offline command reclassifies the restored API records against **one verifie
 snapshot**, so it also works for older archives with missing/null-contract
 telemetry. It deduplicates undocumented candidates by Graph version, method and
 normalized path, retaining per-portal observations and status/evidence details.
-The report verifies each directory's spec against `discovery-run.json` and lists
-each portal's run status, Graph operation and candidate counts,
-including portals with no observed Graph calls. Duplicate specs, absent records
-and invalid contracts fail explicitly; the tool never silently skips a portal.
-The period is the operator's restored-archive selection, not an inferred date.
+For every directory, `discovery-run.json` must declare the manifest's `specId`
+in `brief.specId` and a valid UTC `startedAt` timestamp ending in `Z` within the
+manifest's `period`. Legacy runs missing either field cannot be used. Missing or
+conflicting metadata, duplicate specs, absent records and invalid contracts
+stop the command before it writes the report. The report lists each portal's
+run status, Graph operation and candidate counts, including portals with no
+observed Graph calls.
 The output is private, requires independent review, and does not change specs,
 public reports or coverage dates. "Undocumented candidate" means absent from the
 pinned OpenAPI snapshot, not proof of absence from every Microsoft documentation
