@@ -17,7 +17,9 @@ We welcome a range of contributions including updates to:
 
 Use Node.js 24 LTS. The tested patch version is pinned in `.node-version` (currently 24.22.1), and CI uses the Node 24 release line. Select that runtime before installing dependencies with `npm ci`.
 
-Run `npm run build` and `npm run typecheck` before submitting website or dependency changes. Use `npm start` for the local development server.
+Run `npm run build` and `npm run typecheck` before submitting website or dependency changes. Use `npm start` for quick page and style edits. A clean development server skips the production `postBuild` step, so search requests may return a 404 or HTML instead of JSON. Static operation previews and generated downloads are also unavailable.
+
+Use `npm run preview` to build the site and serve it locally with Wrangler. From a home catalog card or a current gap count on `/coverage`, open the operation index, reload to check the filters, then follow a result to its preview and select **Open full reference** to check the Scalar link.
 
 ## OpenAPI
 
@@ -103,8 +105,8 @@ The website now surfaces generated spec-quality metadata from the checked-in Ope
 - It also refreshes `src/generated/operationLiveCaptureLedger.json`, which indexes repo-only `x-nodoc-live-capture` operation metadata for agents and tooling.
 - It also refreshes `src/generated/operationContextLedger.json`, which indexes validated `x-nodoc-headerProfiles`, `x-nodoc-authProfiles`, and `x-nodoc-operation-context` metadata for downstream tooling.
 - It also writes `src/generated/publicCoverage.ts` for the `/coverage` page from the reviewed snapshots in `src/data/coverageSnapshots/`. Add snapshots with `npm run project:coverage`, never by hand-editing the generated file; see [Publishing public coverage](./REFRESH_WORKFLOW.md#publishing-public-coverage).
-- Finally it writes `src/generated/operationIndex.json` (or run `npm run generate:operation-index` alone), the committed source for the `/operations` page. Each operation carries authored schema/example gap flags and a Scalar section anchor resolved with Scalar's own navigation code, so deep links match the renderer. Gap flags describe the checked-in documents only, not observations.
-- `npm run build` also writes `build/openapi/<specId>.json`, `build/openapi/index.json`, `build/operations.json` and `build/llms.txt` through `plugins/nodoc-site-artifacts`. They exist only in production builds, not under `npm run start`. Run `npm run validate:site-artifacts` after a build to check digests, counts, links and that downloads are self-contained; CI runs it after every site build.
+- Finally it writes `src/generated/operationIndex.json` (or run `npm run generate:operation-index` alone), the committed index checked against the production search data. Each operation carries authored schema/example gap flags and a Scalar section anchor resolved with Scalar's own navigation code, so deep links match the renderer. Gap flags describe the checked-in documents only, not observations.
+- `npm run build` also writes search data under `build/operation-search/v1/`, previews under `build/operation/`, `build/openapi/<specId>.json`, `build/openapi/index.json`, `build/operations.json` and `build/llms.txt` through `plugins/nodoc-site-artifacts`. They exist only in production builds, not under `npm run start`. Run `npm run validate:site-artifacts` after a build to check digests, counts, links and that downloads are self-contained; CI runs it after every site build.
 - Spec page routes come from `x-nodoc-route` or the kebab-cased title (`plugins/docusaurus-scalar/src/routing.js`). Don't change an existing route; published links and deep links depend on it.
 - Treat placeholder markers such as `pending` as real debt to remove with evidence, not as acceptable final-state documentation.
 

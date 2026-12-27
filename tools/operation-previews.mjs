@@ -1,4 +1,5 @@
 import { operationPreviewRoute } from "../src/utils/operation-preview-route.mjs";
+import { authoredGaps } from "./portal-refresh-inventory.mjs";
 
 const escape = (value) => String(value ?? "").replace(/[&<>"']/g, char => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -37,6 +38,25 @@ function documentedServers(servers) {
   if (urls.length === 1) return `<p><strong>Server:</strong> <code>${escape(urls[0])}</code></p>`;
   return `<p><strong>Servers:</strong></p><ul>${urls.map(url => `<li><code>${escape(url)}</code></li>`).join("")}</ul>`;
 }
+
+function gapLocation(pointer) {
+  if (pointer === "responses") return "No responses documented";
+  const parts = pointer.split("/");
+  const location = parts[0] === "requestBody" ? "Request body" : `Response ${escape(parts[1])}`;
+  if (parts[0] === "responses" && parts[2] === "content-unknown") return `${location} (content unknown)`;
+  const media = parts.at(-1).replaceAll("~1", "/").replaceAll("~0", "~");
+  return `${location} <code>${escape(media)}</code>`;
+}
+
+function gapSummary(operation) {
+  // Inspect the same authored media as the index, before resolving references for display.
+  const { schema, examples } = authoredGaps(operation);
+  if (!schema.length && !examples.length) return "";
+  const items = (label, pointers) => pointers.map(pointer =>
+    `<li><strong>${label} gap</strong> — ${gapLocation(pointer)}</li>`).join("");
+  return `<h2>Authored gaps</h2><ul>${items("Schema", schema)}${items("Example", examples)}</ul>`;
+}
+
 function mediaTypes(document, content = {}) {
   return Object.entries(content ?? {}).map(([type, data]) => {
     const schema = localRef(document, data?.schema);
@@ -106,6 +126,7 @@ ${documentedServers(operation.servers ?? pathItem.servers ?? document.servers)}
 <p class="kicker">Community documentation for an undocumented interface. This page shows authored contract details; it does not run requests.</p>
 ${operation.deprecated === true ? "<p><strong>Deprecated operation</strong></p>" : ""}
 ${paragraph(operation.description)}
+${gapSummary(operation)}
 <h2>Parameters</h2>
 ${parameterList || (missingParameter ? "" : "<p>No parameters documented.</p>")}
 ${missingParameter ? "<p>Some parameter references are unavailable.</p>" : ""}

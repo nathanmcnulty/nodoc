@@ -152,7 +152,7 @@ export default function Home(): ReactElement {
                           <span className={styles.operationsBadge}>
                             {api.operations} ops
                           </span>
-                          <QualityMaturityBadge maturity={api.quality?.maturity} />
+                          <QualityMaturityBadge maturity={api.quality.maturity} />
                         </div>
                       </div>
                       <p className={styles.apiSummary}>

@@ -19,7 +19,7 @@ type SnapshotRow = {
 };
 
 const latest = publicCoverage.snapshots[0];
-const slugByTitle = new Map(apiCatalog.map((api) => [api.title, api.slug]));
+const slugById = new Map(apiCatalog.map((api) => [api.specId, api.slug]));
 const count = (value: number) => value.toLocaleString("en-US");
 const percent = (part: number, whole: number) =>
   whole === 0 ? "0%" : `${((part / whole) * 100).toFixed(1)}%`;
@@ -33,19 +33,37 @@ const snapshotUrl = `${gitHubRepositoryUrl}/raw/refs/heads/main/src/data/coverag
 const reportUrl = `${gitHubRepositoryUrl}/blob/main/${latest.source.report}`;
 const workflowUrl = `${gitHubRepositoryUrl}/blob/main/REFRESH_WORKFLOW.md`;
 
-function GapCell({ snapshot, current }: { snapshot: number | undefined; current: number }): ReactElement {
-  if (snapshot === undefined || snapshot === current) {
-    return <td className={styles.numeric}>{count(current)}</td>;
-  }
-  const change = current - snapshot;
+type Gap = "schema" | "example";
+type CoverageSpec = (typeof publicCoverage.specs)[number];
 
+function GapLink({ gap, spec }: { gap: Gap; spec?: CoverageSpec }): ReactElement {
+  const current = spec?.current ?? publicCoverage.currentSource;
+  const total = current[`${gap}Gaps`];
+  const value = count(total);
+  const params = new URLSearchParams();
+  if (spec) params.set("spec", spec.specId);
+  params.set("gap", gap);
+  return (
+    <Link
+      to={`/operations?${params}`}
+      aria-label={`${value} ${total === 1 ? "operation" : "operations"} with ${gap} gaps in ${spec?.title ?? "all specifications"}`}
+    >
+      {value}
+    </Link>
+  );
+}
+
+function GapCell({ spec, gap }: { spec: CoverageSpec; gap: Gap }): ReactElement {
+  const key = `${gap}Gaps` as const;
+  const change = spec.latest ? spec.current[key] - spec.latest[key] : 0;
   return (
     <td className={styles.numeric}>
-      {count(current)}{" "}
-      <span className={change < 0 ? styles.improved : styles.regressed}>
-        ({change > 0 ? "+" : ""}
-        {count(change)} since snapshot)
-      </span>
+      <GapLink gap={gap} spec={spec} />
+      {change !== 0 && (
+        <span className={change < 0 ? styles.improved : styles.regressed}>
+          {" "}({change > 0 ? "+" : ""}{count(change)} since snapshot)
+        </span>
+      )}
     </td>
   );
 }
@@ -71,7 +89,6 @@ function ObservedCell({ row }: { row: SnapshotRow }): ReactElement {
 
 export default function Coverage(): ReactElement {
   const totals = latest.totals;
-  const current = publicCoverage.currentSource;
   const cards = [
     { value: count(totals.operations), label: `Operations in ${count(totals.specs)} specifications assessed ${assessedDate}` },
     {
@@ -80,8 +97,8 @@ export default function Coverage(): ReactElement {
     },
     { value: count(totals.latestErrorObserved), label: "Latest observation was an error" },
     { value: count(totals.completeBodyObserved), label: "Complete response body verified" },
-    { value: count(current.schemaGaps), label: "Authored schema gaps in current source" },
-    { value: count(current.exampleGaps), label: "Authored example gaps in current source" },
+    { value: <GapLink gap="schema" />, label: "Authored schema gaps in current source" },
+    { value: <GapLink gap="example" />, label: "Authored example gaps in current source" },
   ];
 
   return (
@@ -150,9 +167,11 @@ export default function Coverage(): ReactElement {
               <div>
                 <dt>Schema and example gaps</dt>
                 <dd>
-                  Authored-model diagnostics computed from the specification source: a response
-                  without a concrete schema or without an example. Current values are recalculated
-                  from today&apos;s source; changes since the snapshot are shown in parentheses.
+                  We check each documented request and response media type, including error
+                  responses, for a concrete schema and an example. Missing responses or unknown
+                  response content can also count as schema gaps. Each operation counts once per
+                  column. Select a current count to find the operations and open a preview to see
+                  where the gaps are. Changes since the snapshot appear in parentheses.
                 </dd>
               </div>
             </dl>
@@ -188,7 +207,7 @@ export default function Coverage(): ReactElement {
                 <tbody>
                   {publicCoverage.specs.map((spec) => {
                     const row = spec.latest as SnapshotRow | null;
-                    const slug = slugByTitle.get(spec.title);
+                    const slug = slugById.get(spec.specId);
 
                     return (
                       <tr key={spec.specId}>
@@ -212,8 +231,8 @@ export default function Coverage(): ReactElement {
                             Not assessed in this snapshot
                           </td>
                         )}
-                        <GapCell snapshot={row?.schemaGaps} current={spec.current.schemaGaps} />
-                        <GapCell snapshot={row?.exampleGaps} current={spec.current.exampleGaps} />
+                        <GapCell spec={spec} gap="schema" />
+                        <GapCell spec={spec} gap="example" />
                       </tr>
                     );
                   })}

@@ -1,4 +1,5 @@
 import { generatedSpecDataByTitle } from "../generated/specQuality";
+import { specIdFromPath } from "../utils/operation-preview-route.mjs";
 
 type QualityMaturity = {
   label: string;
@@ -25,6 +26,7 @@ type GeneratedSpecData = {
 };
 
 export type ApiCatalogItem = {
+  specId: string;
   title: string;
   slug: string;
   family: string;
@@ -38,7 +40,7 @@ export type ApiCatalogItem = {
   specPath: string;
   specSourceUrl: string;
   specDownloadUrl: string;
-  quality: GeneratedSpecData | null;
+  quality: GeneratedSpecData;
   qualitySummary: string;
 };
 
@@ -71,15 +73,15 @@ export const publishedSiteUrl = "https://nodoc.nathanmcnulty.com";
 
 type ApiCatalogSeed = Omit<
   ApiCatalogItem,
-  "quality" | "qualitySummary" | "specPath" | "specSourceUrl" | "specDownloadUrl"
+  "operations" | "quality" | "qualitySummary" | "specPath" | "specSourceUrl" | "specDownloadUrl"
 >;
 
 const apiCatalogSeed: ApiCatalogSeed[] = [
   {
+    specId: "defender-xdr",
     title: "Defender XDR",
     slug: "/defender",
     family: "Defender",
-    operations: 585,
     authModel: "Portal session cookie (`sccauth`)",
     baseUrl: "https://security.microsoft.com/apiproxy",
     summary:
@@ -95,10 +97,10 @@ const apiCatalogSeed: ApiCatalogSeed[] = [
       "https://raw.githubusercontent.com/nathanmcnulty/nodoc/main/postman/collections/defender.collection.json",
   },
   {
+    specId: "defender-mto",
     title: "Defender XDR (MTO)",
     slug: "/defender-mto",
     family: "Defender",
-    operations: 19,
     authModel: "Defender portal session + MTO tenant and XSRF routing context",
     baseUrl: "https://mto.security.microsoft.com/apiproxy",
     summary:
@@ -113,10 +115,10 @@ const apiCatalogSeed: ApiCatalogSeed[] = [
       "https://raw.githubusercontent.com/nathanmcnulty/nodoc/main/postman/collections/defender-mto.collection.json",
   },
   {
+    specId: "graph-research",
     title: "Microsoft Graph Research",
     slug: "/microsoft-graph-research",
     family: "Microsoft Graph",
-    operations: 2,
     authModel: "Delegated Microsoft Graph bearer token",
     baseUrl: "https://graph.microsoft.com/beta",
     summary:
@@ -131,10 +133,10 @@ const apiCatalogSeed: ApiCatalogSeed[] = [
       "https://raw.githubusercontent.com/nathanmcnulty/nodoc/main/postman/collections/graph-research.collection.json",
   },
   {
+    specId: "m365-admin",
     title: "M365 Admin",
     slug: "/m365-admin",
     family: "Admin portal",
-    operations: 213,
     authModel: "Portal session cookie + custom admin headers",
     baseUrl: "https://admin.cloud.microsoft",
     summary:
@@ -149,10 +151,10 @@ const apiCatalogSeed: ApiCatalogSeed[] = [
       "https://raw.githubusercontent.com/nathanmcnulty/nodoc/main/postman/collections/m365-admin.collection.json",
   },
   {
+    specId: "exchange-beta",
     title: "Exchange",
     slug: "/exchange",
     family: "Exchange admin center",
-    operations: 61,
     authModel: "Portal session cookie + same-origin `x-requested-with`",
     baseUrl: "https://admin.exchange.microsoft.com/beta",
     summary:
@@ -167,10 +169,10 @@ const apiCatalogSeed: ApiCatalogSeed[] = [
       "https://raw.githubusercontent.com/nathanmcnulty/nodoc/main/postman/collections/exchange-beta.collection.json",
   },
   {
+    specId: "sharepoint-admin",
     title: "SharePoint",
     slug: "/sharepoint-admin",
     family: "SharePoint admin center",
-    operations: 42,
     authModel: "Portal session cookie (`FedAuth`) + SharePoint form digest",
     baseUrl: "https://{tenant}-admin.sharepoint.com",
     summary:
@@ -185,10 +187,10 @@ const apiCatalogSeed: ApiCatalogSeed[] = [
       "https://raw.githubusercontent.com/nathanmcnulty/nodoc/main/postman/collections/sharepoint-admin.collection.json",
   },
   {
+    specId: "teams",
     title: "Teams",
     slug: "/teams",
     family: "Teams admin center",
-    operations: 100,
     authModel: "Portal bearer token + same-origin portal context",
     baseUrl: "https://admin.teams.microsoft.com",
     summary:
@@ -203,10 +205,10 @@ const apiCatalogSeed: ApiCatalogSeed[] = [
       "https://raw.githubusercontent.com/nathanmcnulty/nodoc/main/postman/collections/teams.collection.json",
   },
   {
+    specId: "viva-engage",
     title: "Viva Engage",
     slug: "/viva-engage",
     family: "Viva",
-    operations: 5,
     authModel: "MSAL PKCE bearer token + same-origin GraphQL",
     baseUrl: "https://engage.cloud.microsoft",
     summary:
@@ -222,10 +224,10 @@ const apiCatalogSeed: ApiCatalogSeed[] = [
       "https://raw.githubusercontent.com/nathanmcnulty/nodoc/main/postman/collections/viva-engage.collection.json",
   },
   {
+    specId: "m365-apps-config",
     title: "M365 Apps Config",
     slug: "/m-365-apps-config",
     family: "M365 Apps admin center",
-    operations: 23,
     authModel: "Portal bearer token + diagnostic headers",
     baseUrl: "https://config.office.com",
     summary:
@@ -240,10 +242,10 @@ const apiCatalogSeed: ApiCatalogSeed[] = [
       "https://raw.githubusercontent.com/nathanmcnulty/nodoc/main/postman/collections/m365-apps-config.collection.json",
   },
   {
+    specId: "m365-apps-services",
     title: "M365 Apps Services",
     slug: "/m-365-apps-services",
     family: "M365 Apps admin center",
-    operations: 8,
     authModel: "Portal bearer token + diagnostic headers",
     baseUrl: "https://clients.config.office.net",
     summary:
@@ -258,10 +260,10 @@ const apiCatalogSeed: ApiCatalogSeed[] = [
       "https://raw.githubusercontent.com/nathanmcnulty/nodoc/main/postman/collections/m365-apps-services.collection.json",
   },
   {
+    specId: "m365-apps-inventory",
     title: "M365 Apps Inventory",
     slug: "/m-365-apps-inventory",
     family: "M365 Apps admin center",
-    operations: 27,
     authModel: "Portal bearer token + diagnostic headers",
     baseUrl: "https://query.inventory.insights.office.net",
     summary:
@@ -276,10 +278,10 @@ const apiCatalogSeed: ApiCatalogSeed[] = [
       "https://raw.githubusercontent.com/nathanmcnulty/nodoc/main/postman/collections/m365-apps-inventory.collection.json",
   },
   {
+    specId: "intune-autopatch",
     title: "Intune Autopatch",
     slug: "/intune-autopatch",
     family: "Intune admin center",
-    operations: 52,
     authModel: "Portal bearer token + x-ms portal headers",
     baseUrl: "https://services.autopatch.microsoft.com",
     summary:
@@ -294,10 +296,10 @@ const apiCatalogSeed: ApiCatalogSeed[] = [
       "https://raw.githubusercontent.com/nathanmcnulty/nodoc/main/postman/collections/intune-autopatch.collection.json",
   },
   {
+    specId: "intune-portal",
     title: "Intune Portal",
     slug: "/intune-portal",
     family: "Intune admin center",
-    operations: 5,
     authModel: "Portal bearer token + same-origin portal context",
     baseUrl: "https://intune.microsoft.com/api",
     summary:
@@ -312,10 +314,10 @@ const apiCatalogSeed: ApiCatalogSeed[] = [
       "https://raw.githubusercontent.com/nathanmcnulty/nodoc/main/postman/collections/intune-portal.collection.json",
   },
   {
+    specId: "power-platform",
     title: "Power Platform",
     slug: "/power-platform",
     family: "Power Platform admin center",
-    operations: 244,
     authModel: "Portal bearer tokens + service-specific audiences",
     baseUrl: "https://api.bap.microsoft.com",
     summary:
@@ -330,10 +332,10 @@ const apiCatalogSeed: ApiCatalogSeed[] = [
       "https://raw.githubusercontent.com/nathanmcnulty/nodoc/main/postman/collections/power-platform.collection.json",
   },
   {
+    specId: "purview",
     title: "Purview",
     slug: "/purview",
     family: "Security portal",
-    operations: 124,
     authModel: "Portal session cookie (`sccauth`)",
     baseUrl: "https://purview.microsoft.com/apiproxy",
     summary:
@@ -348,10 +350,10 @@ const apiCatalogSeed: ApiCatalogSeed[] = [
       "https://raw.githubusercontent.com/nathanmcnulty/nodoc/main/postman/collections/purview.collection.json",
   },
   {
+    specId: "purview-portal",
     title: "Purview Portal",
     slug: "/purview-portal",
     family: "Security portal",
-    operations: 8,
     authModel: "Portal session cookie (`sccauth`) + same-origin portal context",
     baseUrl: "https://purview.microsoft.com/api/",
     summary:
@@ -366,10 +368,10 @@ const apiCatalogSeed: ApiCatalogSeed[] = [
       "https://raw.githubusercontent.com/nathanmcnulty/nodoc/main/postman/collections/purview-portal.collection.json",
   },
   {
+    specId: "security-copilot",
     title: "Security Copilot",
     slug: "/security-copilot",
     family: "Security portal",
-    operations: 42,
     authModel: "Portal bearer tokens + workspace context",
     baseUrl: "https://api.securitycopilot.microsoft.com",
     summary:
@@ -384,10 +386,10 @@ const apiCatalogSeed: ApiCatalogSeed[] = [
       "https://raw.githubusercontent.com/nathanmcnulty/nodoc/main/postman/collections/security-copilot.collection.json",
   },
   {
+    specId: "ibiza-iam",
     title: "Entra IAM",
     slug: "/entra-iam",
     family: "Entra portal",
-    operations: 286,
     authModel: "Delegated OAuth2 + `X-Ms-Client-Request-Id`",
     baseUrl: "https://main.iam.ad.ext.azure.com/api",
     summary:
@@ -402,10 +404,10 @@ const apiCatalogSeed: ApiCatalogSeed[] = [
       "https://raw.githubusercontent.com/nathanmcnulty/nodoc/main/postman/collections/entra-iam.collection.json",
   },
   {
+    specId: "entra-pim",
     title: "Entra PIM",
     slug: "/entra-pim",
     family: "Entra portal",
-    operations: 16,
     authModel: "Azure AD bearer token",
     baseUrl: "https://api.azrbac.mspim.azure.com",
     summary:
@@ -420,10 +422,10 @@ const apiCatalogSeed: ApiCatalogSeed[] = [
       "https://raw.githubusercontent.com/nathanmcnulty/nodoc/main/postman/collections/entra-pim.collection.json",
   },
   {
+    specId: "entra-iga",
     title: "Entra IGA",
     slug: "/entra-iga",
     family: "Entra portal",
-    operations: 11,
     authModel: "Azure AD bearer token",
     baseUrl: "https://elm.iga.azure.com",
     summary:
@@ -438,10 +440,10 @@ const apiCatalogSeed: ApiCatalogSeed[] = [
       "https://raw.githubusercontent.com/nathanmcnulty/nodoc/main/postman/collections/entra-iga.collection.json",
   },
   {
+    specId: "entra-idgov",
     title: "Entra IDGov",
     slug: "/entra-id-gov",
     family: "Entra portal",
-    operations: 14,
     authModel: "Azure AD bearer token",
     baseUrl: "https://api.accessreviews.identitygovernance.azure.com",
     summary:
@@ -456,10 +458,10 @@ const apiCatalogSeed: ApiCatalogSeed[] = [
       "https://raw.githubusercontent.com/nathanmcnulty/nodoc/main/postman/collections/entra-idgov.collection.json",
   },
   {
+    specId: "entra-b2c",
     title: "Entra B2C",
     slug: "/entra-b-2-c",
     family: "Entra portal",
-    operations: 6,
     authModel: "Azure AD bearer token + `tenantId` query context",
     baseUrl: "https://main.b2cadmin.ext.azure.com",
     summary:
@@ -475,10 +477,6 @@ const apiCatalogSeed: ApiCatalogSeed[] = [
   },
 ];
 
-function getGeneratedSpecData(title: string): GeneratedSpecData | null {
-  return (generatedSpecDataByTitle as Record<string, GeneratedSpecData>)[title] ?? null;
-}
-
 function getMetadataGapCount(quality: GeneratedSpecData): number {
   return Number(!quality.contactDefined)
     + Number(!quality.licenseDefined)
@@ -486,11 +484,7 @@ function getMetadataGapCount(quality: GeneratedSpecData): number {
     + Number(!quality.allServersDescribed);
 }
 
-function buildQualitySummary(quality: GeneratedSpecData | null): string {
-  if (!quality) {
-    return "Quality data unavailable";
-  }
-
+function buildQualitySummary(quality: GeneratedSpecData): string {
   const metadataSignal = quality.metadataComplete
     ? "complete metadata"
     : `${getMetadataGapCount(quality)} metadata gaps`;
@@ -509,19 +503,37 @@ function buildQualitySummary(quality: GeneratedSpecData | null): string {
   ].join(" · ");
 }
 
-export const apiCatalog: ApiCatalogItem[] = apiCatalogSeed.map((api) => {
-  const quality = getGeneratedSpecData(api.title);
+export function buildApiCatalog(seeds: ApiCatalogSeed[], generated: GeneratedSpecData[]): ApiCatalogItem[] {
+  const byId = new Map<string, GeneratedSpecData>();
+  for (const quality of generated) {
+    const id = specIdFromPath(quality.specPath);
+    if (!id) throw new Error(`Invalid generated specification path: ${quality.specPath}`);
+    if (byId.has(id)) throw new Error(`Duplicate generated spec ID: ${id}`);
+    byId.set(id, quality);
+  }
 
-  return {
-    ...api,
-    operations: quality?.operationCount ?? api.operations,
-    specPath: quality?.specPath ?? "",
-    specSourceUrl: quality?.specSourceUrl ?? gitHubRepositoryUrl,
-    specDownloadUrl: quality?.specDownloadUrl ?? gitHubRepositoryUrl,
-    quality,
-    qualitySummary: buildQualitySummary(quality),
-  };
-});
+  const seen = new Set<string>();
+  const catalog = seeds.map((api) => {
+    if (seen.has(api.specId)) throw new Error(`Duplicate catalog spec ID: ${api.specId}`);
+    seen.add(api.specId);
+    const quality = byId.get(api.specId);
+    if (!quality) throw new Error(`Missing generated data for catalog spec ID: ${api.specId}`);
+    byId.delete(api.specId);
+    return {
+      ...api,
+      operations: quality.operationCount,
+      specPath: quality.specPath,
+      specSourceUrl: quality.specSourceUrl,
+      specDownloadUrl: quality.specDownloadUrl,
+      quality,
+      qualitySummary: buildQualitySummary(quality),
+    };
+  });
+  if (byId.size) throw new Error(`Generated spec IDs missing from catalog: ${[...byId.keys()].join(", ")}`);
+  return catalog;
+}
+
+export const apiCatalog = buildApiCatalog(apiCatalogSeed, Object.values(generatedSpecDataByTitle));
 
 export const accessModels: AccessModel[] = [
   {
