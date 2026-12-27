@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { assertMonth } from "./monthly-review.mjs";
+import { readMonthlyRun } from "./monthly-run.mjs";
 import { privateRefreshDirectory, assertNoRefreshLinks } from "./portal-refresh-paths.mjs";
 import { buildSpecRouteInventory } from "./spec-quality-lib.mjs";
 import { matchRefreshOperation } from "./portal-refresh.mjs";
@@ -137,9 +138,8 @@ async function optionalJson(filename) {
 
 async function loadCapture(root, entry, month) {
   const directory = path.join(root, entry.id, "capture");
-  const run = await optionalJson(path.join(directory, "discovery-run.json"));
+  const run = await readMonthlyRun(directory, entry.specId, month, { allowMissing: true });
   if (!run) return null;
-  if (typeof run.startedAt !== "string" || run.startedAt.slice(0, 7) !== month) throw new Error("Archive period mismatch.");
   const records = await optionalJson(path.join(directory, "api-records.json"));
   const actions = await optionalJson(path.join(directory, "action-results.json"));
   if (!Array.isArray(records) || !Array.isArray(actions)) throw new Error("Capture artifacts missing.");
@@ -184,10 +184,10 @@ async function main() {
   } });
   if (!values.current || !values.month || !values.output) throw new Error("Required: --current --month --output.");
   const roots = [values.current, values.previous].filter(Boolean).map(root => path.resolve(root));
-  const output = await privateRefreshDirectory(path.resolve(values.output), { create: true, readOnlyRoots: roots });
   const portfolio = JSON.parse(await readFile(new URL("../infra/azure-capture/monthly-portfolio.json", import.meta.url), "utf8"));
   const result = await buildMonthlyCaptureResults({ currentRoot: roots[0], previousRoot: roots[1],
     month: values.month, previousMonth: values["previous-month"] ?? null, portfolio, inventory: await buildSpecRouteInventory() });
+  const output = await privateRefreshDirectory(path.resolve(values.output), { create: true, readOnlyRoots: roots });
   for (const [name, value] of [["public-results.json", result.publicReport], ["drift.private.json", result.privateEvidence]]) {
     await writeFile(path.join(output, name), `${JSON.stringify(value, null, 2)}\n`, { flag: "wx", mode: 0o600 });
   }

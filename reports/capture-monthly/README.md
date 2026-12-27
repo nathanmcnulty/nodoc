@@ -16,11 +16,16 @@ node tools\monthly-capture-results.mjs --current C:\private\current --month 2027
 
 Each root contains `<portfolio-entry-id>\capture\` with `discovery-run.json`,
 `api-records.json`, `action-results.json`, and optionally `graph-telemetry.json`.
-The checked-in monthly portfolio supplies the public spec IDs; archive metadata
-never supplies public labels. Archive start dates must match the requested month.
-Missing portals become not-assessed, incomplete runs become partial; neither
-produces delta counts. An absent baseline produces null deltas, not zero or
-"everything is new". Only complete captures in consecutive months are compared.
+The checked-in monthly portfolio supplies the public spec IDs. In **each** root,
+every present `discovery-run.json` must have a matching `brief.specId` and a valid
+UTC `startedAt` timestamp (for example, `2026-12-31T23:59:59.999Z`) in that
+root's requested month. Missing, malformed or conflicting metadata stops the
+comparison before either report is written. Leave legacy archives without these
+fields out of the comparison roots. Never infer identity from a folder name.
+
+An absent current run leaves the portal `not-assessed`. An incomplete current
+run remains `partial`. Only complete captures in consecutive months are compared.
+If either run is absent or incomplete, all delta counts remain null.
 
 The command reserves output files exclusively and never rewrites an existing
 report. Retain `drift.private.json` privately. Review **only** `public-results.json`
