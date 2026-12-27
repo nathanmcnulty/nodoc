@@ -9,6 +9,7 @@ import {
   getPreferredServerUrls,
   validatePostmanServerRouting,
 } from "./spec-quality-lib.mjs";
+import { getByPointer } from "./specification-resolver.mjs";
 import { operationContract } from "./operation-contract.mjs";
 import recorderEvidence from "./nodoc-recorder/evidence.js";
 
@@ -18,7 +19,7 @@ const outputDir = path.join(repoRoot, "postman", "collections");
 // Invoke pinned JavaScript entrypoints directly. npm exec and .cmd wrappers
 // introduce a shell on Windows, where repository/TEMP paths are not commands.
 const redoclyCli = path.join(repoRoot, "node_modules/@redocly/cli/bin/cli.js");
-const postmanCli = path.join(repoRoot, "node_modules/openapi-to-postmanv2/bin/openapi2postmanv2.js");
+const postmanCli = path.join(__dirname, "convert-postman.cjs");
 
 const collectionDefinitions = [
   {
@@ -213,6 +214,8 @@ function buildOperationIndex(openapi) {
         pathRegex: pathTemplateToRegex(pathname),
         path: pathname,
         operationId: operation.operationId ?? null,
+        queryExamples: getQueryExamples(openapi, pathItem, operation),
+        requestBody: operation.requestBody,
         responses: operation.responses ?? {},
         evidence: compactObservationLedger(operation["x-nodoc-observations"]),
         evidenceOmittedCount: Math.max(0, (operation["x-nodoc-observations"]?.length ?? 0) - 128),
@@ -259,15 +262,36 @@ function getCollectionPath(request) {
   return normalizePath(requestPath.join("/"));
 }
 
-function getResponseContentType(response) {
-  const contentTypeHeader = response?.header?.find(
+function mediaName(value) {
+  return value?.split(";")[0]?.trim().toLowerCase();
+}
+
+function selectMedia(content, message) {
+  const contentTypeHeader = message.header?.find(
     (header) => header.key?.toLowerCase() === "content-type",
   );
 
-  return contentTypeHeader?.value?.split(";")[0]?.trim().toLowerCase() ?? null;
+  const type = mediaName(contentTypeHeader?.value);
+  const keys = Object.keys(content ?? {});
+  const key = type
+    ? keys.find(candidate => mediaName(candidate) === type)
+    : keys.length === 1 ? keys[0] : undefined;
+  if (key) return { type: mediaName(key), media: content[key] };
 }
 
-function selectMediaTypeExample(mediaType) {
+// Resolve only local references in the bundle. Stop at the object carrying the
+// example so recursive schemas and example payloads never need traversal.
+function resolveLocal(openapi, value) {
+  if (!value?.$ref || !openapi) return value;
+  const seen = new Set();
+  while (value?.$ref?.startsWith("#/") && !seen.has(value.$ref)) {
+    seen.add(value.$ref);
+    value = getByPointer(openapi, value.$ref);
+  }
+  return value;
+}
+
+function selectMediaTypeExample(mediaType, openapi) {
   if (!mediaType || typeof mediaType !== "object") {
     return undefined;
   }
@@ -276,7 +300,8 @@ function selectMediaTypeExample(mediaType) {
     return { value: mediaType.example };
   }
 
-  for (const [name, example] of Object.entries(mediaType.examples ?? {})) {
+  for (const [name, entry] of Object.entries(mediaType.examples ?? {})) {
+    const example = resolveLocal(openapi, entry);
     if (example && typeof example === "object" && Object.hasOwn(example, "value")) {
       return {
         value: example.value,
@@ -285,8 +310,9 @@ function selectMediaTypeExample(mediaType) {
     }
   }
 
-  if (mediaType.schema && Object.hasOwn(mediaType.schema, "example")) {
-    return { value: mediaType.schema.example };
+  const schema = resolveLocal(openapi, mediaType.schema);
+  if (schema && Object.hasOwn(schema, "example")) {
+    return { value: schema.example };
   }
 
   return undefined;
@@ -301,12 +327,8 @@ function formatExampleBody(exampleValue, contentType) {
     return undefined;
   }
 
-  if (contentType === "application/json") {
-    if (exampleValue !== null && typeof exampleValue === "object") {
-      return JSON.stringify(exampleValue, null, 2);
-    }
-
-    return JSON.stringify(exampleValue);
+  if (contentType === "application/json" || contentType.endsWith("+json")) {
+    return JSON.stringify(exampleValue, null, 2);
   }
 
   return String(exampleValue);
@@ -370,12 +392,13 @@ function buildExistingCollectionIndex(collection) {
   const responses = new Map();
 
   visitItems(collection.item, (item, ancestors) => {
-    items.set(getItemKey(ancestors, item), item);
+    const itemKey = getItemKey(ancestors, item);
+    items.set(itemKey, item.id);
 
     for (const response of item.response ?? []) {
-      const key = getResponseKey(getItemKey(ancestors, item), item.request, response);
+      const key = getResponseKey(itemKey, item.request, response);
       if (responses.has(key)) throw new Error(`Ambiguous Postman response: ${key}`);
-      responses.set(key, response);
+      responses.set(key, response.id);
     }
   });
 
@@ -384,111 +407,6 @@ function buildExistingCollectionIndex(collection) {
     items,
     responses,
   };
-}
-
-function mergeNamedExamples(currentEntries, previousEntries) {
-  if (!Array.isArray(currentEntries)) {
-    return currentEntries;
-  }
-
-  const previousByKey = new Map(
-    (previousEntries ?? []).map((entry) => [entry.key, entry]),
-  );
-
-  return currentEntries.map((entry) => {
-    const previousEntry = previousByKey.get(entry.key);
-
-    if (!previousEntry || previousEntry.value === undefined) {
-      return entry;
-    }
-
-    return {
-      ...entry,
-      value: previousEntry.value,
-    };
-  });
-}
-
-function haveSameEntryKeys(currentEntries, previousEntries) {
-  const currentKeys = (currentEntries ?? []).map((entry) => entry.key);
-  const previousKeys = (previousEntries ?? []).map((entry) => entry.key);
-
-  return currentKeys.length === previousKeys.length
-    && currentKeys.every((key, index) => key === previousKeys[index]);
-}
-
-function mergeUrlExamples(currentUrl, previousUrl) {
-  if (!currentUrl || !previousUrl) {
-    return currentUrl;
-  }
-
-  const mergedUrl = {
-    ...currentUrl,
-  };
-
-  if (Array.isArray(currentUrl.query)) {
-    mergedUrl.query = mergeNamedExamples(currentUrl.query, previousUrl.query);
-  }
-
-  if (Array.isArray(currentUrl.variable)) {
-    mergedUrl.variable = mergeNamedExamples(currentUrl.variable, previousUrl.variable);
-  }
-
-  if (
-    typeof previousUrl.raw === "string"
-    && haveSameEntryKeys(currentUrl.query, previousUrl.query)
-    && haveSameEntryKeys(currentUrl.variable, previousUrl.variable)
-  ) {
-    mergedUrl.raw = previousUrl.raw;
-  }
-
-  return mergedUrl;
-}
-
-export function mergeRequestExamples(currentRequest, previousRequest) {
-  if (!currentRequest || !previousRequest) {
-    return currentRequest;
-  }
-
-  const mergedRequest = {
-    ...currentRequest,
-  };
-
-  if (currentRequest.url && previousRequest.url) {
-    mergedRequest.url = mergeUrlExamples(currentRequest.url, previousRequest.url);
-  }
-
-  if (Array.isArray(currentRequest.header)) {
-    mergedRequest.header = mergeNamedExamples(currentRequest.header, previousRequest.header);
-  }
-
-  if (
-    currentRequest.body?.mode === "raw"
-    && previousRequest.body?.mode === "raw"
-    && typeof previousRequest.body.raw === "string"
-  ) {
-    mergedRequest.body = {
-      ...currentRequest.body,
-      raw: previousRequest.body.raw,
-    };
-  }
-
-  if (
-    currentRequest.body?.mode === "formdata"
-    && previousRequest.body?.mode === "formdata"
-    && Array.isArray(currentRequest.body.formdata)
-  ) {
-    mergedRequest.body = {
-      ...currentRequest.body,
-      formdata: mergeNamedExamples(currentRequest.body.formdata, previousRequest.body.formdata),
-    };
-  }
-
-  return mergedRequest;
-}
-
-export function mergeCollectionVariables(currentVariables, previousVariables) {
-  return mergeNamedExamples(currentVariables, previousVariables);
 }
 
 function normalizePostmanUrl(url) {
@@ -601,34 +519,77 @@ function applyOperationServer(request, operation) {
   };
 }
 
-function getSpecExample(operations, itemRequest, response) {
-  const request = response.originalRequest ?? itemRequest;
-  const operation = getOperationForRequest(operations, request, { matchOrigin: true });
-
-  if (!operation) {
-    return undefined;
+function getQueryExamples(openapi, pathItem, operation) {
+  // Operation parameters replace path-level parameters, including when the
+  // overriding parameter no longer declares an example.
+  const examples = new Map();
+  for (const entry of [...(pathItem.parameters ?? []), ...(operation.parameters ?? [])]) {
+    const parameter = resolveLocal(openapi, entry);
+    if (parameter?.in !== "query") continue;
+    const value = selectMediaTypeExample(parameter, openapi)?.value;
+    examples.set(parameter.name, value === null ? "" : value);
   }
-
-  const specResponse = operation.responses[String(response.code)] ?? operation.responses.default;
-  const contentType = getResponseContentType(response);
-  const mediaTypes = specResponse?.content ?? {};
-  const mediaTypeKey = Object.keys(mediaTypes).find(
-    (candidate) => candidate.toLowerCase() === contentType,
-  ) ?? (Object.keys(mediaTypes).length === 1 ? Object.keys(mediaTypes)[0] : null);
-
-  if (!mediaTypeKey) {
-    return undefined;
-  }
-
-  const example = selectMediaTypeExample(mediaTypes[mediaTypeKey]);
-  if (!example) return undefined;
-  return {
-    body: formatExampleBody(example.value, mediaTypeKey.toLowerCase()),
-    synthetic: example.synthetic,
-  };
+  return examples;
 }
 
-// Preserve stable Postman metadata from the checked-in collection and normalize line endings.
+function applyRequestExamples(openapi, operation, request) {
+  if (!operation || !request) return;
+  for (const query of request.url?.query ?? []) {
+    // The converter prefers schema.example over parameter.examples. Keep its
+    // style/explode serialization for arrays and objects.
+    const value = operation.queryExamples.get(query.key);
+    if (["boolean", "number", "string"].includes(typeof value) && query.value !== String(value)) {
+      query.value = String(value);
+      // The structured URL is authoritative when a redundant raw URL disagrees.
+      delete request.url.raw;
+    }
+  }
+
+  const body = request.body;
+  if (!body) return;
+  const { media, type } = selectMedia(resolveLocal(openapi, operation.requestBody)?.content, request) ?? {};
+  if (!media) return;
+  const example = selectMediaTypeExample(media, openapi);
+  if (body.mode === "raw" && example) {
+    body.raw = formatExampleBody(example.value, type);
+  }
+
+  if (body.mode === "formdata" && type === "multipart/form-data") {
+    const properties = resolveLocal(openapi, media.schema)?.properties;
+    for (const field of body.formdata ?? []) {
+      if (field.type !== "text") continue;
+      const schema = resolveLocal(openapi, properties?.[field.key]);
+      if (example?.value && Object.hasOwn(example.value, field.key)) {
+        field.value = String(example.value[field.key]);
+      } else if (schema?.type === "boolean") {
+        // Never opt into an action like overwrite via a random placeholder.
+        field.value = String(schema.example ?? schema.default ?? schema.enum?.[0] ?? false);
+      }
+    }
+  }
+}
+
+function applyResponseExample(openapi, operation, response, syntheticName) {
+  if (!operation) return;
+  const code = String(response.code);
+  const responses = operation.responses;
+  const declared = resolveLocal(openapi, responses[code] ?? responses[code[0] + "XX"] ?? responses.default);
+  if (!declared) return;
+  if (!Object.keys(declared.content ?? {}).length) {
+    delete response.body;
+    return;
+  }
+
+  const selected = selectMedia(declared.content, response);
+  const example = selectMediaTypeExample(selected?.media, openapi);
+  if (example) {
+    response.body = formatExampleBody(example.value, selected.type);
+    if (example.synthetic) response.name = syntheticName;
+  }
+}
+
+// Only IDs migrate from the checked-in collection. Everything else comes from
+// this conversion and the current bundle, even if an example was removed.
 export function stabilizeCollection(
   openapiPath,
   collectionPath,
@@ -645,24 +606,16 @@ export function stabilizeCollection(
     collection.info._postman_id = previousIndex.postmanId;
   }
 
-  if (previousCollection?.variable && Array.isArray(collection.variable)) {
-    collection.variable = mergeCollectionVariables(collection.variable, previousCollection.variable);
-  }
-
   visitItems(collection.item, (item, ancestors) => {
     const itemKey = getItemKey(ancestors, item);
-    const previousItem = previousIndex?.items.get(itemKey);
+    const previousItemId = previousIndex?.items.get(itemKey);
 
-    if (previousItem?.id) {
-      item.id = previousItem.id;
+    if (previousItemId) {
+      item.id = previousItemId;
     }
 
     if (item.request?.url) {
       item.request.url = normalizePostmanUrl(item.request.url);
-    }
-
-    if (previousItem?.request && item.request) {
-      item.request = mergeRequestExamples(item.request, previousItem.request);
     }
 
     if (hostRouting) {
@@ -673,6 +626,7 @@ export function stabilizeCollection(
     }
 
     const evidenceOperation = getOperationForRequest(operations, item.request, { matchOrigin: true });
+    applyRequestExamples(openapi, evidenceOperation, item.request);
     const operationEvidence = evidenceOperation?.evidence;
     if (operationEvidence?.length) {
       item["x-nodoc-evidence"] = { observations: operationEvidence, omittedObservationCount: evidenceOperation.evidenceOmittedCount, observedOnly: true };
@@ -683,28 +637,21 @@ export function stabilizeCollection(
       const key = getResponseKey(itemKey, item.request, response);
       const syntheticName = syntheticResponseName(response);
       const qualifiedKey = getResponseKey(itemKey, item.request, response, syntheticName);
-      const legacy = previousIndex?.responses.get(key);
-      const qualified = previousIndex?.responses.get(qualifiedKey);
-      if ((legacy && qualified && legacy !== qualified) || responseKeys.has(key) || responseKeys.has(qualifiedKey)) {
+      const previous = previousIndex?.responses;
+      const ambiguous = key !== qualifiedKey && previous?.has(key) && previous.has(qualifiedKey);
+      if (ambiguous || responseKeys.has(key) || responseKeys.has(qualifiedKey)) {
         throw new Error(`Ambiguous Postman response: ${key}`);
       }
       responseKeys.add(key);
       responseKeys.add(qualifiedKey);
-      const previousResponse = legacy ?? qualified;
+      const previousResponseId = previous?.get(key) ?? previous?.get(qualifiedKey);
 
-      if (previousResponse?.id) {
-        response.id = previousResponse.id;
+      if (previousResponseId) {
+        response.id = previousResponseId;
       }
 
       if (response.originalRequest?.url) {
         response.originalRequest.url = normalizePostmanUrl(response.originalRequest.url);
-      }
-
-      if (previousResponse?.originalRequest && response.originalRequest) {
-        response.originalRequest = mergeRequestExamples(
-          response.originalRequest,
-          previousResponse.originalRequest,
-        );
       }
 
       if (hostRouting) {
@@ -714,18 +661,11 @@ export function stabilizeCollection(
         );
       }
 
-      const example = getSpecExample(operations, item.request, response);
-
-      if (example?.body !== undefined) {
-        response.body = example.body;
-        if (example.synthetic) response.name = syntheticName;
-        continue;
-      }
-
-      if (previousResponse && previousResponse.body !== undefined) {
-        response.body = previousResponse.body;
-        if (qualified) response.name = syntheticName;
-      }
+      const operation = response.originalRequest
+        ? getOperationForRequest(operations, response.originalRequest, { matchOrigin: true })
+        : evidenceOperation;
+      applyRequestExamples(openapi, operation, response.originalRequest);
+      applyResponseExample(openapi, operation, response, syntheticName);
     }
   });
 

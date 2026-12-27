@@ -251,8 +251,8 @@ test("synthetic recorder observations survive the pinned converter and evidence 
   }));
   const [document] = recorder.buildOpenApiDocuments(entries);
   await writeFile(specPath, JSON.stringify(document));
-  const converterPath = path.resolve("node_modules", "openapi-to-postmanv2", "bin", "openapi2postmanv2.js");
-  runPostmanTool(converterPath, ["-s", specPath, "-o", collectionPath, "-p", "-c", "postman_to_openapi.json"], { stdio: "pipe" });
+  const converterPath = path.resolve(import.meta.dirname, "../convert-postman.cjs");
+  runPostmanTool(converterPath, ["-s", specPath, "-o", collectionPath, "-p", "-c", "postman_to_openapi.json"], { stdio: ["ignore", "pipe", "pipe"] });
   stabilizeCollection(specPath, collectionPath, null);
   const collection = JSON.parse(await readFile(collectionPath, "utf8"));
   const requests = [];

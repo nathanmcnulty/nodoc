@@ -88,14 +88,13 @@ These downloads are served with `Access-Control-Allow-Origin: *`, so browser ext
 
 ### Postman
 
-This repository’s [Postman collections](postman/collections) are generated from the [OpenAPI specifications](specifications) using [openapi-to-postman](https://github.com/postmanlabs/openapi-to-postman).
+Run `npm run generate:postman` to rebuild the [checked-in collections](postman/collections) from the [OpenAPI specifications](specifications). Edit examples in the specifications and review the generated diff in the pull request. Hand edits to collection values are lost because generation reuses only matching collection, item and response IDs.
 
-The repository also keeps checked-in collections under [`postman/collections/`](https://github.com/nathanmcnulty/nodoc/tree/main/postman/collections):
+For the matching request or response media type, an authored `example` takes priority, followed by the first named example with a `value`, then the schema example. Removing an example exposes the next available example or a generated placeholder. A response with no declared content has no body. A response gets the **Synthetic example** label when the selected named example is called `syntheticRefresh` or its summary starts with “Synthetic”.
 
-- they are generated from the specs
-- they can be diffed and reviewed in pull requests
-- they should not be edited by hand
-- regenerate them with `npm run generate:postman`
+The [converter wrapper](tools/convert-postman.cjs) runs the pinned [openapi-to-postman](https://github.com/postmanlabs/openapi-to-postman) CLI with a repeatable sequence and fixed dates for generated placeholders. These values illustrate the schema. The one-time migration replaces previously retained random values, refreshes stale examples and removes obsolete bodies while preserving matching IDs.
+
+When upgrading the converter, leave `NODOC_COLLECTIONS` unset. Run `npm run generate:postman`, review the diff, then run `npm run validate:postman` to verify that a fresh conversion matches every collection byte for byte.
 
 ## Roadmap
 
