@@ -10,7 +10,12 @@ import YAML from "yaml";
 const execute = promisify(execFile);
 const repository = path.resolve(import.meta.dirname, "../..");
 
-test("applied proposals require exact edit and verified observation bindings", { timeout: 360000 }, async t => {
+test("applied proposals require exact edit and verified observation bindings", { timeout: 360000 },
+  t => verifyAppliedProposal(t, "synthetic-example"));
+test("a reviewed string schema in a referenced file verifies against the pre-edit inventory", { timeout: 360000 },
+  t => verifyAppliedProposal(t, "response-schema"));
+
+async function verifyAppliedProposal(t, kind) {
   const root = await mkdtemp(path.join(os.tmpdir(), "nodoc-eligibility-positive-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const source = path.join(root, "source");
@@ -33,6 +38,7 @@ test("applied proposals require exact edit and verified observation bindings", {
   const media = ["paths", "/admin/api/navigation/darkmode", "get", "responses", "200", "content", "application/json"];
   document.deleteIn([...media, "example"]);
   document.deleteIn([...media, "examples"]);
+  if (kind === "response-schema") document.deleteIn([...media, "schema"]);
   const originalOperation = document.toJS().paths["/admin/api/navigation/darkmode"].get;
   document.setIn(["paths", "/admin/api/navigation", "get"], { ...structuredClone(originalOperation), operationId: "FixtureOtherRoute" });
   document.setIn(["paths", "/admin/api/navigation/darkmode", "post"], { ...structuredClone(originalOperation), operationId: "FixtureOtherMethod" });
@@ -57,6 +63,7 @@ import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 const source = process.argv[2], root = path.dirname(source);
+const kind = process.argv[3], schemaOnly = kind === "response-schema";
 const module = name => import(pathToFileURL(path.join(source, "tools", name)).href);
 const { attachManagedCaptureFixture } = await import(pathToFileURL(${JSON.stringify(path.join(repository, "tools/tests/helpers/managed-capture-fixture.mjs"))}));
 const { analyzeRefreshCapture, loadVerifiedRefreshAnalysis, refreshAnalysisDigest } = await module("portal-refresh.mjs");
@@ -87,7 +94,8 @@ const operation = spec.operations.find(item => item.method === "GET" && item.pat
 assert.ok(operation, "The real M365 darkmode GET remains present.");
 const url = operation.serverUrls[0].replace(/\\/$/u, "") + route;
 const evidenceId = "request-synthetic-darkmode";
-const retained = await writeResponseBodySidecar({ artifactDir: artifacts, evidenceId, sanitizedBody: '{"IsDarkModeOn":true}' });
+const sanitizedBody = schemaOnly ? JSON.stringify("fixture-private-scalar") : '{"IsDarkModeOn":true}';
+const retained = await writeResponseBodySidecar({ artifactDir: artifacts, evidenceId, sanitizedBody });
 const records = [{ method: "GET", url, path: new URL(url).pathname, status: 200, mimeType: "application/json", evidenceId,
   observedAt: "2026-11-06T10:00:00Z", attribution: { actionIndex: 0 }, bodyCapture: retained.bodyCapture }];
 for (const [name, overrides] of [
@@ -95,7 +103,7 @@ for (const [name, overrides] of [
   ["method", { method: "POST" }], ["status", { status: 201 }], ["media", { mimeType: "application/problem+json" }],
 ]) {
   const otherId = "request-other-" + name;
-  const otherBody = await writeResponseBodySidecar({ artifactDir: artifacts, evidenceId: otherId, sanitizedBody: '{"IsDarkModeOn":true}' });
+  const otherBody = await writeResponseBodySidecar({ artifactDir: artifacts, evidenceId: otherId, sanitizedBody });
   records.push({ ...records[0], ...overrides, evidenceId: otherId, bodyCapture: otherBody.bodyCapture });
 }
 for (const [filename, value] of Object.entries({
@@ -111,11 +119,14 @@ assert.equal(analyzed.analysis.captureComplete, true);
 const analysisPath = path.join(cacheDir, analyzed.cacheKey + ".json");
 assert.equal(refreshAnalysisDigest(await loadVerifiedRefreshAnalysis(analysisPath)), refreshAnalysisDigest(analyzed.analysis));
 const entry = analyzed.analysis.enrichments.find(item => item.evidenceId === evidenceId && item.path === route);
-assert.equal(entry.comparison, "compatible-observed-types");
+assert.equal(entry.comparison, schemaOnly ? "schema-missing" : "compatible-observed-types");
 assert.equal(entry.exampleMissing, true);
 const manifest = await prepareRefreshProposals({ analysis: analyzed.analysis, inventory, outputDir,
-  selections: [{ specId: spec.specId, evidenceId, kind: "synthetic-example" }] });
+  selections: [{ specId: spec.specId, evidenceId, kind }] });
 assert.equal(manifest.changes.length, 1);
+const [change] = manifest.changes;
+assert.equal(change.destination, "specifications/nodoc-m365-admin/specification/navigation.yml");
+if (schemaOnly) assert.deepEqual(entry.schema, { type: "string" });
 const manifestPath = path.join(outputDir, "manifest.json"), manifestDigest = hash(await readFile(manifestPath));
 const review = { schemaVersion: 1, syntheticFixtureOnly: true, decision: "accepted", reviewedManifestSha256: manifestDigest,
   sanitized: true, completeEvidence: true, model: policy.offlineReview.model, reasoning: policy.offlineReview.reasoning };
@@ -123,10 +134,29 @@ const reviewPath = path.join(root, "synthetic-review.json"), receiptPath = path.
 await writeFile(reviewPath, serialized(review));
 const sourceReview = { manifestPath, reviewPath, receiptPath };
 createSourceReviewReceipt({ root: source, ...sourceReview });
-for (const change of manifest.changes) await writeFile(path.join(source, change.destination), await readFile(change.proposal));
+const destination = path.join(source, change.destination);
+await writeFile(destination, await readFile(change.proposal));
+const shape = op => op.contract.responses.find(item => item.status === "200" && item.mediaType === "application/json").shape;
+const applied = (await buildSpecRouteInventory()).find(item => item.specId === spec.specId)
+  .operations.find(item => item.method === "GET" && item.path === route);
+if (schemaOnly) assert.equal(shape(operation), "unknown");
+assert.deepEqual(shape(applied), schemaOnly ? "string" : shape(operation));
 await assert.rejects(loadVerifiedRefreshAnalysis(analysisPath), /stale/u);
-const baseline = await loadVerifiedRefreshAnalysis(analysisPath, { baselineChanges: manifest.changes });
+const baselineOptions = { baselineChanges: manifest.changes };
+for (const [filename, rejection] of [[destination, /transition has drifted/u], [path.join(source, spec.specPath), /binding is stale/u]]) {
+  const current = await readFile(filename, "utf8");
+  await writeFile(filename, current + "\\n# unrelated edit\\n");
+  await assert.rejects(loadVerifiedRefreshAnalysis(analysisPath, baselineOptions), rejection);
+  await writeFile(filename, current);
+}
+const sourceBefore = await snapshot(path.join(source, "specifications"));
+const invalid = 'paths: { $ref: "fixture-private-reference.yml#/paths" }';
+await assert.rejects(loadVerifiedRefreshAnalysis(analysisPath, {
+  baselineChanges: [{ ...change, beforeSource: invalid, beforeSha256: hash(invalid) }],
+}), { message: "Refresh baseline inventory is invalid." });
+const baseline = await loadVerifiedRefreshAnalysis(analysisPath, baselineOptions);
 assert.equal(refreshAnalysisDigest(baseline), manifest.analysisDigest);
+assert.deepEqual(await snapshot(path.join(source, "specifications")), sourceBefore);
 const actualSource = await refreshSourceState();
 const checks = { ...actualSource, syntheticFixtureOnly: true, manifestDigest,
   appliedChanges: Object.fromEntries(manifest.changes.map(change => [change.destination, change.proposalSha256])),
@@ -135,6 +165,7 @@ const checks = { ...actualSource, syntheticFixtureOnly: true, manifestDigest,
 const report = await reportRefreshMergeEligibility({ manifest, review, checks, sourceRevision: actualSource.sourceRevision,
   sourceReview, proposalRoot: outputDir, analysisPath, captureIdentityEvidence });
 assert.equal(report.eligible, true, JSON.stringify(report));
+assert.ok(!JSON.stringify(report).includes("fixture-private-scalar"));
 assert.equal(report.actualAutomaticMergingEnabled, false);
 assert.equal(report.rulesRequireExplicitUserAuthorization, true);
 assert.equal(report.changes[0].eligible, true);
@@ -218,7 +249,7 @@ for (const name of ["route", "method", "status", "media"]) {
 }
 process.stdout.write(JSON.stringify({ eligible: report.eligible, actualAutomaticMergingEnabled: report.actualAutomaticMergingEnabled, captureUnchanged: true, syntheticFixtureOnly: true }));
 `);
-  const { stdout } = await execute(process.execPath, [driver, source], { cwd: source, timeout: 350000, maxBuffer: 4 * 1024 * 1024 });
+  const { stdout } = await execute(process.execPath, [driver, source, kind], { cwd: source, timeout: 350000, maxBuffer: 4 * 1024 * 1024 });
   assert.deepEqual(JSON.parse(stdout), { eligible: true, actualAutomaticMergingEnabled: false, captureUnchanged: true, syntheticFixtureOnly: true });
   assert.equal(await readFile(path.join(repository, "tools", "portal-refresh-proposals.mjs"), "utf8"), await readFile(path.join(source, "tools", "portal-refresh-proposals.mjs"), "utf8"));
-});
+}

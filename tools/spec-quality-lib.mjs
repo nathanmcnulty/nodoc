@@ -188,10 +188,14 @@ function bundleSpecification(fileSystem) {
   return expandNode(entry.specification, ".");
 }
 
-export async function loadBundledSpecification(specPath) {
-  const fileSystem = await load(specPath, {
-    plugins: [readFiles()],
-  });
+export async function loadBundledSpecification(specPath, { snapshot } = {}) {
+  const files = readFiles();
+  // The parser uses the same reader for the entrypoint and resolved $ref files.
+  const reader = snapshot ? {
+    ...files,
+    get: filename => snapshot.get(path.resolve(filename))?.toString("utf8"),
+  } : files;
+  const fileSystem = await load(specPath, { plugins: [reader] });
 
   return bundleSpecification(fileSystem);
 }
@@ -1664,7 +1668,7 @@ export async function buildSpecInventory() {
   return inventory.sort((left, right) => left.title.localeCompare(right.title));
 }
 
-export async function buildSpecRouteInventory({ specificationsRoot = specificationsDir } = {}) {
+export async function buildSpecRouteInventory({ specificationsRoot = specificationsDir, snapshot } = {}) {
   const { operationContract } = await import("./operation-contract.mjs");
   const entries = await readdir(specificationsRoot, { withFileTypes: true });
   const inventory = [];
@@ -1677,7 +1681,7 @@ export async function buildSpecRouteInventory({ specificationsRoot = specificati
     const specRelativePath = path
       .join("specifications", entry.name, "specification", "openapi.yml");
     const specPath = path.join(specificationsRoot, entry.name, "specification", "openapi.yml");
-    const bundledSpecification = await loadBundledSpecification(specPath);
+    const bundledSpecification = await loadBundledSpecification(specPath, { snapshot });
     const title = bundledSpecification.info?.title ?? entry.name;
     const {
       headerProfiles,

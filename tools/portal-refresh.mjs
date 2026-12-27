@@ -223,7 +223,7 @@ async function captureBinding(artifacts) {
   return digest(bindings);
 }
 
-async function analysisBinding(inventory, { sourceOverrides = new Map() } = {}) {
+async function analysisBinding({ inventory, sourceOverrides }) {
   const sources = new Set();
   async function dependencies(file) {
     if (sources.has(file)) return;
@@ -232,9 +232,19 @@ async function analysisBinding(inventory, { sourceOverrides = new Map() } = {}) 
     for (const match of text.matchAll(/\b(?:from\s*|import\s*(?:\(\s*)?)["'](\.[^"']+\.mjs)["']/gu)) await dependencies(path.resolve(path.dirname(file), match[1]));
   }
   await dependencies(path.join(repoRoot, "tools", "portal-refresh.mjs"));
-  for (const file of [...await filesUnder(path.join(repoRoot, "specifications")), ...["package-lock.json", "AGENT_DISCOVERY_RUNBOOK.md", "AGENT_DISCOVERY_PLAYBOOK.md", "PORTAL_DISCOVERY_AGENT_PROMPT.md"].map(file => path.join(repoRoot, file))]) sources.add(file);
+  const specFiles = await filesUnder(path.join(repoRoot, "specifications"));
+  for (const file of [...specFiles, ...["package-lock.json", "AGENT_DISCOVERY_RUNBOOK.md", "AGENT_DISCOVERY_PLAYBOOK.md", "PORTAL_DISCOVERY_AGENT_PROMPT.md"].map(file => path.join(repoRoot, file))]) sources.add(file);
+  // Bind response shapes and hashes to the same pre-edit bytes. References in
+  // the supplied YAML can only resolve within this link-checked snapshot.
+  const snapshot = new Map();
+  if (sourceOverrides) {
+    for (const file of specFiles) snapshot.set(file, sourceOverrides.get(file) ?? await readFile(file));
+    inventory = await buildSpecRouteInventory({ snapshot }).catch(() => {
+      throw new Error("Refresh baseline inventory is invalid.");
+    });
+  }
   const bindings = [];
-  for (const file of [...sources].sort()) bindings.push([path.relative(repoRoot, file), sourceOverrides.has(file) ? hash(sourceOverrides.get(file)) : await hashFile(file)]);
+  for (const file of [...sources].sort()) bindings.push([path.relative(repoRoot, file), snapshot.has(file) ? hash(snapshot.get(file)) : await hashFile(file)]);
   return digest({ version: refreshAnalysisVersion, runtime: process.versions.node, inventory, sources: bindings });
 }
 
@@ -245,7 +255,7 @@ export async function analyzeRefreshCapture({ artifacts, specId, cacheDir, inven
   const spec = inventory.find(entry => entry.specId === specId);
   if (!spec) throw new Error("Unknown refresh spec ID.");
   const inputDigest = await captureBinding(artifacts);
-  const analyzerDigest = await analysisBinding(inventory);
+  const analyzerDigest = await analysisBinding({ inventory });
   const cacheKey = digest({ inputDigest, analyzerDigest, specId });
   const cacheFile = path.join(cacheDir, `${cacheKey}.json`);
   await assertNoRefreshLinks(cacheFile);
@@ -400,7 +410,7 @@ export async function loadVerifiedRefreshAnalysis(analysisPath, { baselineChange
     }
     const artifacts = await privateRefreshDirectory(stored.analysis.artifactDirectory);
     const inputDigest = await captureBinding(artifacts);
-    const analyzerDigest = await analysisBinding(await buildSpecRouteInventory(), { sourceOverrides });
+    const analyzerDigest = await analysisBinding({ sourceOverrides });
     const cacheKey = digest({ inputDigest, analyzerDigest, specId: stored.analysis.specId });
     if (cacheKey !== stored.cacheKey || stored.analysis.inputDigest !== inputDigest || stored.analysis.analyzerDigest !== analyzerDigest) throw new Error("Refresh baseline analysis or capture binding is stale.");
     if (await captureBinding(artifacts) !== inputDigest) throw new Error("Capture changed during refresh baseline verification.");
