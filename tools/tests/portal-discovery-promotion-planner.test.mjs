@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { buildPartitionedCandidateHandoff } from "../discovery-candidate-handoff.mjs";
+import { loadBenchmarkCorpus } from "../portal-discovery-benchmark.mjs";
+import { compileIntegratedController } from "../portal-discovery-controller.mjs";
 import {
   compilePromotionPlan,
   promotionDigest,
@@ -44,6 +47,96 @@ test("maps exact, extension, and new candidates with stable focused grouping", (
   assert.equal(plan.mappings.find((entry) => entry.candidateId === "new").mapping, "novel");
   assert.equal(plan.measurements.expectedPrCount, 1);
   validatePromotionPlan(plan);
+});
+
+test("zero PR budget and blocked-only assignments never forecast PRs", () => {
+  const input = { groupedHandoff: handoff(), specInventory: inventory };
+  const blocked = compilePromotionPlan(input);
+  assert.equal(blocked.measurements.expectedPrCount, 0);
+  assert.equal(blocked.measurements.manualAssignmentCount, 1);
+  const zero = compilePromotionPlan({ ...input, workerResults: approved(blocked), budgets: { maxPrs: 0 } });
+  assert.equal(zero.measurements.expectedPrCount, 0);
+  assert.equal(zero.measurements.proposedCount, 0);
+  assert.equal(zero.measurements.manualAssignmentCount, 1);
+  assert.deepEqual(zero.mappings.filter(entry => entry.reasonCodes.includes("promotion-budget-exhausted"))
+    .map(entry => entry.candidateId), ["extend", "new"]);
+  validatePromotionPlan(zero);
+});
+
+function twoDestinationInput(firstSpec = "alpha") {
+  const groupedHandoff = handoff({ destinationSpec: firstSpec });
+  const [alpha] = groupedHandoff.partitions;
+  groupedHandoff.partitions.unshift({
+    ...alpha, destination: { specId: "beta", hostFamily: "beta.example" },
+    candidates: [{ ...alpha.candidates[2], candidateId: "other", evidenceFamilyId: "ev-other" }],
+  });
+  groupedHandoff.manifest.totals = { candidateCount: 4, evidenceFamilyCount: 4 };
+  return { groupedHandoff, specInventory: [{ ...inventory[0], specId: firstSpec }, inventory[1]] };
+}
+
+test("PR budgets count destinations independently of edits and files", () => {
+  const input = twoDestinationInput();
+  const workerResults = approved(compilePromotionPlan(input), ["extend", "new", "other"]);
+  for (const [budgets, expected, prs] of [
+    [{ maxPrs: 2 }, ["extend", "new", "other"], 2],
+    [{ maxPrs: 1 }, ["extend", "new"], 1],
+    [{ maxPrs: 2, maxFiles: 1 }, ["extend", "new"], 1],
+    [{ maxPrs: 1, maxChanges: 1 }, ["other"], 1],
+  ]) {
+    const plan = compilePromotionPlan({ ...input, workerResults, budgets });
+    assert.deepEqual(plan.mappings.filter(entry => entry.outcome === "proposed").map(entry => entry.candidateId), expected);
+    assert.equal(plan.measurements.expectedPrCount, prs);
+    assert.equal(plan.measurements.manualAssignmentCount, 2 - prs);
+    assert.equal(plan.measurements.changeGroupCount, 2);
+    validatePromotionPlan(plan);
+  }
+});
+
+test("fully eligible destinations get budget before mixed manual groups regardless of order", () => {
+  for (const mixedSpec of ["alpha", "gamma"]) {
+    for (const reverse of [false, true]) {
+      const input = twoDestinationInput(mixedSpec);
+      if (reverse) input.groupedHandoff.partitions.reverse();
+      const workerResults = approved(compilePromotionPlan(input), ["new", "other"]);
+      for (const [maxPrs, expected] of [[1, ["other"]], [0, []], [2, ["new", "other"]]]) {
+        const plan = compilePromotionPlan({ ...input, workerResults, budgets: { maxPrs } });
+        assert.deepEqual(plan.mappings.filter(entry => entry.outcome === "proposed").map(entry => entry.candidateId), expected);
+        assert.equal(plan.measurements.expectedPrCount, maxPrs === 0 ? 0 : 1);
+        assert.equal(plan.assignments.find(entry => entry.destinationSpec === mixedSpec).route, "manual");
+        assert.equal(plan.proposalStatus, maxPrs === 0 ? "none" : "provisional");
+      }
+    }
+  }
+});
+
+test("integrated partition acceptances remain provisional with partial or complete accounting", async () => {
+  const fixture = handoff();
+  const groupedHandoff = buildPartitionedCandidateHandoff({
+    schemaVersion: 1, spec: { id: "alpha" }, ...fixture.manifest.sharedMetadata,
+    confirmedReadCandidates: fixture.partitions[0].candidates, confirmedSafetyReviewCandidates: [],
+    successfullyProbedCandidates: [], bundleOnlyCandidates: [], suppressedCandidates: [],
+    adjacentConfirmedReadCandidates: [], adjacentConfirmedSafetyReviewCandidates: [], adjacentSuccessfullyProbedCandidates: [], adjacentBundleOnlyCandidates: [],
+  });
+  const input = {
+    manifest: { schemaVersion: 1, manifestId: "synthetic", portals: [], surfaces: [] },
+    benchmarkCorpus: await loadBenchmarkCorpus(), groupedHandoff, specInventory: inventory,
+  };
+  const { reviewPlan, promotionPlan } = compileIntegratedController(input);
+  assert.equal(promotionPlan.measurements.proposedCount, 0);
+  const { assignmentId, assignmentDigest, sourceHandoffDigest } = reviewPlan.assignments[0];
+  for (const candidateAccounting of [{ accepted: ["new"] }, { accepted: ["new"], rejected: ["extend", "exact"] }]) {
+    const result = { assignmentId, assignmentDigest, sourceHandoffDigest, status: "completed", decision: "accept", candidateAccounting };
+    const { promotionPlan: plan } = compileIntegratedController({ ...input, stageInputs: { workerResults: [result] } });
+    assert.deepEqual(plan.mappings.map(entry => entry.outcome), ["already-documented", "blocked", "proposed"]);
+    assert.equal(plan.assignments[0].route, "manual");
+    assert.equal(plan.proposalStatus, "provisional");
+    assert.equal(plan.coordinatorApprovalVerified, false);
+    assert.equal(plan.measurements.acceptedCount, 1);
+    assert.equal(plan.measurements.approvedCount, 0);
+    assert.equal(plan.measurements.expectedPrCount, 0);
+    assert.match(plan.nextActions.join(" "), /coordinator/iu);
+    validatePromotionPlan(plan);
+  }
 });
 
 test("rejects adjacent, suppressed, bundle-only, and incomplete health", () => {

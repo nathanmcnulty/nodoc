@@ -322,8 +322,9 @@ review models.
 `tools/portal-discovery-promotion-planner.mjs` compiles validated grouped handoffs
 into a schema-versioned promotion plan. Candidates are mapped to the checked-in
 route inventory as exact matches, compatible extensions, conflicts, or novel
-surfaces. Only promotion-active, exact-accounted, health-complete candidates with
-an explicit capability-authorized approval can become proposals. Adjacent,
+surfaces. A worker may accept a subset of a partition for provisional proposals.
+The report does not verify approval. Promotion still requires complete accounting,
+health checks and a separate coordinator decision. Adjacent,
 suppressed, bundle-only, unsafe, ambiguous, incomplete, changed-shape, and schema
 conflict cases are rejected, blocked, or routed to Luna/manual.
 
@@ -619,7 +620,8 @@ be analyzed offline and retain the normal evidence-based recommendation.
 
 ### PR lifecycle ownership
 
-- One promotion assignment should produce one focused PR.
+- Plan one focused PR per eligible destination spec. Resolve manual assignments
+  separately before counting them toward expected PRs.
 - The orchestrator verifies the PR targets `nathanmcnulty/nodoc` before push or
   merge. Do not push to or open PRs against the official upstream repository or
   another fork.
