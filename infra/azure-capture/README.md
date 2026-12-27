@@ -250,8 +250,18 @@ than replaces the runtime's Blob lease.
 ### Automatic image and portfolio refresh
 
 `publish-capture-image.yml` publishes on pushes to `main` and on main-only manual
-dispatch. A successful publish records only its immutable GHCR image reference
-and source commit in the `capture-image` Actions artifact (30-day retention).
+dispatch. CI tests a local build. After pushing, the publisher pulls the GHCR
+image by digest and runs the same synthetic checks against that exact reference,
+including a check of the embedded revision. Only successful verification produces
+the `capture-image` Actions artifact (30-day retention). A pushed tag alone
+does not qualify an image for refresh.
+
+`capture-image.json` uses `schemaVersion: 1` and retains `image` and
+`sourceRevision`. Refresh requires a `verification` receipt with
+`result: "success"` and the same full image reference and revision. Older
+artifacts without this receipt are ineligible. Publish current main again
+with the updated workflow to refresh after rollout.
+
 `refresh-private-capture.yml` runs after that publisher succeeds on `main`, or
 on manual dispatch, only while `NODOC_PRIVATE_CAPTURE_ENABLED=true`. It uses
 the existing `private-capture` environment and OIDC trust; retain its main-only
@@ -387,8 +397,8 @@ $revision = git rev-parse HEAD
 docker build --build-arg "SOURCE_REVISION=$revision" -f infra\azure-capture\Dockerfile -t nodoc-capture:local .
 ```
 
-The `main`-only `Publish private capture image` workflow builds the
-same image with the commit as its revision, pushes it to GHCR and reports the
+The `main`-only `Publish private capture image` workflow builds from that
+Dockerfile with the commit as its revision, pushes to GHCR and reports the verified
 `@sha256` reference to pin as `captureImage`. It runs on pushes and manual
 dispatch, then hands that reference to automatic refresh. The package must be made public
 once so Container Apps can pull it without registry credentials.

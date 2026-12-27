@@ -32,19 +32,31 @@ jobs:
             --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
             --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
             -f infra/azure-capture/Dockerfile -t "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/nodoc-capture:${GITHUB_SHA}" .
-      - name: Push and report the digest to pin in the Azure job
+      - name: Push and pull the immutable capture image
+        id: push
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/nodoc-capture:${GITHUB_SHA}"
           printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io' EXIT
           docker push "$image"
-          digest="$(docker inspect --format '{{index .RepoDigests 0}}' "$image")"
-          docker logout ghcr.io
-          echo "Pinned image: $digest"
-          echo "Pin \`$digest\` as captureImage; the image revision is \`$GITHUB_SHA\`." >> "$GITHUB_STEP_SUMMARY"
-          jq -n --arg image "$digest" --arg revision "$GITHUB_SHA" \
-            '{image: $image, sourceRevision: $revision}' > capture-image.json
+          digest="$(docker inspect --format '{{join .RepoDigests "\n"}}' "$image")"
+          [[ "$digest" =~ ^ghcr\.io/[a-z0-9-]+/nodoc-capture@sha256:[a-f0-9]{64}$ && "${digest%@*}" == "${image%:*}" ]]
+          docker pull "$digest"
+          echo "image=$digest" >> "$GITHUB_OUTPUT"
+      - name: Verify the published digest before recording eligibility
+        timeout-minutes: 10
+        env:
+          IMAGE: ${{ steps.push.outputs.image }}
+        run: |
+          set -euo pipefail
+          bash infra/azure-capture/verify-image.sh "$IMAGE" "$GITHUB_SHA"
+          jq -n --arg image "$IMAGE" --arg revision "$GITHUB_SHA" \
+            '{schemaVersion: 1, image: $image, sourceRevision: $revision,
+              verification: {result: "success", image: $image, sourceRevision: $revision}}' > capture-image.json
+          echo "Pin \`$IMAGE\` as captureImage; the verified image revision is \`$GITHUB_SHA\`." >> "$GITHUB_STEP_SUMMARY"
       - name: Record the immutable image for the refresh workflow
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
