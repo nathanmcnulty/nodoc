@@ -98,8 +98,17 @@ export function scheduleFrontier(frontier, { budgets = {}, saturation = "unknown
   const selected = []; let actions = 0; let payloadBytes = 0; let tokenEstimate = 0; const portals = new Set(); const specs = new Set();
   for (const item of ordered) {
     const bytes = Buffer.byteLength(stableJson(item), "utf8"); const tokens = Number.isFinite(item.tokenEstimate) ? item.tokenEstimate : 0;
-    if (actions + 1 > limits.actions || payloadBytes + bytes > limits.payloadBytes || tokenEstimate + tokens > limits.tokenEstimate || portals.size + 1 > limits.portal || specs.size + 1 > limits.spec) continue;
-    selected.push({ itemId: item.itemId, priority: priority(item), serializedBytes: bytes, tokenEstimate: tokens, action: item.route === "orchestrator" ? "repair-orchestrator-input" : "recommend-offline-review" }); actions += 1; payloadBytes += bytes; tokenEstimate += tokens; portals.add(item.metadata?.portal ?? item.subject); specs.add(item.metadata?.spec ?? item.subject);
+    const portal = item.metadata?.portal ?? item.subject;
+    const spec = item.metadata?.spec ?? item.subject;
+    if (actions + 1 > limits.actions || payloadBytes + bytes > limits.payloadBytes || tokenEstimate + tokens > limits.tokenEstimate
+        || (!portals.has(portal) && portals.size + 1 > limits.portal)
+        || (!specs.has(spec) && specs.size + 1 > limits.spec)) continue;
+    selected.push({ itemId: item.itemId, priority: priority(item), serializedBytes: bytes, tokenEstimate: tokens, action: item.route === "orchestrator" ? "repair-orchestrator-input" : "recommend-offline-review" });
+    actions += 1;
+    payloadBytes += bytes;
+    tokenEstimate += tokens;
+    portals.add(portal);
+    specs.add(spec);
   }
   const criticalBlockers = frontier.items.filter((item) => item.risk === "critical" || item.class === "incomplete-health" || item.class === "benchmark-regression");
   const healthy = saturation === "reached" && criticalBlockers.length === 0 && frontier.items.length === 0;

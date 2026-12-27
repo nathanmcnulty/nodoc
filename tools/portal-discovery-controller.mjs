@@ -48,6 +48,22 @@ export function transitionControllerState(state, next, reasonCode) {
   return { state: next, reasonCode };
 }
 
+function controllerAdvice(benchmark, schedule) {
+  if (benchmark.measurements.failCount > 0) {
+    return { state: "blocked", reasonCode: "benchmark-regression", nextActions: ["repair benchmark regression frontier items and rerun the benchmark before any apply"] };
+  }
+  if (schedule.terminal === "saturated-complete") {
+    return { state: "saturated-complete", reasonCode: "saturation-gates-passed", nextActions: ["retain protected landing and begin retrospective"] };
+  }
+  if (schedule.terminal === "capture-recommended") {
+    return { state: "capture-recommended", reasonCode: "frontier-unresolved", nextActions: ["review selected frontier items and authorize capture separately"] };
+  }
+  if (schedule.deferredCount > 0) {
+    return { state: "blocked", reasonCode: "budget-exhausted", nextActions: ["review deferred frontier items and scheduling budgets before replanning"] };
+  }
+  return { state: "offline-ready", reasonCode: "offline-analysis-ready", nextActions: ["continue offline analysis"] };
+}
+
 export function compileIntegratedController({ manifest, groupedHandoff = null, specInventory = [], discovery = {}, retrospectiveInput = null, benchmarkCorpus, options = {}, budgets = {}, stageInputs = {} } = {}) {
   assertPublishableEvidenceInput({ groupedHandoff, discovery, retrospectiveInput, benchmarkCorpus, options, budgets, stageInputs }, "controller input");
   if (!manifest || manifest.schemaVersion !== 1) throw new Error("A validated materialized portfolio manifest is required.");
@@ -64,10 +80,14 @@ export function compileIntegratedController({ manifest, groupedHandoff = null, s
   const frontier = calculateUnresolvedFrontier({ discovery, portfolio: manifest, benchmark, metadata: stageInputs.metadata ?? {} });
   validateFrontier(frontier);
   const frontierSchedule = scheduleFrontier(frontier, { budgets: budgets.frontier ?? {}, saturation: discovery.saturation ?? "unknown" });
-  const benchmarkBlocked = benchmark.measurements.failCount > 0;
-  const state = benchmarkBlocked ? "blocked" : frontier.items.length ? "capture-recommended" : (discovery.saturation === "reached" ? "saturated-complete" : "offline-ready");
-  const reasonCode = benchmarkBlocked ? "benchmark-regression" : frontier.items.length ? "frontier-unresolved" : (state === "saturated-complete" ? "saturation-gates-passed" : "offline-analysis-ready");
-  const core = { schemaVersion: controllerSchemaVersion, mode: "report-only", state, reasonCode, portfolio: { manifestId: manifest.manifestId, planId: plan.planId, planDigest: plan.planDigest }, execution: { preflight: { dependencies: "validated", budgets: clean(budgets), apply: false }, captureQueue: plan.assignments.filter((entry) => entry.type === "capture"), offlineParallelUnits: plan.totals.parallelOfflineCount }, reviewPlan, promotionPlan, retrospective, benchmark, frontier, frontierSchedule, nextActions: state === "saturated-complete" ? ["retain protected landing and begin retrospective"] : state === "blocked" ? ["repair benchmark regression frontier items and rerun the benchmark before any apply"] : ["review report and authorize capture separately"], measurements: { synthetic: benchmark.measurements.synthetic, serializedCaptureCount: plan.totals.serializedCaptureCount, parallelOfflineCount: plan.totals.parallelOfflineCount, maxControllerPayloadBytes: Buffer.byteLength(stableJson({ plan, reviewPlan, promotionPlan, retrospective, benchmark, frontier }), "utf8") } };
+  const { state, reasonCode, nextActions } = controllerAdvice(benchmark, frontierSchedule);
+  const core = {
+    schemaVersion: controllerSchemaVersion, mode: "report-only", state, reasonCode,
+    portfolio: { manifestId: manifest.manifestId, planId: plan.planId, planDigest: plan.planDigest },
+    execution: { preflight: { dependencies: "validated", budgets: clean(budgets), apply: false }, captureQueue: plan.assignments.filter((entry) => entry.type === "capture"), offlineParallelUnits: plan.totals.parallelOfflineCount },
+    reviewPlan, promotionPlan, retrospective, benchmark, frontier, frontierSchedule, nextActions,
+    measurements: { synthetic: benchmark.measurements.synthetic, serializedCaptureCount: plan.totals.serializedCaptureCount, parallelOfflineCount: plan.totals.parallelOfflineCount, maxControllerPayloadBytes: Buffer.byteLength(stableJson({ plan, reviewPlan, promotionPlan, retrospective, benchmark, frontier }), "utf8") },
+  };
   return { ...core, executionId: `controller-${digest(core).slice(0, 24)}`, executionDigest: digest(core) };
 }
 
@@ -76,6 +96,14 @@ export async function compileIntegratedControllerFromFiles({ manifestPath, bench
   const benchmarkCorpus = await loadBenchmarkCorpus(benchmarkPath);
   const stageInputs = stageInputPath ? JSON.parse(await readFile(path.resolve(stageInputPath), "utf8")) : {};
   return compileIntegratedController({ ...options, manifest, benchmarkCorpus, stageInputs });
+}
+
+export function summarizeRefreshProposals(manifest) {
+  const newOperationDraftCount = manifest.evidence.filter(item => item.kind === "new-operation").length;
+  return {
+    mode: "proposal-only", changeCount: manifest.changes.length, independentReviewRequired: true,
+    newOperationDraftCount, separateContractReconciliationRequired: newOperationDraftCount > 0,
+  };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -89,7 +117,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const { prepareRefreshProposals } = await import("./portal-refresh-proposals.mjs");
     const { loadVerifiedRefreshAnalysis } = await import("./portal-refresh.mjs");
     const manifest = await prepareRefreshProposals({ ...input, analysis: await loadVerifiedRefreshAnalysis(input.analysisPath), inventory: await (await import("./spec-quality-lib.mjs")).buildSpecRouteInventory() });
-    return { mode: "proposal-only", changeCount: manifest.changes.length, independentReviewRequired: true };
+    return summarizeRefreshProposals(manifest);
   };
   if (command === "refresh-eligibility") compile = async input => {
     const { reportRefreshMergeEligibility } = await import("./portal-refresh-proposals.mjs");

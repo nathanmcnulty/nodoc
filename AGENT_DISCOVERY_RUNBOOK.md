@@ -73,6 +73,12 @@ blocked benchmark-regression frontier item and continues to block on any
 failure, including fixture self-check failures. Fixture results are not evidence
 that a worker model passed; require a passing measured run before trusting one.
 
+After a passing benchmark, a frontier with all work deferred reports `blocked`
+with `budget-exhausted`. Review scheduling budgets before replanning. Selected
+work can prompt a capture recommendation, which still requires separate
+authorization. An empty frontier is `offline-ready` until saturation is reached,
+then `saturated-complete`.
+
 To turn a saved scorecard into an unresolved frontier without the controller,
 run `npm run generate:portal-frontier -- --benchmark-scorecard .\scorecard.json`.
 Save the benchmark command's stdout even when its exit code is nonzero. Optionally
@@ -154,8 +160,8 @@ a new agent session without copying the full playbook.
 
 ## Promotion preparation (Layer 2)
 
-Promotion preparation is an offline, deterministic compiler. It consumes only
-validated grouped handoffs, canonical health, validated review results, derivative
+Promotion preparation is an offline, deterministic compiler. It consumes
+validated grouped handoffs, canonical health, worker results, derivative
 recommendations, and checked-in spec inventory. It never calls a model and never
 edits a specification or creates a PR implicitly.
 
@@ -163,8 +169,19 @@ edits a specification or creates a PR implicitly.
 node tools/portal-discovery-promotion-planner.mjs compile .\promotion-input.json
 ```
 
-The input must contain tenant-safe candidate/evidence IDs, exact worker approval,
-and explicit budgets. The compiler fails closed for incomplete health, adjacent,
+Supply tenant-safe candidate and evidence IDs and explicit budgets. A worker's
+`candidateAccounting.accepted` subset can yield provisional proposals even when
+other dispositions are missing. `acceptedCount` counts those distinct IDs before
+budgeting. The compiler never verifies coordinator approval, so `approvedCount`
+stays zero. Require exact candidate and evidence accounting and a separate
+coordinator decision before proceeding.
+
+`maxPrs` limits destinations with proposed edits. Zero defers all proposals.
+`expectedPrCount` excludes manual assignments, including destinations with both
+proposed and blocked candidates. These remain visible in `manualAssignmentCount`
+and the change groups.
+
+The compiler fails closed for incomplete health, adjacent,
 suppressed, bundle-only, ambiguous, conflicting, or unassigned candidates. It
 emits stable plan/change-group IDs, digests, exact candidate/evidence traceability,
 focused destination-spec PR boundaries, validation commands, measurements, and

@@ -136,6 +136,42 @@ test("frontier covers classes, preserves IDs, and respects deterministic budgets
   assert.deepEqual(schedule, scheduleFrontier(frontier, { budgets: { maxActions: 2 } }));
 });
 
+test("frontier charges distinct portal and spec keys independently, falling back to subjects", () => {
+  const health = { complete: true, available: true, accountingConsistent: true };
+  const frontier = calculateUnresolvedFrontier({ discovery: { health, unvisitedStates: ["state-a", "state-b"] } });
+  const shared = { portal: "alpha", spec: "one" };
+  const limits = { maxPortals: 1, maxSpecs: 1 };
+  const schedule = (budgets, first = shared, second = shared) => scheduleFrontier({
+    ...frontier,
+    items: frontier.items.map((item, index) => ({ ...item, metadata: index ? second : first, tokenEstimate: 3 })),
+  }, { budgets });
+
+  const both = schedule(limits);
+  assert.equal(both.selected.length, 2);
+  assert.equal(both.deferredCount, 0);
+  const otherPortal = { ...shared, portal: "beta" };
+  const otherSpec = { ...shared, spec: "two" };
+  assert.equal(schedule(limits, shared, otherPortal).selected.length, 1);
+  assert.equal(schedule(limits, shared, otherSpec).selected.length, 1);
+  assert.equal(schedule({ maxSpecs: 1 }, shared, otherPortal).selected.length, 2);
+  assert.equal(schedule({ maxPortals: 1 }, shared, otherSpec).selected.length, 2);
+  assert.equal(schedule(limits, { spec: "one" }, { spec: "one" }).selected.length, 1);
+  assert.equal(schedule(limits, { portal: "alpha" }, { portal: "alpha" }).selected.length, 1);
+  const sameSubject = calculateUnresolvedFrontier({ discovery: { health, unvisitedStates: ["a"], eligibleButUnattempted: ["a"] } });
+  assert.equal(scheduleFrontier(sameSubject, { budgets: limits }).selected.length, 2);
+
+  for (const budgets of [{ maxPortals: 0 }, { maxSpecs: 0 }]) {
+    const blocked = schedule(budgets);
+    assert.equal(blocked.terminal, "blocked");
+    assert.equal(blocked.deferredCount, 2);
+  }
+  for (const cap of [{ maxActions: 1 }, { maxPayloadBytes: both.selected[0].serializedBytes }, { maxTokenEstimate: 3 }]) {
+    const capped = schedule({ ...limits, ...cap });
+    assert.deepEqual(capped.selected, both.selected.slice(0, 1));
+    assert.equal(capped.deferredCount, 1);
+  }
+});
+
 test("offline frontier compiler never authorizes capture without an exact approved UI state", () => {
   const specification = { servers: [{ url: "https://api.example.test" }], paths: { "/items": { get: { responses: { 200: { description: "ok" } } } } } };
   const blocked = compileOfflineFrontier({ specId: "alpha", specification, coverage: {}, recipe: {} });
@@ -168,7 +204,48 @@ test("offline frontier compiler never authorizes capture without an exact approv
   assert.equal(ownershipBlocked.terminal, "blocked-adjacent-ownership");
 });
 
-test("controller is report-only, idempotent, and blocks unresolved frontier", async () => {
+test("controller distinguishes deferred work, selected work, and empty frontiers", async () => {
+  const manifest = { schemaVersion: 1, manifestId: "synthetic", portals: [], surfaces: [] };
+  const benchmarkCorpus = await loadBenchmarkCorpus();
+  const health = { complete: true, available: true, accountingConsistent: true };
+  const report = (discovery, frontier = { maxActions: 0 }, stageInputs = {}) => compileIntegratedController({
+    manifest, benchmarkCorpus, discovery: { health, ...discovery }, budgets: { frontier }, stageInputs, options: { apply: true },
+  });
+  const work = { unvisitedStates: ["state-a"] };
+  const deferred = report(work);
+  assert.equal(deferred.frontierSchedule.terminal, "blocked");
+  assert.equal(deferred.frontierSchedule.deferredCount, 1);
+  assert.equal(deferred.state, "blocked");
+  assert.equal(deferred.reasonCode, "budget-exhausted");
+  assert.match(deferred.nextActions[0], /deferred.*budget/iu);
+  assert.doesNotMatch(deferred.nextActions.join(" "), /capture|benchmark/iu);
+  assert.equal(deferred.mode, "report-only");
+  assert.equal(deferred.execution.preflight.apply, false);
+
+  const selected = report({ unvisitedStates: ["state-a", "state-b"] }, { maxPortals: 1 }, { metadata: { portal: "alpha" } });
+  assert.equal(selected.frontierSchedule.selected.length, 2);
+  assert.equal(selected.frontierSchedule.deferredCount, 0);
+  assert.equal(selected.state, "capture-recommended");
+  assert.equal(selected.reasonCode, "frontier-unresolved");
+  assert.match(selected.nextActions[0], /authorize capture separately/u);
+
+  const failed = report({ ...work, saturation: "reached" }, { maxActions: 0 }, { benchmarkMode: "measured" });
+  assert.equal(failed.state, "blocked");
+  assert.equal(failed.reasonCode, "benchmark-regression");
+  assert.match(failed.nextActions[0], /rerun the benchmark/u);
+
+  const ready = report({});
+  assert.equal(ready.state, "offline-ready");
+  assert.equal(ready.reasonCode, "offline-analysis-ready");
+  assert.match(ready.nextActions[0], /offline/u);
+  assert.doesNotMatch(ready.nextActions[0], /capture/u);
+  const complete = report({ saturation: "reached" });
+  assert.equal(complete.state, "saturated-complete");
+  assert.equal(complete.reasonCode, "saturation-gates-passed");
+  assert.match(complete.nextActions[0], /retrospective/u);
+});
+
+test("controller is report-only, idempotent, and recommends selected frontier work", async () => {
   const manifest = await buildPortfolioManifest();
   const benchmarkCorpus = await loadBenchmarkCorpus();
   const input = { manifest, benchmarkCorpus, discovery: { health: { complete: true, available: true, accountingConsistent: true }, saturation: "unknown", unvisitedStates: ["state-a"] }, options: {}, budgets: {} };

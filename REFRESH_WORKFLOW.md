@@ -301,7 +301,11 @@ npm run refresh:proposals -- C:/private/refresh/proposals-input.json
 Supported selections are `response-schema`, `response-schema-completion`, `synthetic-example`, and
 `new-operation`. New-operation drafts require `ownershipConfirmed: true`, a
 complete observed GET response and one existing public server-template binding.
-They always need contract/ownership review. Other methods are retained in the
+The proposal summary counts these drafts in `newOperationDraftCount` and sets
+`separateContractReconciliationRequired` when any are present. Keep them separate
+from routine enrichments. Ownership confirmation permits drafting only. The
+agent code gate rejects new operations with
+`change-kind-requires-contract-reconciliation`. Other methods are retained in the
 handoff for safety and request-contract review rather than guessed into drafts.
 
 Missing/empty schemas may receive optional observed token types. Existing

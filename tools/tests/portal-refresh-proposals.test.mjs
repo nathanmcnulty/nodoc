@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import YAML from "yaml";
+import { summarizeRefreshProposals } from "../portal-discovery-controller.mjs";
 import { prepareRefreshProposals, reportRefreshMergeEligibility } from "../portal-refresh-proposals.mjs";
 import { inferRefreshSchema, refreshAnalysisDigest, syntheticRefreshExample } from "../portal-refresh.mjs";
 import { portalDiscoveryModelPolicy } from "../portal-discovery-model-policy.mjs";
@@ -50,6 +51,8 @@ test("source proposals preserve exact bytes, do not apply, and satisfy source-re
   assert.equal(manifest.schemaVersion, 1);
   assert.equal(manifest.visibility, "private-evidence-only");
   assert.equal(manifest.requiresIndependentPrivacyReview, true);
+  assert.equal(summarizeRefreshProposals(manifest).newOperationDraftCount, 0);
+  assert.equal(summarizeRefreshProposals(manifest).separateContractReconciliationRequired, false);
   assert.equal(manifest.rawResponseValuesIncluded, false);
   assert.equal(manifest.syntheticScalarExamplesOnly, true);
   assert.equal(manifest.changes.length, 1);
@@ -208,6 +211,11 @@ test("discovery drafts require ownership review and never overwrite existing ope
   assert.deepEqual(operation.parameters, [{ name: "itemId", in: "path", required: true, schema: { type: "string" } }]);
   assert.deepEqual(operation.responses[200].content["application/json"].examples.syntheticRefresh.value, { enabled: false });
   assert.equal(manifest.evidence[0].kind, "new-operation");
+  assert.deepEqual(summarizeRefreshProposals(manifest), {
+    mode: "proposal-only", changeCount: 1, independentReviewRequired: true,
+    newOperationDraftCount: 1, separateContractReconciliationRequired: true,
+  });
+  assert.ok(sourceReviewCodeGates({ root: repoRoot, manifest }).includes("change-kind-requires-contract-reconciliation"));
   assert.deepEqual(await readFile(source), sourceBefore);
 });
 

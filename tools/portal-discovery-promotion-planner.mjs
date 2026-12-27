@@ -231,7 +231,8 @@ export function compilePromotionPlan({ groupedHandoff, reviewPlan = null, worker
   const metadata = groupedHandoff.manifest.sharedMetadata;
   const mappings = records.map((record) => mapCandidate(record, specInventory, metadata)).sort((a, b) => a.candidateId.localeCompare(b.candidateId));
   const candidateIds = new Set(records.map(({ candidate }) => candidate.candidateId));
-  const approved = new Set();
+  // Older partition results can identify a subset without a coordinator decision.
+  const acceptedIds = new Set();
   const approvalBlockers = new Map();
   const approvalWarnings = [];
   for (const result of workerResults.filter((entry) => entry?.decision === "accept" && entry.status === "completed")) {
@@ -259,11 +260,11 @@ export function compilePromotionPlan({ groupedHandoff, reviewPlan = null, worker
       approvalWarnings.push(reason);
       for (const id of Array.isArray(accepted) ? accepted : []) approvalBlockers.set(id, reason);
     } else {
-      for (const id of accepted) approved.add(id);
+      for (const id of accepted) acceptedIds.add(id);
     }
   }
   const proposals = mappings.map((mapping) => {
-    if (mapping.outcome === "proposed" && !approved.has(mapping.candidateId)) {
+    if (mapping.outcome === "proposed" && !acceptedIds.has(mapping.candidateId)) {
       return {
         ...mapping,
         outcome: "blocked",
@@ -283,16 +284,20 @@ export function compilePromotionPlan({ groupedHandoff, reviewPlan = null, worker
   for (const proposal of proposals.filter((entry) => entry.outcome === "proposed")) proposedBySpec.set(proposal.destinationSpec, [...(proposedBySpec.get(proposal.destinationSpec) ?? []), proposal]);
   const budgetBlocked = new Set();
   const budgetSpecs = sorted([...proposedBySpec.keys()]);
+  let usedPrs = 0;
   let usedFiles = 0;
   let usedChanges = 0;
   for (const destinationSpec of budgetSpecs) {
     const entries = proposedBySpec.get(destinationSpec);
     const expectedFile = specInventory.find((entry) => entry.specId === destinationSpec)?.specPath ?? null;
     const fileCost = expectedFile ? 1 : 0;
-    if ((maxPrs !== null && usedChanges > 0 && usedChanges >= maxPrs) || (maxFiles !== null && usedFiles + fileCost > maxFiles) || (maxChanges !== null && usedChanges + entries.length > maxChanges)) {
+    if ((maxPrs !== null && usedPrs >= maxPrs)
+        || (maxFiles !== null && usedFiles + fileCost > maxFiles)
+        || (maxChanges !== null && usedChanges + entries.length > maxChanges)) {
       for (const entry of entries) budgetBlocked.add(entry.candidateId);
       continue;
     }
+    usedPrs += 1;
     usedFiles += fileCost;
     usedChanges += entries.length;
   }
@@ -302,9 +307,12 @@ export function compilePromotionPlan({ groupedHandoff, reviewPlan = null, worker
   const assignments = [...bySpec.entries()].sort(([a], [b]) => a.localeCompare(b))
     .map(([destinationSpec, entries]) => assignmentFor(destinationSpec, entries, { budgets, sourceHandoffDigest }));
   const changes = budgetedProposals.filter((entry) => entry.outcome === "proposed");
+  const manualAssignmentCount = assignments.filter(entry => entry.route === "manual").length;
   const planCore = {
     schemaVersion: promotionPlanSchemaVersion,
     mode: options.apply === true ? "report-only-apply-opt-in" : "report-only",
+    proposalStatus: changes.length ? "provisional" : "none",
+    coordinatorApprovalVerified: false,
     sourceManifestDigest: promotionDigest(groupedHandoff.manifest),
     sourceHandoffDigest,
     approvalWarnings: sorted([...new Set(approvalWarnings)]),
@@ -314,16 +322,20 @@ export function compilePromotionPlan({ groupedHandoff, reviewPlan = null, worker
     assignments,
     changeGroups: assignments.map((assignment) => ({ changeGroupId: `change-${promotionDigest(assignment).slice(0, 24)}`, assignmentId: assignment.assignmentId, destinationSpec: assignment.destinationSpec, candidateIds: assignment.candidateIds, expectedFiles: specInventory.find((entry) => entry.specId === assignment.destinationSpec)?.specPath ? [specInventory.find((entry) => entry.specId === assignment.destinationSpec).specPath] : [], validationCommands: ["npm run validate:spec-quality", "npm run validate:portal-discovery"], route: assignment.route })),
     budgets: clean(budgets),
-    nextActions: changes.length ? ["review promotion-preparation result", "create one focused PR per destination spec", "run deterministic validation commands"] : ["repair blocked evidence or resolve manual approval"],
+    nextActions: changes.length
+      ? ["review provisional proposals and resolve blockers", "verify exact candidate and evidence accounting and obtain coordinator approval before preparing a PR"]
+      : ["review candidate dispositions and resolve any blockers"],
     measurements: {
       inputBytes: Buffer.byteLength(stableJson(groupedHandoff), "utf8"),
       outputBytes: 0,
-      approvedCount: mappings.filter((entry) => approved.has(entry.candidateId)).length,
+      acceptedCount: acceptedIds.size,
+      approvedCount: 0,
       rejectedCount: budgetedProposals.filter((entry) => entry.outcome === "rejected").length,
       alreadyDocumentedCount: budgetedProposals.filter((entry) => entry.outcome === "already-documented").length,
       proposedCount: changes.length,
       changeGroupCount: assignments.length,
-      expectedPrCount: assignments.length,
+      manualAssignmentCount,
+      expectedPrCount: assignments.length - manualAssignmentCount,
       exactTraceabilityCount: proposals.filter((entry) => entry.candidateId && entry.evidenceIds.length).length,
       maxPromotionWorkerPayload: Math.max(0, ...assignments.map((entry) => Buffer.byteLength(stableJson(entry), "utf8"))),
       escalationOrBlockCount: budgetedProposals.filter((entry) => entry.outcome === "blocked").length,
