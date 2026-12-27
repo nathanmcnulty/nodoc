@@ -4,7 +4,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { authoredGaps } from "./portal-refresh-inventory.mjs";
-import { buildSpecInventory, loadBundledSpecification, repoRoot } from "./spec-quality-lib.mjs";
+import { mapSpecInventory, repoRoot } from "./spec-quality-lib.mjs";
 
 const require = createRequire(import.meta.url);
 const { getSpecificationRoute } = require("../plugins/docusaurus-scalar/src/routing.js");
@@ -108,37 +108,42 @@ export async function buildOperationIndexForSpecification({ specId, specificatio
 }
 
 export async function loadSiteSpecifications() {
-  const inventory = await buildSpecInventory();
-  const specifications = [];
-  for (const entry of inventory) {
-    const specification = await loadBundledSpecification(path.resolve(repoRoot, entry.specPath));
-    specifications.push({ ...entry, specification });
-  }
-  return specifications;
+  return mapSpecInventory((entry, specification) => ({ ...entry, specification }));
+}
+
+async function indexSpecification({ specId, title }, specification) {
+  const specOperations = await buildOperationIndexForSpecification({ specId, specification });
+  const spec = {
+    specId,
+    title,
+    category: textOrNull(specification.info?.["x-nodoc-category"]),
+    route: getSpecificationRoute(specification, "/"),
+    version: textOrNull(specification.info?.version),
+    openapiVersion: textOrNull(specification.openapi),
+    operationCount: specOperations.length,
+  };
+  return { spec, operations: specOperations };
+}
+
+export async function loadOperationIndex() {
+  return assembleOperationIndex(await mapSpecInventory(indexSpecification));
 }
 
 export async function buildOperationIndex(specifications) {
-  const specs = [];
-  const operations = [];
-  for (const { specId, title, specification } of specifications) {
-    const specOperations = await buildOperationIndexForSpecification({ specId, specification });
-    specs.push({
-      specId,
-      title,
-      category: textOrNull(specification.info?.["x-nodoc-category"]),
-      route: getSpecificationRoute(specification, "/"),
-      version: textOrNull(specification.info?.version),
-      openapiVersion: textOrNull(specification.openapi),
-      operationCount: specOperations.length,
-    });
-    operations.push(...specOperations);
+  const rows = [];
+  for (const entry of specifications) {
+    rows.push(await indexSpecification(entry, entry.specification));
   }
+  return assembleOperationIndex(rows);
+}
+
+function assembleOperationIndex(rows) {
   return {
     schemaVersion: OPERATION_INDEX_SCHEMA_VERSION,
     source: "specifications/*/specification/openapi.yml",
     note: "Authored specification structure only. Gap flags describe the checked-in documents, not observed portal behavior.",
-    specs,
-    operations,
+    specs: rows.map(row => row.spec),
+    operations: rows.flatMap(row => row.operations),
   };
 }
 

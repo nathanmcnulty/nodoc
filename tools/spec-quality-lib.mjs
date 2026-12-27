@@ -1494,6 +1494,11 @@ export async function buildSpecQuality() {
 }
 
 export async function buildSpecInventory() {
+  return mapSpecInventory(entry => entry);
+}
+
+// Project each read-only bundle before moving to the next, then return results in inventory order.
+export async function mapSpecInventory(project) {
   const entries = await readdir(specificationsDir, { withFileTypes: true });
   const inventory = [];
 
@@ -1507,7 +1512,7 @@ export async function buildSpecInventory() {
     const specPath = path.join(repoRoot, specRelativePath);
     const bundledSpecification = await loadBundledSpecification(specPath);
 
-    inventory.push({
+    const metadata = {
       title: bundledSpecification.info?.title ?? entry.name,
       specId: entry.name.replace(/^nodoc-/u, ""),
       specPath: specRelativePath.replaceAll("\\", "/"),
@@ -1527,10 +1532,11 @@ export async function buildSpecInventory() {
         typeof bundledSpecification.info?.["x-nodoc-category"] === "string"
           ? bundledSpecification.info["x-nodoc-category"]
           : null,
-    });
+    };
+    inventory.push({ title: metadata.title, result: await project(metadata, bundledSpecification) });
   }
 
-  return inventory.sort((left, right) => left.title.localeCompare(right.title));
+  return inventory.sort((left, right) => left.title.localeCompare(right.title)).map(entry => entry.result);
 }
 
 export async function buildSpecRouteInventory({ specificationsRoot = specificationsDir, snapshot } = {}) {

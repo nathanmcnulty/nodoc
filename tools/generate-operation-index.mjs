@@ -4,13 +4,12 @@ import path from "node:path";
 import { repoRoot } from "./spec-quality-lib.mjs";
 import {
   assertOperationIndexShape,
-  buildOperationIndex,
-  loadSiteSpecifications,
+  loadOperationIndex,
   operationIndexPath,
   serializeOperationIndex,
 } from "./site-artifacts.mjs";
 
-const index = await buildOperationIndex(await loadSiteSpecifications());
+const index = await loadOperationIndex();
 assertOperationIndexShape(index);
 await mkdir(path.dirname(operationIndexPath), { recursive: true });
 await writeFile(operationIndexPath, serializeOperationIndex(index), "utf8");

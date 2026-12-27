@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
-import { buildSpecInventory, getEffectiveServerUrls, loadBundledSpecification, repoRoot } from "./spec-quality-lib.mjs";
+import { getEffectiveServerUrls, mapSpecInventory, repoRoot } from "./spec-quality-lib.mjs";
 import { crawlMetadataByTitle, getCaptureRecipes } from "./portal-discovery-metadata.mjs";
 import { hasUnmaterializedKnownOperationApproval, isRetiredKnownOperationRefresh } from "./portal-discovery-evidence-contract.mjs";
 
@@ -128,17 +128,18 @@ export async function buildRefreshInventory({ asOf = new Date().toISOString().sl
   asOfTime(asOf);
   if (!Number.isFinite(freshnessDays) || freshnessDays < 0) throw new Error("freshnessDays must be nonnegative.");
   if (!Array.isArray(observations)) throw new Error("observations must be an array.");
-  const inventory = await buildSpecInventory();
-  const evaluationManifest = json(await readFile(path.join(repoRoot, "tools/recipe-evaluations.json"), "utf8"));
-  const evaluations = new Map(evaluationManifest.evaluations.map(entry => [entry.recipePath, entry]));
-  const specs = [];
-  for (const spec of inventory) {
-    const bundled = await loadBundledSpecification(path.resolve(repoRoot, spec.specPath));
+  const inventory = await mapSpecInventory((spec, bundled) => {
     const operations = Object.entries(bundled.paths ?? {}).flatMap(([operationPath, pathItem]) => Object.entries(pathItem ?? {})
       .filter(([method, operation]) => methods.has(method) && operation && typeof operation === "object")
       .map(([method, operation]) => ({ ...summarizeRefreshOperation({ specId: spec.specId, method: method.toUpperCase(), path: operationPath, operation, observations, asOf, freshnessDays }),
         serverUrls: getEffectiveServerUrls(bundled, pathItem, operation) })))
       .sort((a, b) => a.path.localeCompare(b.path) || a.method.localeCompare(b.method));
+    return { spec, operations };
+  });
+  const evaluationManifest = json(await readFile(path.join(repoRoot, "tools/recipe-evaluations.json"), "utf8"));
+  const evaluations = new Map(evaluationManifest.evaluations.map(entry => [entry.recipePath, entry]));
+  const specs = [];
+  for (const { spec, operations } of inventory) {
     const recipes = [];
     for (const recipePath of getCaptureRecipes(spec.title)) {
       const raw = await readFile(path.resolve(repoRoot, recipePath), "utf8");
