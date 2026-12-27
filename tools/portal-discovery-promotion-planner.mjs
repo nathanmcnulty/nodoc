@@ -283,7 +283,9 @@ export function compilePromotionPlan({ groupedHandoff, reviewPlan = null, worker
   const proposedBySpec = new Map();
   for (const proposal of proposals.filter((entry) => entry.outcome === "proposed")) proposedBySpec.set(proposal.destinationSpec, [...(proposedBySpec.get(proposal.destinationSpec) ?? []), proposal]);
   const budgetBlocked = new Set();
-  const budgetSpecs = sorted([...proposedBySpec.keys()]);
+  const manualSpecs = new Set(proposals.filter(entry => entry.outcome === "blocked").map(entry => entry.destinationSpec));
+  const budgetSpecs = [...proposedBySpec.keys()].sort((a, b) =>
+    Number(manualSpecs.has(a)) - Number(manualSpecs.has(b)) || a.localeCompare(b));
   let usedPrs = 0;
   let usedFiles = 0;
   let usedChanges = 0;

@@ -176,10 +176,13 @@ budgeting. The compiler never verifies coordinator approval, so `approvedCount`
 stays zero. Require exact candidate and evidence accounting and a separate
 coordinator decision before proceeding.
 
-`maxPrs` limits destinations with proposed edits. Zero defers all proposals.
-`expectedPrCount` excludes manual assignments, including destinations with both
-proposed and blocked candidates. These remain visible in `manualAssignmentCount`
-and the change groups.
+The planner allocates budgets first to destinations with proposals and no blocked
+candidates, then to mixed manual groups, alphabetically by spec ID within each
+tier. A mixed group can retain its provisional subset if the remaining PR, file
+and change budgets allow it. `maxPrs` caps all destinations with proposed edits,
+including mixed groups. Zero defers all proposals. `expectedPrCount` excludes
+manual assignments, which remain visible in `manualAssignmentCount` and the
+change groups.
 
 The compiler fails closed for incomplete health, adjacent,
 suppressed, bundle-only, ambiguous, conflicting, or unassigned candidates. It

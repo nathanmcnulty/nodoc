@@ -63,15 +63,19 @@ test("zero PR budget and blocked-only assignments never forecast PRs", () => {
   validatePromotionPlan(zero);
 });
 
-test("PR budgets count destinations independently of edits and files", () => {
-  const groupedHandoff = handoff();
+function twoDestinationInput(firstSpec = "alpha") {
+  const groupedHandoff = handoff({ destinationSpec: firstSpec });
   const [alpha] = groupedHandoff.partitions;
   groupedHandoff.partitions.unshift({
     ...alpha, destination: { specId: "beta", hostFamily: "beta.example" },
     candidates: [{ ...alpha.candidates[2], candidateId: "other", evidenceFamilyId: "ev-other" }],
   });
   groupedHandoff.manifest.totals = { candidateCount: 4, evidenceFamilyCount: 4 };
-  const input = { groupedHandoff, specInventory: inventory };
+  return { groupedHandoff, specInventory: [{ ...inventory[0], specId: firstSpec }, inventory[1]] };
+}
+
+test("PR budgets count destinations independently of edits and files", () => {
+  const input = twoDestinationInput();
   const workerResults = approved(compilePromotionPlan(input), ["extend", "new", "other"]);
   for (const [budgets, expected, prs] of [
     [{ maxPrs: 2 }, ["extend", "new", "other"], 2],
@@ -85,6 +89,23 @@ test("PR budgets count destinations independently of edits and files", () => {
     assert.equal(plan.measurements.manualAssignmentCount, 2 - prs);
     assert.equal(plan.measurements.changeGroupCount, 2);
     validatePromotionPlan(plan);
+  }
+});
+
+test("fully eligible destinations get budget before mixed manual groups regardless of order", () => {
+  for (const mixedSpec of ["alpha", "gamma"]) {
+    for (const reverse of [false, true]) {
+      const input = twoDestinationInput(mixedSpec);
+      if (reverse) input.groupedHandoff.partitions.reverse();
+      const workerResults = approved(compilePromotionPlan(input), ["new", "other"]);
+      for (const [maxPrs, expected] of [[1, ["other"]], [0, []], [2, ["new", "other"]]]) {
+        const plan = compilePromotionPlan({ ...input, workerResults, budgets: { maxPrs } });
+        assert.deepEqual(plan.mappings.filter(entry => entry.outcome === "proposed").map(entry => entry.candidateId), expected);
+        assert.equal(plan.measurements.expectedPrCount, maxPrs === 0 ? 0 : 1);
+        assert.equal(plan.assignments.find(entry => entry.destinationSpec === mixedSpec).route, "manual");
+        assert.equal(plan.proposalStatus, maxPrs === 0 ? "none" : "provisional");
+      }
+    }
   }
 });
 
