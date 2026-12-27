@@ -75,8 +75,23 @@ entry actually ran under (the rotation can span redeploys). Try each staged
 
 `tools/monthly-archive-proposals.mjs` reuses the bounded monthly Luna selector
 and the existing refresh YAML proposal engine. It does not ask a model to
-invent contracts. First run the existing offline `refresh:portfolio` analysis
-against the restored archives; preserve its verified analysis files privately.
+invent contracts. Run the offline `refresh:portfolio` analysis on the same
+unchanged current capture directories used for comparison. Keep verified
+analysis files outside the archives. Each complete current portal in
+`drift.private.json` carries the full refresh `inputDigest` of all retained
+files, including sidecars. This binding stays private.
+
+For older drift with added or changed operations and no binding, repeat the
+offline comparison above from the original archives in a fresh output directory
+and regenerate the refresh analyses with the current tools. Never fill in a
+digest by hand. Baseline-only drift with no additions or changes remains usable.
+
+Only a complete analysis matching the portal and full digest can supply a
+candidate. Other runs in the same month are ignored. A missing match yields
+no candidate for that portal. Duplicate portal rows, conflicting analyses for
+one capture, or multiple enrichments for one operation and reason stop review.
+Reconcile the evidence privately before retrying. Keep the originals intact.
+
 Prepare a private configuration:
 
 ```json

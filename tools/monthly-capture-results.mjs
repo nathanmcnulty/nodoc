@@ -7,7 +7,7 @@ import { assertMonth } from "./monthly-review.mjs";
 import { readMonthlyRun } from "./monthly-run.mjs";
 import { privateRefreshDirectory, assertNoRefreshLinks } from "./portal-refresh-paths.mjs";
 import { buildSpecRouteInventory } from "./spec-quality-lib.mjs";
-import { matchRefreshOperation } from "./portal-refresh.mjs";
+import { captureBinding, matchRefreshOperation } from "./portal-refresh.mjs";
 import { normalizeRoutePath } from "./generate-crawl-candidates.mjs";
 import { validateGraphTelemetry } from "./graph-telemetry.mjs";
 import { actionResultSucceeded } from "./discovery-capture-policy.mjs";
@@ -136,10 +136,12 @@ async function optionalJson(filename) {
   catch (error) { if (error.code === "ENOENT") return null; throw error; }
 }
 
-async function loadCapture(root, entry, month) {
+async function loadCapture(root, entry, month, { bind = false } = {}) {
   const directory = path.join(root, entry.id, "capture");
   const run = await readMonthlyRun(directory, entry.specId, month, { allowMissing: true });
   if (!run) return null;
+  const complete = run.capture?.captureComplete === true && run.status === "completed";
+  const inputDigest = bind && complete ? await captureBinding(directory) : null;
   const records = await optionalJson(path.join(directory, "api-records.json"));
   const actions = await optionalJson(path.join(directory, "action-results.json"));
   if (!Array.isArray(records) || !Array.isArray(actions)) throw new Error("Capture artifacts missing.");
@@ -151,7 +153,10 @@ async function loadCapture(root, entry, month) {
       throw new Error("Inconsistent Graph telemetry aggregate.");
     }
   }
-  return { records, actions, complete: run.capture?.captureComplete === true && run.status === "completed",
+  if (inputDigest && (!equal(run, await readMonthlyRun(directory, entry.specId, month)) || inputDigest !== await captureBinding(directory))) {
+    throw new Error("Capture changed during monthly comparison.");
+  }
+  return { records, actions, complete, inputDigest,
     undocumentedGraph: graph?.measurements.undocumentedCandidateCount ?? null };
 }
 
@@ -165,13 +170,14 @@ export async function buildMonthlyCaptureResults({ currentRoot, previousRoot = n
   for (const entry of portfolio.entries) {
     if (!/^[a-z0-9][a-z0-9-]*$/u.test(entry.id) || !inventory.some(spec => spec.specId === entry.specId) || ids.has(entry.specId)) throw new Error("Invalid portfolio entry.");
     ids.add(entry.specId);
+    const current = await loadCapture(currentRoot, entry, month, { bind: true });
     const result = comparePortalCaptures({
-      current: await loadCapture(currentRoot, entry, month),
+      current,
       previous: previousRoot ? await loadCapture(previousRoot, entry, previousMonth) : null,
       inventory: inventory.filter(spec => spec.specId === entry.specId),
     });
     portals.push({ specId: entry.specId, ...result.summary });
-    evidence.push({ specId: entry.specId, ...result.evidence });
+    evidence.push({ specId: entry.specId, inputDigest: current?.inputDigest ?? null, ...result.evidence });
   }
   return { publicReport: assertPublicMonthlyResults({ schemaVersion: 1, kind: "monthly-capture-results",
     month, previousMonth, portals }, ids), privateEvidence: { schemaVersion: 1, month, previousMonth, portals: evidence } };

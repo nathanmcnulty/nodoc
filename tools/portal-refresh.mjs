@@ -215,13 +215,15 @@ async function filesUnder(directory) {
   return files.sort();
 }
 
-async function captureBinding(artifacts) {
+export async function captureBinding(artifacts) {
   // Bind all retained inputs, including physical sidecars and failed-run orphans.
   const files = await filesUnder(artifacts);
   const bindings = [];
   for (const file of files) bindings.push({ path: path.relative(artifacts, file).replaceAll("\\", "/"), sha256: await hashFile(file) });
   return digest(bindings);
 }
+
+export const refreshCaptureId = inputDigest => `capture-${inputDigest.slice(0, 24)}`;
 
 async function analysisBinding({ inventory, sourceOverrides }) {
   const sources = new Set();
@@ -290,7 +292,7 @@ export async function analyzeRefreshCapture({ artifacts, specId, cacheDir, inven
     && health.recommendation?.recommended !== true && mutationSafe
     && !actions.some(action => action.required && !actionResultSucceeded(action))
     && (summary.actionValidation?.requiredActionFailures ?? []).length === 0);
-  const captureId = `capture-${inputDigest.slice(0, 24)}`;
+  const captureId = refreshCaptureId(inputDigest);
   const observations = [], enrichments = [], unmapped = [], ambiguous = [];
   const bundled = new Map(await Promise.all(inventory.map(async entry => [entry.specId, await loadBundledSpecification(path.join(repoRoot, entry.specPath))])));
   for (const record of records) {

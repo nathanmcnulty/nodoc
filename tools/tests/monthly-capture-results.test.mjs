@@ -5,7 +5,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { assertPublicMonthlyResults, buildMonthlyCaptureResults, comparePortalCaptures } from "../monthly-capture-results.mjs";
-import { archiveProposalPacket } from "../monthly-archive-proposals.mjs";
+import { archiveCandidateFilter, archiveProposalPacket } from "../monthly-archive-proposals.mjs";
+import { captureBinding, groupRefreshEnrichments, refreshCaptureId } from "../portal-refresh.mjs";
 import { buildMonthlyPacket } from "../monthly-review.mjs";
 
 const hash = value => createHash("sha256").update(JSON.stringify(value)).digest("hex");
@@ -98,6 +99,7 @@ test("archive period binding rejects mislabeled months and preserves missing por
   const result = await buildMonthlyCaptureResults(options);
   assert.equal(result.publicReport.portals[0].operationsObserved, 1);
   assert.equal(result.publicReport.portals[1].status, "not-assessed");
+  assert.equal(result.privateEvidence.portals[1].inputDigest, null);
   assert.equal(result.publicReport.portals[0].new, null);
   await assert.rejects(buildMonthlyCaptureResults({ ...options, month: "2027-02" }), /period mismatch/u);
   await assert.rejects(buildMonthlyCaptureResults({ ...options, previousRoot: root, previousMonth: "2026-11" }), /previous month/u);
@@ -127,7 +129,15 @@ test("current and prior captures must each belong to their portal and UTC month"
   assert.deepEqual(result.publicReport, publicReport({ status: "complete", operationsObserved: 1, operationsValidated: 1,
     failedSteps: 0, selectorsNotFound: 0, newFailedSteps: 0, new: 1, changed: 0, notReobserved: 1,
     shapeUnknown: 0, recipeNeedsRepair: true, undocumentedGraph: null }));
-  assert.doesNotMatch(JSON.stringify(result.publicReport), /PRIVATE_SENTINEL|startedAt|portal\.example/u);
+  assert.doesNotMatch(JSON.stringify(result.publicReport), /PRIVATE_SENTINEL|startedAt|portal\.example|inputDigest|captureId/u);
+  const directory = path.join(options.currentRoot, "entry", "capture");
+  const { inputDigest } = result.privateEvidence.portals[0];
+  assert.equal(inputDigest, await captureBinding(directory));
+  // An input used only by refresh still distinguishes two runs with identical public counts.
+  await writeFile(path.join(directory, "raw-requests.json"), "[]");
+  const other = await build();
+  assert.notEqual(other.privateEvidence.portals[0].inputDigest, inputDigest);
+  assert.deepEqual(other.publicReport, result.publicReport);
 
   for (const [side, write, run, swapped] of [["current", writeCurrent, current, prior], ["prior", writePrior, prior, current]]) {
     await t.test(`${side} run rejects invalid bindings and preserves partial outcomes`, async t => {
@@ -153,25 +163,33 @@ test("current and prior captures must each belong to their portal and UTC month"
   }
 });
 
-function packet() {
+function packet(candidateFilter = () => true) {
   return buildMonthlyPacket({ month: "2027-01", sourceRevision: "a".repeat(40),
     snapshot: { snapshotId: "2026-11-06", totals: {}, source: {} },
     inventory: { specs: [{ specId: "teams", title: "Teams", specPath: "public.yml", operationCount: 2,
       freshness: { schemaGaps: 2, exampleGaps: 2 },
-      operations: ["/unrelated", "/changed"].map(route => ({ method: "GET", path: route,
+      operations: ["/ahead", "/changed"].map(route => ({ method: "GET", path: route,
         schema: { gapLocations: ["responses/200/content/application~1json"] }, examples: { gapLocations: ["responses/200/content/application~1json"] } })) }] },
-    candidateFilter: (specId, operation) => operation.path === "/changed",
+    candidateFilter,
   });
 }
 
-test("archive proposal selection is filtered before per-spec selection and excludes private material", () => {
-  const input = packet();
-  assert.equal(input.candidates[0].path, "/changed");
-  const drift = { schemaVersion: 1, month: "2027-01", portals: [{ specId: "teams", added: [],
+function archiveFixture() {
+  const inputDigest = hash("PRIVATE_CAPTURE");
+  const captureId = refreshCaptureId(inputDigest);
+  const drift = { schemaVersion: 1, month: "2027-01", portals: [{ specId: "teams", inputDigest, added: [],
     changed: [hash(["teams", "GET", "/changed"])] }] };
-  const analysis = { captureComplete: true, enrichments: [{ specId: "teams", method: "GET", path: "/changed",
+  const entry = { specId: "teams", method: "GET", path: "/changed", captureId,
     observedAt: "2027-01-02T00:00:00Z", status: "200", mimeType: "application/json", comparison: "schema-missing", evidenceId: "PRIVATE_SENTINEL",
-    schema: { PRIVATE_SENTINEL: true }, exampleMissing: true }] };
+    schema: { PRIVATE_SENTINEL: true }, exampleMissing: true };
+  const analysis = { specId: "teams", captureComplete: true, inputDigest, captureId, enrichments: [entry] };
+  const input = packet(archiveCandidateFilter(drift.month, drift, [analysis]));
+  return { input, drift, analysis, entry };
+}
+
+test("archive proposal selection excludes private material and ineligible gaps", () => {
+  const { input, drift, analysis } = archiveFixture();
+  assert.equal(input.candidates[0].path, "/changed");
   const result = archiveProposalPacket(input, drift, [analysis]);
   assert.equal(result.packet.candidates.length, 1);
   assert.deepEqual(result.packet.candidates[0].kinds, ["response-schema-gap", "example-gap"]);
@@ -187,4 +205,82 @@ test("archive proposal selection is filtered before per-spec selection and exclu
     assert.equal(archiveProposalPacket(input, drift, [analysis]).packet.candidates.length, 0);
   }
   assert.throws(() => archiveProposalPacket(input, { ...drift, month: "2026-12" }, [analysis]), /period/u);
+});
+
+test("same-month analyses select the full current capture digest in either order", () => {
+  const { input, drift, analysis, entry } = archiveFixture();
+  // Even equal shortened capture IDs cannot substitute for the full binding.
+  const other = { ...analysis, inputDigest: analysis.inputDigest.slice(0, 24) + "0".repeat(40),
+    enrichments: [{ ...entry, evidenceId: "PRIVATE_OTHER" }] };
+  const single = archiveProposalPacket(input, drift, [analysis]);
+  for (const analyses of [[analysis, other], [other, analysis], [analysis, structuredClone(analysis)]]) {
+    const result = archiveProposalPacket(input, drift, analyses);
+    assert.deepEqual(result, single);
+    assert.doesNotMatch(JSON.stringify(result.packet), /PRIVATE|capture-|inputDigest|evidenceId/u);
+    assert.ok(!JSON.stringify(result.packet).includes(analysis.inputDigest));
+  }
+  for (const unmatched of [other, { ...analysis, specId: "other" }, { ...analysis, captureComplete: false },
+    { ...analysis, captureId: undefined }, { ...analysis, inputDigest: undefined },
+    { ...analysis, enrichments: [{ ...entry, captureId: "PRIVATE_OTHER" }] },
+    { ...analysis, enrichments: [{ ...entry, observedAt: "2026-12-31T23:59:59Z" }] }]) {
+    assert.deepEqual(archiveProposalPacket(input, drift, [unmatched]).packet.candidates, []);
+  }
+});
+
+test("one refresh group per reason remains selectable with repeated supporting observations", () => {
+  const { input, drift, analysis, entry } = archiveFixture();
+  const schema = { ...entry, exampleMissing: false };
+  const example = { ...entry, comparison: "compatible-observed-types", evidenceId: "PRIVATE_EXAMPLE" };
+  const groups = groupRefreshEnrichments([schema, { ...schema, evidenceId: "PRIVATE_SUPPORT" }, example]);
+  for (const enrichments of [groups, groups.toReversed()]) {
+    const { bindings, packet } = archiveProposalPacket(input, drift, [{ ...analysis, enrichments }]);
+    assert.deepEqual(bindings.get(input.candidates[0].id).map(({ reason, evidenceId }) => [reason, evidenceId]),
+      [["response-schema-gap", schema.evidenceId], ["example-gap", example.evidenceId]]);
+    assert.deepEqual(packet, input);
+  }
+});
+
+test("competing observations and duplicate lookup rows fail before review in either order", () => {
+  const { input, drift, analysis, entry } = archiveFixture();
+  const other = { ...entry, evidenceId: "PRIVATE_OTHER", requestVariantDigest: "PRIVATE_VARIANT" };
+  const reconciliation = { message: "Ambiguous archive evidence requires manual reconciliation." };
+  for (const second of [other, { ...entry }, { ...entry, path: "/ahead" }]) {
+    for (const enrichments of [[entry, second], [second, entry]]) {
+      const analyses = [{ ...analysis, enrichments }];
+      assert.throws(() => packet(archiveCandidateFilter(drift.month, drift, analyses)), reconciliation);
+      assert.throws(() => archiveProposalPacket(input, drift, analyses), reconciliation);
+    }
+  }
+  const conflict = { ...analysis, enrichments: [other] };
+  for (const analyses of [[analysis, conflict], [conflict, analysis]]) {
+    assert.throws(() => archiveProposalPacket(input, drift, analyses), reconciliation);
+  }
+  const [portal] = drift.portals;
+  const different = { ...portal, inputDigest: hash("PRIVATE_OTHER") };
+  for (const portals of [[portal, different], [different, portal], [portal, portal]]) {
+    assert.throws(() => archiveProposalPacket(input, { ...drift, portals }, [analysis]), reconciliation);
+  }
+});
+
+test("unbound legacy drift must be regenerated only when there is actionable drift", () => {
+  const { input, drift, analysis } = archiveFixture();
+  delete drift.portals[0].inputDigest;
+  assert.throws(() => archiveProposalPacket(input, drift, [analysis]), /Regenerate private drift/u);
+  drift.portals[0].changed = [];
+  assert.deepEqual(archiveProposalPacket(input, drift, [analysis]).packet.candidates, []);
+});
+
+test("wrong capture or gap cannot consume the per-spec slot or hide ambiguity", () => {
+  const { drift, analysis, entry } = archiveFixture();
+  drift.portals[0].added.push(hash(["teams", "GET", "/ahead"]));
+  const ahead = { ...entry, path: "/ahead", evidenceId: "PRIVATE_AHEAD" };
+  const inputDigest = hash("PRIVATE_OTHER");
+  const captureId = refreshCaptureId(inputDigest);
+  const other = { ...analysis, inputDigest, captureId, enrichments: [{ ...ahead, captureId }] };
+  const select = analyses => packet(archiveCandidateFilter(drift.month, drift, analyses));
+  assert.equal(packet().candidates[0].path, "/ahead");
+  for (const analyses of [[analysis, other], [other, analysis], [{ ...analysis, enrichments: [entry, { ...ahead, status: "404" }] }]]) {
+    assert.equal(select(analyses).candidates[0].path, "/changed");
+  }
+  assert.throws(() => select([{ ...analysis, enrichments: [ahead, entry, { ...entry, evidenceId: "PRIVATE_SECOND" }] }]), /manual reconciliation/u);
 });

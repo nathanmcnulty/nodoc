@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { execFileSync } from "node:child_process";
 import { loadMonthlyPacket, prepareMonthlyReview } from "./monthly-review.mjs";
-import { loadVerifiedRefreshAnalysis, refreshExampleProposable } from "./portal-refresh.mjs";
+import { loadVerifiedRefreshAnalysis, refreshAnalysisDigest, refreshCaptureId, refreshExampleProposable } from "./portal-refresh.mjs";
 import { prepareRefreshProposals } from "./portal-refresh-proposals.mjs";
 import { privateRefreshDirectory, assertNoRefreshLinks } from "./portal-refresh-paths.mjs";
 import { buildSpecRouteInventory } from "./spec-quality-lib.mjs";
@@ -13,30 +13,70 @@ import { buildSpecRouteInventory } from "./spec-quality-lib.mjs";
 const hash = value => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 const reasonKind = { "response-schema-gap": "response-schema", "example-gap": "synthetic-example" };
 
-// Only already-public routes and reasons reach Luna, never archive schemas or values.
-export function archiveProposalPacket(packet, drift, analyses) {
-  if (drift.schemaVersion !== 1 || drift.month !== packet.month || !Array.isArray(drift.portals)) throw new Error("Drift period mismatch.");
-  const bindings = new Map();
-  for (const candidate of packet.candidates) {
-    const portal = drift.portals.find(row => row.specId === candidate.specId);
-    if (!portal || !Array.isArray(portal.added) || !Array.isArray(portal.changed)) continue;
-    const key = hash([candidate.specId, candidate.method, candidate.path]);
-    if (![...portal.added, ...portal.changed].includes(key)) continue;
+class ArchiveReconciliationError extends Error {}
+
+function ambiguous() {
+  throw new ArchiveReconciliationError("Ambiguous archive evidence requires manual reconciliation.");
+}
+
+function archiveResolver(month, drift, analyses) {
+  if (drift.schemaVersion !== 1 || drift.month !== month || !Array.isArray(drift.portals)) throw new Error("Drift period mismatch.");
+  const portals = new Map();
+  for (const { specId, inputDigest, added, changed } of drift.portals) {
+    if (portals.has(specId)) ambiguous();
+    if (!Array.isArray(added) || !Array.isArray(changed)) throw new Error("Invalid archive drift.");
+    const keys = new Set([...added, ...changed]);
+    if (keys.size && (typeof inputDigest !== "string" || !/^[a-f0-9]{64}$/u.test(inputDigest))) {
+      throw new ArchiveReconciliationError("Unbound archive drift. Regenerate private drift from the original captures.");
+    }
+    const matches = keys.size ? analyses.filter(analysis => analysis.specId === specId && analysis.captureComplete === true
+      && analysis.inputDigest === inputDigest && analysis.captureId === refreshCaptureId(inputDigest)) : [];
+    if (matches.length > 1 && new Set(matches.map(refreshAnalysisDigest)).size !== 1) ambiguous();
+    portals.set(specId, { keys, analysis: matches[0] });
+  }
+
+  return ({ specId, method, path, schemaGaps, exampleGaps, kinds }) => {
+    const portal = portals.get(specId);
+    if (!portal?.analysis || !portal.keys.has(hash([specId, method, path]))) return [];
+    const { analysis } = portal;
+    const enrichments = analysis.enrichments ?? [];
     const eligible = [];
-    for (const analysis of analyses) for (const entry of analysis.enrichments ?? []) {
-      if (entry.specId !== candidate.specId || entry.method !== candidate.method || entry.path !== candidate.path
-        || !entry.observedAt?.startsWith(`${packet.month}-`)) continue;
-      if (!analysis.captureComplete || !(["schema-missing", "compatible-observed-types"].includes(entry.comparison) || refreshExampleProposable(entry))) continue;
-      for (const reason of candidate.kinds) {
-        if (!(reason in reasonKind) || (reason === "response-schema-gap" && entry.comparison !== "schema-missing")
-          || (reason === "example-gap" && !entry.exampleMissing)) continue;
+    for (const reason of kinds) {
+      if (!Object.hasOwn(reasonKind, reason)) continue;
+      const schema = reason === "response-schema-gap";
+      const gaps = schema ? schemaGaps : exampleGaps;
+      const matches = enrichments.filter(entry => {
+        if (entry.specId !== specId || entry.method !== method || entry.path !== path
+          || entry.captureId !== analysis.captureId || typeof entry.observedAt !== "string" || !entry.observedAt.startsWith(`${month}-`)) return false;
+        if (schema ? entry.comparison !== "schema-missing" : !refreshExampleProposable(entry)) return false;
         const response = `responses/${entry.status}`;
         const media = `${response}/content/${String(entry.mimeType).replaceAll("~", "~0").replaceAll("/", "~1")}`;
-        const gaps = reason === "response-schema-gap" ? candidate.schemaGaps : candidate.exampleGaps;
-        if (!gaps?.includes(media) && !(reason === "response-schema-gap" && gaps?.includes(`${response}/content-unknown`))) continue;
-        eligible.push({ reason, kind: reasonKind[reason], specId: entry.specId, evidenceId: entry.evidenceId, analysis });
-      }
+        return gaps?.includes(media) || (schema && gaps?.includes(`${response}/content-unknown`));
+      });
+      if (!matches.length) continue;
+      if (matches.length !== 1) ambiguous();
+      const { evidenceId } = matches[0];
+      // The proposal engine resolves by spec and evidence ID across the entire analysis.
+      if (!evidenceId || enrichments.filter(entry => entry.specId === specId && entry.evidenceId === evidenceId).length !== 1) ambiguous();
+      eligible.push({ reason, kind: reasonKind[reason], specId, evidenceId, analysis });
     }
+    return eligible;
+  };
+}
+
+// Apply the same gap and evidence checks before the one-operation-per-spec cap.
+export function archiveCandidateFilter(month, drift, analyses) {
+  const resolve = archiveResolver(month, drift, analyses);
+  return (specId, operation) => resolve({ specId, method: operation.method, path: operation.path,
+    schemaGaps: operation.schema.gapLocations, exampleGaps: operation.examples.gapLocations, kinds: Object.keys(reasonKind) }).length > 0;
+}
+
+// Only already-public routes and reasons reach Luna, never archive schemas or values.
+export function archiveProposalPacket(packet, drift, analyses) {
+  const resolve = archiveResolver(packet.month, drift, analyses);
+  const bindings = new Map();
+  for (const candidate of packet.candidates) {
+    const eligible = resolve(candidate);
     if (eligible.length) bindings.set(candidate.id, eligible);
   }
   const { packetDigest, ...core } = packet;
@@ -55,24 +95,20 @@ export async function prepareMonthlyArchiveProposals({ month, sourceRevision, dr
   }
   const drift = JSON.parse(await readFile(driftPath, "utf8"));
   const analyses = await Promise.all(analysisPaths.map(filename => loadVerifiedRefreshAnalysis(filename)));
+  const candidateFilter = archiveCandidateFilter(month, drift, analyses);
+  const { packet, bindings } = archiveProposalPacket(await loadMonthlyPacket(month, sourceRevision, { candidateFilter }), drift, analyses);
   const output = await privateRefreshDirectory(path.resolve(outputDirectory), { create: true,
     readOnlyRoots: [path.dirname(path.resolve(driftPath)), ...analyses.map(analysis => analysis.artifactDirectory)] });
-  const eligibleKeys = new Set(drift.portals.flatMap(portal => [...portal.added, ...portal.changed]));
-  const candidateFilter = (specId, operation) => eligibleKeys.has(hash([specId, operation.method, operation.path]))
-    && analyses.some(analysis => analysis.captureComplete && analysis.enrichments.some(entry =>
-      entry.specId === specId && entry.method === operation.method && entry.path === operation.path
-      && entry.observedAt?.startsWith(`${month}-`) && (["schema-missing", "compatible-observed-types"].includes(entry.comparison) || refreshExampleProposable(entry))));
-  const { packet, bindings } = archiveProposalPacket(await loadMonthlyPacket(month, sourceRevision, { candidateFilter }), drift, analyses);
   const report = await prepareMonthlyReview(packet, { outputDirectory: path.join(output, "review"),
     reviewer, model: "gpt-6-luna" });
   const inventory = await buildSpecRouteInventory();
   const manifests = [];
-  for (const [index, analysis] of analyses.entries()) {
-    const selections = report.review.selections.flatMap(selection => {
-      const binding = bindings.get(selection.candidateId)?.find(entry => entry.reason === selection.reason);
-      return binding?.analysis === analysis ? [{ specId: binding.specId, evidenceId: binding.evidenceId, kind: binding.kind }] : [];
-    });
-    if (!selections.length) continue;
+  for (const [index, selection] of report.review.selections.entries()) {
+    // The packet contains at most one operation per spec and one binding per reason.
+    const selected = bindings.get(selection.candidateId).filter(entry => entry.reason === selection.reason);
+    if (selected.length !== 1) ambiguous();
+    const [{ analysis, specId, evidenceId, kind }] = selected;
+    const selections = [{ specId, evidenceId, kind }];
     const manifest = await prepareRefreshProposals({ analysis, selections, inventory,
       outputDir: path.join(output, `proposal-${index}`) });
     manifests.push({ directory: `proposal-${index}`, changeCount: manifest.changes.length });
@@ -100,7 +136,8 @@ async function main() {
   console.log("Prepared private archive-derived proposals; independent privacy/source review is required before a PR.");
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main().catch(() => {
-  console.error("Monthly archive proposals failed; inspect private evidence, source bindings and accounting. Nothing published.");
+if (process.argv[1] === fileURLToPath(import.meta.url)) main().catch(error => {
+  console.error(error instanceof ArchiveReconciliationError ? error.message
+    : "Monthly archive proposals failed. Inspect private evidence, source bindings and accounting. Nothing published.");
   process.exitCode = 1;
 });
