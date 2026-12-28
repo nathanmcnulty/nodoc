@@ -431,7 +431,7 @@
                                                                 "type": "text/plain"
                                                             },
                                                             "key": "refreshCache",
-                                                            "value": "true"
+                                                            "value": "false"
                                                         }
                                                     ],
                                                     "variable": []
@@ -469,7 +469,7 @@
                                                                         "type": "text/plain"
                                                                     },
                                                                     "key": "refreshCache",
-                                                                    "value": "true"
+                                                                    "value": "false"
                                                                 }
                                                             ],
                                                             "variable": []
@@ -491,7 +491,7 @@
                                                             "value": "application/json"
                                                         }
                                                     ],
-                                                    "body": "{\n  \"rolesChanged\": false,\n  \"cachedRoles\": {\n    \"key_0\": true,\n    \"key_1\": true\n  }\n}",
+                                                    "body": "{\n  \"rolesChanged\": false,\n  \"cachedRoles\": {\n    \"key_0\": false,\n    \"key_1\": true\n  },\n  \"key_0\": true,\n  \"key_1\": \"string\"\n}",
                                                     "cookie": [],
                                                     "_postman_previewlanguage": "json"
                                                 },
@@ -517,7 +517,7 @@
                                                                         "type": "text/plain"
                                                                     },
                                                                     "key": "refreshCache",
-                                                                    "value": "true"
+                                                                    "value": "false"
                                                                 }
                                                             ],
                                                             "variable": []
@@ -553,7 +553,7 @@
                                                                         "type": "text/plain"
                                                                     },
                                                                     "key": "refreshCache",
-                                                                    "value": "true"
+                                                                    "value": "false"
                                                                 }
                                                             ],
                                                             "variable": []
@@ -589,7 +589,7 @@
                                                                         "type": "text/plain"
                                                                     },
                                                                     "key": "refreshCache",
-                                                                    "value": "true"
+                                                                    "value": "false"
                                                                 }
                                                             ],
                                                             "variable": []
@@ -967,7 +967,7 @@
                                             "value": "application/json"
                                         }
                                     ],
-                                    "body": "{\n  \"Identity\": \"Admin Audit Log Settings\",\n  \"UnifiedAuditLogIngestionEnabled\": true,\n  \"UnifiedAuditLogFirstOptInDate\": \"2023-02-08T05:41:03.181563Z\"\n}",
+                                    "body": "{\n  \"Identity\": \"Admin Audit Log Settings\",\n  \"UnifiedAuditLogIngestionEnabled\": true,\n  \"UnifiedAuditLogFirstOptInDate\": \"2023-02-08T05:41:03.181563Z\",\n  \"key_0\": 7533\n}",
                                     "cookie": [],
                                     "_postman_previewlanguage": "json"
                                 },
@@ -1334,7 +1334,7 @@
                                                     "value": "application/json"
                                                 }
                                             ],
-                                            "body": "{\n  \"categories\": [\n    \"string\",\n    \"string\"\n  ],\n  \"series\": [\n    {\n      \"key_0\": 9417.480676154993,\n      \"key_1\": \"string\",\n      \"key_2\": 2472.118801484328\n    },\n    {\n      \"key_0\": 7760,\n      \"key_1\": \"string\"\n    }\n  ],\n  \"status\": 1,\n  \"serieNameMapping\": {\n    \"key_0\": \"string\",\n    \"key_1\": \"string\"\n  },\n  \"errorMessage\": \"string\",\n  \"ThreatIntelSessionContext\": {}\n}",
+                                            "body": "{\n  \"categories\": [\n    \"string\",\n    \"string\"\n  ],\n  \"series\": [\n    {\n      \"key_0\": false,\n      \"key_1\": true\n    },\n    {\n      \"key_0\": 7254\n    }\n  ],\n  \"status\": 1,\n  \"serieNameMapping\": {\n    \"key_0\": \"string\"\n  },\n  \"errorMessage\": \"string\",\n  \"ThreatIntelSessionContext\": {}\n}",
                                             "cookie": [],
                                             "_postman_previewlanguage": "json"
                                         },
@@ -1529,7 +1529,7 @@
                                         "method": "POST",
                                         "body": {
                                             "mode": "raw",
-                                            "raw": "{\n  \"EventType\": [\n    \"string\",\n    \"string\"\n  ],\n  \"StartDate\": \"1947-09-15T04:28:23.261Z\",\n  \"EndDate\": \"1952-08-10T09:56:36.671Z\"\n}",
+                                            "raw": "{\n  \"EventType\": [\n    \"string\",\n    \"string\"\n  ],\n  \"StartDate\": \"2000-01-01T00:00:00.000Z\",\n  \"EndDate\": \"2000-01-01T00:00:00.000Z\"\n}",
                                             "options": {
                                                 "raw": {
                                                     "headerFamily": "json",
@@ -1588,7 +1588,7 @@
                                                 "method": "POST",
                                                 "body": {
                                                     "mode": "raw",
-                                                    "raw": "{\n  \"EventType\": [\n    \"string\",\n    \"string\"\n  ],\n  \"StartDate\": \"1947-09-15T04:28:23.261Z\",\n  \"EndDate\": \"1952-08-10T09:56:36.671Z\"\n}",
+                                                    "raw": "{\n  \"EventType\": [\n    \"string\",\n    \"string\"\n  ],\n  \"StartDate\": \"2000-01-01T00:00:00.000Z\",\n  \"EndDate\": \"2000-01-01T00:00:00.000Z\"\n}",
                                                     "options": {
                                                         "raw": {
                                                             "headerFamily": "json",
@@ -1653,7 +1653,7 @@
                                                 "method": "POST",
                                                 "body": {
                                                     "mode": "raw",
-                                                    "raw": "{\n  \"EventType\": [\n    \"string\",\n    \"string\"\n  ],\n  \"StartDate\": \"1947-09-15T04:28:23.261Z\",\n  \"EndDate\": \"1952-08-10T09:56:36.671Z\"\n}",
+                                                    "raw": "{\n  \"EventType\": [\n    \"string\",\n    \"string\"\n  ],\n  \"StartDate\": \"2000-01-01T00:00:00.000Z\",\n  \"EndDate\": \"2000-01-01T00:00:00.000Z\"\n}",
                                                     "options": {
                                                         "raw": {
                                                             "headerFamily": "json",
@@ -1712,7 +1712,7 @@
                                                 "method": "POST",
                                                 "body": {
                                                     "mode": "raw",
-                                                    "raw": "{\n  \"EventType\": [\n    \"string\",\n    \"string\"\n  ],\n  \"StartDate\": \"1947-09-15T04:28:23.261Z\",\n  \"EndDate\": \"1952-08-10T09:56:36.671Z\"\n}",
+                                                    "raw": "{\n  \"EventType\": [\n    \"string\",\n    \"string\"\n  ],\n  \"StartDate\": \"2000-01-01T00:00:00.000Z\",\n  \"EndDate\": \"2000-01-01T00:00:00.000Z\"\n}",
                                                     "options": {
                                                         "raw": {
                                                             "headerFamily": "json",
@@ -1771,7 +1771,7 @@
                                                 "method": "POST",
                                                 "body": {
                                                     "mode": "raw",
-                                                    "raw": "{\n  \"EventType\": [\n    \"string\",\n    \"string\"\n  ],\n  \"StartDate\": \"1947-09-15T04:28:23.261Z\",\n  \"EndDate\": \"1952-08-10T09:56:36.671Z\"\n}",
+                                                    "raw": "{\n  \"EventType\": [\n    \"string\",\n    \"string\"\n  ],\n  \"StartDate\": \"2000-01-01T00:00:00.000Z\",\n  \"EndDate\": \"2000-01-01T00:00:00.000Z\"\n}",
                                                     "options": {
                                                         "raw": {
                                                             "headerFamily": "json",

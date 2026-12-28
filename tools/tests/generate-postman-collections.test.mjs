@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, mkdtempSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
@@ -8,8 +8,6 @@ import test from "node:test";
 import {
   assertCollectionParity,
   getMediaTypeExample,
-  mergeCollectionVariables,
-  mergeRequestExamples,
   parseCollectionOptions,
   runPostmanTool,
   stabilizeCollection,
@@ -19,15 +17,15 @@ test("Postman tools preserve literal Windows metacharacters and all temporary pa
   const root = mkdtempSync(path.join(os.tmpdir(), "nodoc-postman spaces &^%PATH%! (test)-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const script = path.join(root, "CLI spaces &^%PATH%!.mjs");
-  writeFileSync(script, "process.stdout.write(JSON.stringify(process.argv.slice(2)));\n");
+  writeFileSync(script, "import { writeSync } from 'node:fs'; writeSync(1, JSON.stringify(process.argv.slice(2)));\n");
   const bundled = path.join(root, "m365-admin.collection.bundled.json");
   const checked = path.join(root, "m365-admin.collection.json");
   const generated = path.join(root, "repository & (copy)", "postman", "collections", "m365-admin.collection.json");
   const bundleArgs = ["bundle", "specification/openapi.yml", "--ext", "json", "-o", bundled];
-  assert.deepEqual(JSON.parse(runPostmanTool(script, bundleArgs, { cwd: root, stdio: "pipe" }).stdout.toString()), bundleArgs);
+  assert.deepEqual(JSON.parse(runPostmanTool(script, bundleArgs, { cwd: root, stdio: ["ignore", "pipe", "pipe"] }).stdout.toString()), bundleArgs);
   for (const output of [checked, generated]) {
     const args = ["-s", bundled, "-o", output, "-c", "postman_to_openapi.json", "spaces here", "%PATH%", "!PATH!", "^", "&", "|", ">", "<", '(parentheses)', 'embedded"quote', "trailing\\", "& echo injected > injected.txt"];
-    const result = runPostmanTool(script, args, { cwd: root, stdio: "pipe" });
+    const result = runPostmanTool(script, args, { cwd: root, stdio: ["ignore", "pipe", "pipe"] });
     assert.deepEqual(JSON.parse(result.stdout.toString()), args);
   }
   assert.equal(existsSync(path.join(root, "injected.txt")), false);
@@ -41,14 +39,17 @@ test("Postman check mode uses real pinned CLIs under a Windows TEMP path with sp
   const repository = path.resolve(import.meta.dirname, "../..");
   const collection = path.join(repository, "postman/collections/m365-admin.collection.json");
   const before = readFileSync(collection);
+  const log = path.join(root, "check.log");
+  const stdout = openSync(log, "w");
   const result = spawnSync(process.execPath, [path.join(repository, "tools/generate-postman-collections.mjs"), "--check", "M365 Admin"], {
-    cwd: root, encoding: "utf8", timeout: 110000,
+    cwd: root, encoding: "utf8", timeout: 110000, stdio: ["ignore", stdout, "pipe"],
     env: { ...process.env, TEMP: temporary, TMP: temporary, TMPDIR: temporary, COMSPEC: path.join(root, "no-shell.exe"), npm_execpath: path.join(root, "no-npm-cli.js") },
     shell: false,
   });
+  closeSync(stdout);
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /Verified M365 Admin collection parity/u);
+  assert.match(readFileSync(log, "utf8"), /Verified M365 Admin collection parity/u);
   assert.deepEqual(readFileSync(collection), before);
   assert.equal(existsSync(path.join(temporary, "injected.txt")), false);
 });
@@ -146,8 +147,10 @@ test("synthetic examples retain legacy and qualified response IDs and switch bac
   assert.match(response.name, /^Synthetic example\b/u);
   assert.doesNotMatch(response.name, /observed|captured/iu);
   assert.deepEqual(generate(media, labeled), labeled);
-  // The existing fallback still retains the old body if the spec supplies no example.
-  assert.deepEqual(generate({}, labeled), labeled);
+  const removed = generate({}, labeled);
+  assert.deepEqual(removed, generate({}, null, "stable"));
+  assert.equal(removed.item[0].response[0].body, "converter");
+  assert.equal(removed.item[0].response[0].name, "Observed JSON response.");
   assert.deepEqual(generate({ ...media, example: true }, labeled), legacy);
 });
 
@@ -180,65 +183,166 @@ test("ambiguous legacy and synthetic response names cannot silently reuse an ID"
   assert.throws(() => generate(media, legacy), /Ambiguous Postman response/u);
 });
 
-test("preserves matching collection variable values while retaining current-only values", () => {
-  const current = [
-    { key: "assessmentId", value: "converter-id" },
-    { key: "date", value: "converter-date" },
-  ];
-  const previous = [
-    { key: "assessmentId", value: "stable-id" },
-  ];
-
-  assert.deepEqual(mergeCollectionVariables(current, previous), [
-    { key: "assessmentId", value: "stable-id" },
-    { key: "date", value: "converter-date" },
-  ]);
+test("clean and seeded conversions agree after authored request, query and response changes", t => {
+  const root = mkdtempSync(path.join(os.tmpdir(), "nodoc-postman-convert-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const spec = path.join(root, "spec.json");
+  const output = path.join(root, "collection.json");
+  const schema = { type: "object", properties: {
+    id: { type: "string", format: "uuid" },
+    when: { type: "string", format: "date-time" },
+    count: { type: "integer" },
+  } };
+  function convert(value, prior) {
+    const response = value === "old" ? { schema, example: { old: true } } : { schema };
+    const request = value ? { schema, example: { value } } : { schema };
+    const parameter = { name: "page", in: "query", schema: { type: "integer" } };
+    if (value) {
+      parameter.schema.example = 99;
+      parameter.examples = { current: { value: value === "old" ? 12 : 0 } };
+    }
+    const operation = {
+      parameters: [parameter],
+      requestBody: { content: { "application/json": request } },
+      responses: {
+        200: { description: "OK", content: { "application/json": response } },
+        204: { description: "Empty" },
+      },
+    };
+    writeFileSync(spec, JSON.stringify({
+      openapi: "3.0.3", info: { title: "Fixture", version: "1" },
+      servers: [{ url: "https://{region}.example.invalid", variables: { region: { default: value || "current" } } }],
+      paths: { "/items": { parameters: [{ in: "query", name: "page", schema: { type: "integer" }, example: 88 }], post: operation } },
+    }));
+    runPostmanTool(path.resolve(import.meta.dirname, "../convert-postman.cjs"), [
+      "-s", spec, "-o", output, "-p", "-c", "postman_to_openapi.json",
+    ], { stdio: "ignore" });
+    stabilizeCollection(spec, output, prior);
+    return JSON.parse(readFileSync(output));
+  }
+  const item = collection => collection.item[0].item[0];
+  const withoutIds = collection => {
+    const copy = structuredClone(collection);
+    delete copy.info._postman_id;
+    delete item(copy).id;
+    for (const response of item(copy).response) delete response.id;
+    return copy;
+  };
+  const old = convert("old");
+  const before = item(old);
+  assert.deepEqual(JSON.parse(before.response[0].body), { old: true });
+  assert.equal(before.request.url.query[0].value, "12");
+  before.response[1].body = "obsolete";
+  before.request.header[0].value = "text/obsolete";
+  const changed = convert("new", old);
+  const after = item(changed);
+  assert.equal(changed.info._postman_id, old.info._postman_id);
+  assert.equal(after.id, before.id);
+  assert.deepEqual(after.response.map(r => r.id), before.response.map(r => r.id));
+  assert.equal(changed.variable.find(v => v.key === "region").value, "new");
+  for (const request of [after.request, ...after.response.map(r => r.originalRequest)]) {
+    assert.deepEqual(JSON.parse(request.body.raw), { value: "new" });
+    assert.equal(request.url.query[0].value, "0");
+  }
+  assert.equal(JSON.parse(after.response[0].body).when, "2000-01-01T00:00:00.000Z");
+  assert.equal(Object.hasOwn(after.response[1], "body"), false);
+  assert.deepEqual(withoutIds(changed), withoutIds(convert("new")));
+  const clean = convert();
+  assert.notEqual(item(clean).request.url.query[0].value, "88");
+  assert.deepEqual(withoutIds(clean), withoutIds(convert()));
+  assert.deepEqual(withoutIds(clean), withoutIds(convert(undefined, changed)));
+  assert.deepEqual(convert(undefined, clean), clean);
 });
 
-test("leaves generated variables unchanged when no prior collection exists", () => {
-  const current = [
-    { key: "assessmentId", value: "converter-id" },
-    { key: "date", value: "converter-date" },
-  ];
+test("multipart migration keeps files and safe flags while respecting authored fields", t => {
+  const root = mkdtempSync(path.join(os.tmpdir(), "nodoc-postman-form-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const spec = path.join(root, "spec.json");
+  const output = path.join(root, "collection.json");
+  const properties = {
+    file: { type: "string", format: "binary" },
+    hasParameters: { type: "boolean" },
+    overrideIfExists: { type: "boolean" },
+  };
+  const media = { schema: { type: "object", properties } };
+  const requestBody = { content: { "multipart/form-data": media } };
+  const request = { method: "POST", url: { path: ["upload"] }, body: { mode: "formdata", formdata: [
+    { key: "file", type: "file" },
+    { key: "hasParameters", type: "text", value: "true" },
+    { key: "overrideIfExists", type: "text", value: "true" },
+    { key: "description", type: "text", value: "current" },
+  ] } };
+  function generate(seed) {
+    writeFileSync(spec, JSON.stringify({ paths: { "/upload": { post: { requestBody } } } }));
+    writeFileSync(output, JSON.stringify({
+      info: {}, item: [{ request, response: [{ code: 200, originalRequest: request }] }],
+    }));
+    stabilizeCollection(spec, output, seed);
+    const result = JSON.parse(readFileSync(output));
+    const [item] = result.item;
+    assert.deepEqual(item.response[0].originalRequest.body, item.request.body);
+    assert.deepEqual(item.request.body.formdata[0], { key: "file", type: "file" });
+    return result;
+  }
+  const fields = c => c.item[0].request.body.formdata;
+  const legacy = generate();
+  assert.deepEqual(fields(legacy).map(f => f.value), [undefined, "false", "false", "current"]);
+  fields(legacy)[3].value = "obsolete";
 
-  assert.deepEqual(mergeCollectionVariables(current, undefined), current);
+  const override = req => req.body.formdata.find(field => field.key === "overrideIfExists").value;
+  for (const [constraints, expected] of [
+    [{ enum: [true, false] }, "false"],
+    [{ enum: [false, true] }, "false"],
+    [{ enum: [true] }, "true"],
+    [{ enum: [false] }, "false"],
+    [{ const: true }, "true"],
+    [{ const: false }, "false"],
+    [{ enum: [false, true], default: true }, "true"],
+    [{ enum: [true, false], default: false }, "false"],
+    [{ enum: [false, true], default: false, example: true }, "true"],
+    [{ enum: [true, false], default: true, example: false }, "false"],
+  ]) {
+    properties.overrideIfExists = { type: "boolean", ...constraints };
+    const [item] = generate(legacy).item;
+    assert.deepEqual({
+      request: override(item.request),
+      originalRequest: override(item.response[0].originalRequest),
+    }, { request: expected, originalRequest: expected }, JSON.stringify(constraints));
+  }
+
+  properties.hasParameters.example = true;
+  properties.overrideIfExists = { type: "boolean", enum: [false, true], default: true, example: true };
+  assert.deepEqual(fields(generate(legacy)).map(f => f.value), [undefined, "true", "true", "current"]);
+  media.example = { overrideIfExists: false, description: "authored" };
+  assert.deepEqual(fields(generate(legacy)).map(f => f.value), [undefined, "true", "false", "authored"]);
 });
 
-test("preserves matching multipart form-data values from the prior collection", () => {
-  const current = {
-    method: "POST",
-    body: {
-      mode: "formdata",
-      formdata: [
-        { key: "file", type: "file" },
-        { key: "hasParameters", value: "true", type: "text" },
-        { key: "overrideIfExists", value: "true", type: "text" },
-      ],
-    },
-  };
-  const previous = {
-    method: "POST",
-    body: {
-      mode: "formdata",
-      formdata: [
-        { key: "file", type: "file" },
-        { key: "hasParameters", value: "false", type: "text" },
-        { key: "overrideIfExists", value: "false", type: "text" },
-      ],
-    },
-  };
-
-  assert.deepEqual(mergeRequestExamples(current, previous), {
-    ...current,
-    body: {
-      ...current.body,
-      formdata: [
-        { key: "file", type: "file" },
-        { key: "hasParameters", value: "false", type: "text" },
-        { key: "overrideIfExists", value: "false", type: "text" },
-      ],
-    },
-  });
+test("raw requests and responses use the matching current media and local examples", t => {
+  const root = mkdtempSync(path.join(os.tmpdir(), "nodoc-postman-media-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const spec = path.join(root, "spec.json");
+  const output = path.join(root, "collection.json");
+  const json = { examples: { named: { $ref: "#/components/examples/current" } }, schema: { example: "fallback" } };
+  const content = { "application/example+json": json, "text/plain": { example: "plain" } };
+  const responses = { "2XX": { $ref: "#/components/responses/result" }, 204: { description: "Empty" } };
+  writeFileSync(spec, JSON.stringify({
+    paths: { "/items": { post: { requestBody: { content }, responses } } },
+    components: { examples: { current: { value: false } }, responses: { result: { content } } },
+  }));
+  const headers = value => [{ key: "Content-Type", value }];
+  const request = { method: "POST", url: { path: ["items"] }, header: headers("Application/Example+JSON; charset=utf-8"), body: { mode: "raw", raw: "generated" } };
+  const response = [
+    { code: 200, originalRequest: request, header: headers("text/plain") },
+    { code: 201, header: request.header },
+    { code: 202, header: headers("text/html"), body: "converter" },
+    { code: 204, body: "converter" },
+  ];
+  writeFileSync(output, JSON.stringify({ info: {}, item: [{ request, response }] }));
+  stabilizeCollection(spec, output, null);
+  const [item] = JSON.parse(readFileSync(output)).item;
+  assert.equal(item.request.body.raw, "false");
+  assert.equal(item.response[0].originalRequest.body.raw, "false");
+  assert.deepEqual(item.response.map(r => r.body), ["plain", "false", "converter", undefined]);
 });
 
 test("pins the external Postman generation tools to exact versions", () => {

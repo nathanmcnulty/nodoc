@@ -8,7 +8,7 @@ function decodePointerToken(token) {
   return token.replaceAll("~1", "/").replaceAll("~0", "~");
 }
 
-function getByPointer(root, pointer) {
+export function getByPointer(root, pointer) {
   if (!pointer || pointer === "#") {
     return root;
   }

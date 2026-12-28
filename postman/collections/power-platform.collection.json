@@ -548,7 +548,7 @@
                                                             "value": "application/json"
                                                         }
                                                     ],
-                                                    "body": "{\n  \"id\": \"/providers/Microsoft.BusinessAppPlatform/environments/Default-11111111-1111-4111-8111-111111111111\",\n  \"type\": \"Microsoft.BusinessAppPlatform/environments\",\n  \"location\": \"unitedstates\",\n  \"name\": \"Default-11111111-1111-4111-8111-111111111111\",\n  \"properties\": {\n    \"key_0\": 4493.208051544849\n  }\n}",
+                                                    "body": "{\n  \"id\": \"string\",\n  \"type\": \"string\",\n  \"location\": \"string\",\n  \"name\": \"string\",\n  \"properties\": {\n    \"key_0\": true,\n    \"key_1\": 726,\n    \"key_2\": false,\n    \"key_3\": false\n  },\n  \"key_0\": 3592.6497930626615\n}",
                                                     "cookie": [],
                                                     "_postman_previewlanguage": "json"
                                                 }
@@ -860,8 +860,7 @@
                                             "code": 200,
                                             "header": [],
                                             "cookie": [],
-                                            "_postman_previewlanguage": "text",
-                                            "body": "{\n  \"walkMeOptOut\": false,\n  \"disableNPSCommentsReachout\": false,\n  \"disableNewsletterSendout\": false,\n  \"disableEnvironmentCreationByNonAdminUsers\": false,\n  \"disablePortalsCreationByNonAdminUsers\": false,\n  \"disableSurveyFeedback\": false,\n  \"disableSurveyScreenshots\": false,\n  \"disableUserInitiatedFeedback\": false,\n  \"disableTrialEnvironmentCreationByNonAdminUsers\": false,\n  \"disableCapacityAllocationByEnvironmentAdmins\": false,\n  \"disableSupportTicketsVisibleByAllUsers\": true,\n  \"disableM365Consent\": false,\n  \"powerPlatform\": {\n    \"search\": {\n      \"disableDocsSearch\": true,\n      \"disableCommunitySearch\": false,\n      \"disableBingVideoSearch\": false\n    },\n    \"teamsIntegration\": {\n      \"shareWithColleaguesUserLimit\": 10000\n    },\n    \"powerApps\": {\n      \"disableShareWithEveryone\": true,\n      \"enableGuestsToMake\": false,\n      \"disableMakerMatch\": false,\n      \"disableUnusedLicenseAssignment\": false,\n      \"disableCreateFromImage\": false,\n      \"disableCreateFromFigma\": false,\n      \"enableCanvasAppInsights\": true,\n      \"disableConnectionSharingWithEveryone\": false,\n      \"allowNewOrgChannelDefault\": true,\n      \"disableCopilot\": false,\n      \"enablePlanDesignerCopresence\": false,\n      \"enableM365FeaturesForMakers\": false\n    },\n    \"powerAutomate\": {\n      \"disableCopilot\": false,\n      \"disableCopilotWithBing\": false,\n      \"disableFlowRunResubmission\": true,\n      \"enableComputerUseSharedMachines\": true\n    },\n    \"environments\": {\n      \"disablePreferredDataLocationForTeamsEnvironment\": false\n    },\n    \"governance\": {\n      \"disableAdminDigest\": false,\n      \"disableDeveloperEnvironmentCreationByNonAdminUsers\": false,\n      \"enableDefaultEnvironmentRouting\": false,\n      \"policy\": {\n        \"enableDesktopFlowDataPolicyManagement\": false\n      },\n      \"environmentRoutingAllMakers\": false\n    },\n    \"licensing\": {\n      \"disableBillingPolicyCreationByNonAdminUsers\": false,\n      \"enableTenantCapacityReportForEnvironmentAdmins\": false,\n      \"storageCapacityConsumptionWarningThreshold\": 85,\n      \"enableTenantLicensingReportForEnvironmentAdmins\": false,\n      \"enableTenantSummaryReportForEnvironmentAdmins\": false,\n      \"disableUseOfUnassignedAIBuilderCredits\": false\n    },\n    \"powerPages\": {\n      \"enableGenerativeAIFeaturesForSiteUsers\": \"All\",\n      \"enableExternalAuthenticationProvidersInPowerPages\": \"All\"\n    },\n    \"champions\": {\n      \"disableChampionsInvitationReachout\": false,\n      \"disableSkillsMatchInvitationReachout\": false\n    },\n    \"intelligence\": {\n      \"disableCopilot\": false,\n      \"enableOpenAiBotPublishing\": true,\n      \"disableCopilotFeedback\": true,\n      \"disableCopilotFeedbackMetadata\": false,\n      \"disableAiPrompts\": false,\n      \"copilotStudioAuthorsSecurityGroupId\": \"2a643b24-533f-4242-b323-33e1f1e0b516\"\n    },\n    \"modelExperimentation\": {\n      \"enableModelDataSharing\": false,\n      \"disableDataLogging\": false\n    },\n    \"catalogSettings\": {\n      \"powerCatalogAudienceSetting\": \"All\"\n    },\n    \"userManagementSettings\": {\n      \"enableDeleteDisabledUserinAllEnvironments\": false\n    },\n    \"helpSupportSettings\": {\n      \"disableHelpSupportCopilot\": false,\n      \"useSupportBingSearchByAllUsers\": true\n    },\n    \"gccCommercialSettings\": {},\n    \"businessResearchAgent\": {},\n    \"securitySettings\": {}\n  }\n}"
+                                            "_postman_previewlanguage": "text"
                                         }
                                     ],
                                     "event": [],
@@ -957,7 +956,7 @@
                                                     "value": "application/json"
                                                 }
                                             ],
-                                            "body": "{\n  \"value\": [\n    {\n      \"id\": \"/providers/Microsoft.BusinessAppPlatform/locations/unitedstates\",\n      \"type\": \"Microsoft.BusinessAppPlatform/locations\",\n      \"name\": \"unitedstates\",\n      \"properties\": {\n        \"displayName\": \"United States\",\n        \"code\": \"NA\",\n        \"isDefault\": true,\n        \"isDisabled\": false,\n        \"canProvisionDatabase\": true,\n        \"canProvisionCustomerEngagementDatabase\": true,\n        \"hasFirstReleaseIslandAvailableForProvisioning\": true,\n        \"azureRegions\": [\n          {\n            \"key_0\": \"string\",\n            \"key_1\": 187.3453436815853\n          },\n          {\n            \"key_0\": 3595\n          }\n        ]\n      }\n    },\n    {\n      \"id\": \"/providers/Microsoft.BusinessAppPlatform/locations/unitedstates\",\n      \"type\": \"Microsoft.BusinessAppPlatform/locations\",\n      \"name\": \"unitedstates\",\n      \"properties\": {\n        \"displayName\": \"United States\",\n        \"code\": \"NA\",\n        \"isDefault\": true,\n        \"isDisabled\": false,\n        \"canProvisionDatabase\": true,\n        \"canProvisionCustomerEngagementDatabase\": true,\n        \"hasFirstReleaseIslandAvailableForProvisioning\": true,\n        \"azureRegions\": [\n          {\n            \"key_0\": 682.6424299110323,\n            \"key_1\": 3590.698094220536\n          },\n          {\n            \"key_0\": 3689\n          }\n        ]\n      }\n    }\n  ]\n}",
+                                            "body": "{\n  \"value\": [\n    \"\",\n    \"\"\n  ],\n  \"tenantProvisioningMode\": \"string\",\n  \"macroRegions\": [\n    \"\",\n    \"\"\n  ]\n}",
                                             "cookie": [],
                                             "_postman_previewlanguage": "json"
                                         }
@@ -1067,8 +1066,7 @@
                                                             "code": 200,
                                                             "header": [],
                                                             "cookie": [],
-                                                            "_postman_previewlanguage": "text",
-                                                            "body": "{\n  \"value\": [\n    {\n      \"name\": \"USD\",\n      \"id\": \"/providers/Microsoft.BusinessAppPlatform/locations/unitedstates/environmentCurrencies/USD\",\n      \"type\": \"Microsoft.BusinessAppPlatform/locations/environmentCurrencies\",\n      \"properties\": {\n        \"code\": \"USD\",\n        \"symbol\": \"$\",\n        \"isTenantDefault\": true\n      }\n    },\n    {\n      \"name\": \"USD\",\n      \"id\": \"/providers/Microsoft.BusinessAppPlatform/locations/unitedstates/environmentCurrencies/USD\",\n      \"type\": \"Microsoft.BusinessAppPlatform/locations/environmentCurrencies\",\n      \"properties\": {\n        \"code\": \"USD\",\n        \"symbol\": \"$\",\n        \"isTenantDefault\": true\n      }\n    }\n  ]\n}"
+                                                            "_postman_previewlanguage": "text"
                                                         }
                                                     ],
                                                     "event": [],
@@ -1174,8 +1172,7 @@
                                                             "code": 200,
                                                             "header": [],
                                                             "cookie": [],
-                                                            "_postman_previewlanguage": "text",
-                                                            "body": "{\n  \"value\": [\n    {\n      \"name\": \"1033\",\n      \"id\": \"/providers/Microsoft.BusinessAppPlatform/locations/unitedstates/environmentLanguages/1033\",\n      \"type\": \"Microsoft.BusinessAppPlatform/locations/environmentLanguages\",\n      \"properties\": {\n        \"localeId\": 1033,\n        \"localizedName\": \"English (United States)\",\n        \"displayName\": \"English (United States)\",\n        \"isTenantDefault\": true\n      }\n    },\n    {\n      \"name\": \"1033\",\n      \"id\": \"/providers/Microsoft.BusinessAppPlatform/locations/unitedstates/environmentLanguages/1033\",\n      \"type\": \"Microsoft.BusinessAppPlatform/locations/environmentLanguages\",\n      \"properties\": {\n        \"localeId\": 1033,\n        \"localizedName\": \"English (United States)\",\n        \"displayName\": \"English (United States)\",\n        \"isTenantDefault\": true\n      }\n    }\n  ]\n}"
+                                                            "_postman_previewlanguage": "text"
                                                         }
                                                     ],
                                                     "event": [],
@@ -1409,8 +1406,7 @@
                                                             "code": 200,
                                                             "header": [],
                                                             "cookie": [],
-                                                            "_postman_previewlanguage": "text",
-                                                            "body": "{\n  \"userPlans\": [\n    {\n      \"name\": \"07699545-9485-468e-95b6-2fca3738be01\",\n      \"id\": \"/providers/Microsoft.BusinessAppPlatform/serviceplans/07699545-9485-468e-95b6-2fca3738be01\",\n      \"type\": \"Microsoft.BusinessAppPlatform/serviceplans\",\n      \"properties\": {\n        \"key_0\": \"string\"\n      }\n    },\n    {\n      \"name\": \"07699545-9485-468e-95b6-2fca3738be01\",\n      \"id\": \"/providers/Microsoft.BusinessAppPlatform/serviceplans/07699545-9485-468e-95b6-2fca3738be01\",\n      \"type\": \"Microsoft.BusinessAppPlatform/serviceplans\",\n      \"properties\": {\n        \"key_0\": true,\n        \"key_1\": 1679\n      }\n    }\n  ],\n  \"tenantDetails\": {\n    \"tenantId\": \"11111111-1111-4111-8111-111111111111\",\n    \"defaultLocation\": \"unitedstates\",\n    \"aadTenantLocation\": \"unitedstates\",\n    \"isTenantWhitelisted\": true,\n    \"isDisallowedForInternalPlans\": false,\n    \"isGccTenant\": false,\n    \"displayName\": \"Share My Labs\",\n    \"defaultEnvironmentName\": \"Default-11111111-1111-4111-8111-111111111111\"\n  },\n  \"defaultEnvironment\": {\n    \"id\": \"/providers/Microsoft.BusinessAppPlatform/scopes/admin/environments/Default-11111111-1111-4111-8111-111111111111\",\n    \"type\": \"Microsoft.BusinessAppPlatform/scopes/environments\",\n    \"location\": \"unitedstates\",\n    \"name\": \"Default-11111111-1111-4111-8111-111111111111\",\n    \"properties\": {\n      \"key_0\": 2209.5002196820233\n    }\n  },\n  \"backfillEnvironment\": {\n    \"id\": \"/providers/Microsoft.BusinessAppPlatform/scopes/admin/environments/Default-11111111-1111-4111-8111-111111111111\",\n    \"type\": \"Microsoft.BusinessAppPlatform/scopes/environments\",\n    \"location\": \"unitedstates\",\n    \"name\": \"Default-11111111-1111-4111-8111-111111111111\",\n    \"properties\": {\n      \"key_0\": \"string\",\n      \"key_1\": true\n    }\n  },\n  \"operationStatuses\": {\n    \"createEnvironment\": {\n      \"operationState\": \"Succeeded\",\n      \"operationStatusHint\": \"NotSpecified\"\n    },\n    \"assignMaker\": {\n      \"operationState\": \"Succeeded\",\n      \"operationStatusHint\": \"NotSpecified\"\n    }\n  },\n  \"tenantPermissions\": {\n    \"DisablePowerAppsSignup\": {\n      \"displayName\": \"Disable PowerApps Signup\"\n    },\n    \"DisableFlowSignup\": {\n      \"displayName\": \"Disable Power Flow Signup\"\n    },\n    \"SetValidEnvironmentLocations\": {\n      \"displayName\": \"Set Valid Environment Locations\"\n    },\n    \"SetDefaultEnvironment\": {\n      \"displayName\": \"Set Default Environment\"\n    },\n    \"SetDefaultEnvironmentLocation\": {\n      \"displayName\": \"Set Default Environment Location\"\n    },\n    \"SetDLPPolicy\": {\n      \"displayName\": \"Set DLP Policies\"\n    },\n    \"ReadAdminRoleInformation\": {\n      \"displayName\": \"Read Admin Role Information\"\n    },\n    \"ManageServicePlans\": {\n      \"displayName\": \"ManageServicePlans\"\n    },\n    \"ExportFlowConsumption\": {\n      \"displayName\": \"ExportFlowConsumption\"\n    },\n    \"ExportHiddenUserData\": {\n      \"displayName\": \"ExportHiddenUserData\"\n    },\n    \"ManageFlowUsers\": {\n      \"displayName\": \"ManageFlowUsers\"\n    },\n    \"ManageTenantSettings\": {\n      \"displayName\": \"ManageTenantSettings\"\n    },\n    \"ManageProtectionKeys\": {\n      \"displayName\": \"ManageProtectionKeys\"\n    },\n    \"ManageAdminApplications\": {\n      \"displayName\": \"ManageAdminApplications\"\n    },\n    \"ManageEnvironmentKeywords\": {\n      \"displayName\": \"ManageEnvironmentKeywords\"\n    },\n    \"ManageEnvironmentGroups\": {\n      \"displayName\": \"Manage Environment Groups\"\n    },\n    \"AssignEnvironmentGroups\": {\n      \"displayName\": \"Assign Environment Groups\"\n    },\n    \"ReadEnvironmentGroups\": {\n      \"displayName\": \"Read Environment Groups\"\n    }\n  },\n  \"isUserTenantAdmin\": true,\n  \"isUserPowerPlatformAdmin\": true\n}"
+                                                            "_postman_previewlanguage": "text"
                                                         }
                                                     ],
                                                     "event": [],
@@ -1452,7 +1448,7 @@
                                                                         "type": "text/plain"
                                                                     },
                                                                     "key": "$expand",
-                                                                    "value": "properties/scheduledLifecycleOperations"
+                                                                    "value": "properties/copilotPolicies"
                                                                 },
                                                                 {
                                                                     "disabled": false,
@@ -1461,7 +1457,7 @@
                                                                         "type": "text/plain"
                                                                     },
                                                                     "key": "$filter",
-                                                                    "value": "properties.environmentSku ne 'Teams'"
+                                                                    "value": "properties/linkedEnvironmentMetadata/resourceId eq '{environmentId}'"
                                                                 },
                                                                 {
                                                                     "disabled": false,
@@ -2039,7 +2035,7 @@
                                                     "value": "application/json"
                                                 }
                                             ],
-                                            "body": "{\n  \"value\": [\n    {\n      \"key_0\": false\n    },\n    {\n      \"key_0\": 1595,\n      \"key_1\": 1620\n    }\n  ]\n}",
+                                            "body": "{\n  \"value\": [\n    \"\",\n    \"\"\n  ],\n  \"key_0\": 4679\n}",
                                             "cookie": [],
                                             "_postman_previewlanguage": "json"
                                         }
@@ -2196,7 +2192,7 @@
                                                                     "variable": [
                                                                         {
                                                                             "type": "any",
-                                                                            "value": "49bfc5c6-8e98-77d2-8b7b-96e42dcf6e79",
+                                                                            "value": "29c087fb-9d23-2140-0bf3-5ea2a66729d9",
                                                                             "key": "tenantId",
                                                                             "disabled": false,
                                                                             "description": {
@@ -2236,7 +2232,7 @@
                                                                                         "type": "text/plain"
                                                                                     },
                                                                                     "type": "any",
-                                                                                    "value": "49bfc5c6-8e98-77d2-8b7b-96e42dcf6e79",
+                                                                                    "value": "29c087fb-9d23-2140-0bf3-5ea2a66729d9",
                                                                                     "key": "tenantId"
                                                                                 }
                                                                             ]
@@ -2318,7 +2314,7 @@
                                                                                 "type": "text/plain"
                                                                             },
                                                                             "key": "EndTime",
-                                                                            "value": "639108612000000000"
+                                                                            "value": "639108864000000000"
                                                                         },
                                                                         {
                                                                             "disabled": false,
@@ -2327,7 +2323,7 @@
                                                                                 "type": "text/plain"
                                                                             },
                                                                             "key": "Metrics",
-                                                                            "value": "apipassrate"
+                                                                            "value": "numberofcreatesbymostactiveusers;numberofupdatesbymostactiveusers;numberofdeletesbymostactiveusers;numberofreadsbymos..."
                                                                         },
                                                                         {
                                                                             "disabled": false,
@@ -2345,7 +2341,7 @@
                                                                                 "type": "text/plain"
                                                                             },
                                                                             "key": "StartTime",
-                                                                            "value": "639107747999990000"
+                                                                            "value": "639107999999990000"
                                                                         }
                                                                     ],
                                                                     "variable": [
@@ -2390,7 +2386,7 @@
                                                                                         "type": "text/plain"
                                                                                     },
                                                                                     "key": "EndTime",
-                                                                                    "value": "639108612000000000"
+                                                                                    "value": "639108864000000000"
                                                                                 },
                                                                                 {
                                                                                     "disabled": false,
@@ -2399,7 +2395,7 @@
                                                                                         "type": "text/plain"
                                                                                     },
                                                                                     "key": "Metrics",
-                                                                                    "value": "apipassrate"
+                                                                                    "value": "numberofcreatesbymostactiveusers;numberofupdatesbymostactiveusers;numberofdeletesbymostactiveusers;numberofreadsbymos..."
                                                                                 },
                                                                                 {
                                                                                     "disabled": false,
@@ -2417,7 +2413,7 @@
                                                                                         "type": "text/plain"
                                                                                     },
                                                                                     "key": "StartTime",
-                                                                                    "value": "639107747999990000"
+                                                                                    "value": "639107999999990000"
                                                                                 }
                                                                             ],
                                                                             "variable": [
@@ -2440,8 +2436,7 @@
                                                                     "code": 200,
                                                                     "header": [],
                                                                     "cookie": [],
-                                                                    "_postman_previewlanguage": "text",
-                                                                    "body": "{\n  \"Success\": true,\n  \"Message\": \"Request is processed successfully.\",\n  \"Data\": {\n    \"Results\": [\n      {\n        \"StartTime\": \"2026-04-03T00:00:00Z\",\n        \"EndTime\": \"2026-04-04T01:00:00Z\",\n        \"CategoryNames\": [\n          {\n            \"key_0\": false,\n            \"key_1\": true\n          },\n          {\n            \"key_0\": 3665.433012103887,\n            \"key_1\": 4132.330523905914\n          }\n        ],\n        \"Metrics\": [\n          {\n            \"key_0\": 8989.67572930178\n          },\n          {\n            \"key_0\": \"string\",\n            \"key_1\": 4050\n          }\n        ],\n        \"Rollup\": \"PT1H\",\n        \"ValueCount\": 0,\n        \"TableRowsRetrieved\": 0,\n        \"TableRequestsExecuted\": 1\n      },\n      {\n        \"StartTime\": \"2026-04-03T00:00:00Z\",\n        \"EndTime\": \"2026-04-04T01:00:00Z\",\n        \"CategoryNames\": [\n          {\n            \"key_0\": false\n          },\n          {\n            \"key_0\": \"string\",\n            \"key_1\": 627.3818358170491\n          }\n        ],\n        \"Metrics\": [\n          {\n            \"key_0\": \"string\",\n            \"key_1\": \"string\",\n            \"key_2\": true\n          },\n          {\n            \"key_0\": 6993.4320666612,\n            \"key_1\": \"string\",\n            \"key_2\": 7223,\n            \"key_3\": \"string\",\n            \"key_4\": true\n          }\n        ],\n        \"Rollup\": \"PT1H\",\n        \"ValueCount\": 0,\n        \"TableRowsRetrieved\": 0,\n        \"TableRequestsExecuted\": 1\n      }\n    ],\n    \"ValueCount\": 0,\n    \"TableRowsRetrieved\": 0,\n    \"TableRequestsExecuted\": 1\n  },\n  \"ErrorCode\": \"\"\n}"
+                                                                    "_postman_previewlanguage": "text"
                                                                 }
                                                             ],
                                                             "event": [],
@@ -2551,8 +2546,7 @@
                                                             "code": 200,
                                                             "header": [],
                                                             "cookie": [],
-                                                            "_postman_previewlanguage": "text",
-                                                            "body": "{\n  \"Success\": true,\n  \"Message\": \"Request is processed successfully.\",\n  \"Data\": {\n    \"RequestId\": \"8384a8bc-bdc1-47f2-b6b7-eabbff00dab4\",\n    \"Results\": [\n      {\n        \"CreatedOn\": \"2016-05-23T21:40:07\",\n        \"InternalName\": \"ActiveUsersPerformingCreates\",\n        \"OrgInsightsMetricid\": \"d35af5b1-fde3-462a-a69d-656f196597dc\",\n        \"MinSupportedVersion\": \"8.1.0.0\",\n        \"Name\": \"Creates\",\n        \"MetricType\": 1\n      },\n      {\n        \"CreatedOn\": \"2016-05-23T21:40:07\",\n        \"InternalName\": \"ActiveUsersPerformingCreates\",\n        \"OrgInsightsMetricid\": \"d35af5b1-fde3-462a-a69d-656f196597dc\",\n        \"MinSupportedVersion\": \"8.1.0.0\",\n        \"Name\": \"Creates\",\n        \"MetricType\": 1\n      }\n    ]\n  },\n  \"ErrorCode\": \"\"\n}"
+                                                            "_postman_previewlanguage": "text"
                                                         }
                                                     ],
                                                     "event": [],
@@ -2602,7 +2596,7 @@
                                                                                 "type": "text/plain"
                                                                             },
                                                                             "key": "EndTime",
-                                                                            "value": "639108612000000000"
+                                                                            "value": "639108864000000000"
                                                                         },
                                                                         {
                                                                             "disabled": false,
@@ -2611,7 +2605,7 @@
                                                                                 "type": "text/plain"
                                                                             },
                                                                             "key": "Metrics",
-                                                                            "value": "numberofcreates;numberofreads;numberofupdates;numberofdeletes"
+                                                                            "value": "activeusers"
                                                                         },
                                                                         {
                                                                             "disabled": false,
@@ -2629,7 +2623,7 @@
                                                                                 "type": "text/plain"
                                                                             },
                                                                             "key": "StartTime",
-                                                                            "value": "639107747999990000"
+                                                                            "value": "639107999999990000"
                                                                         }
                                                                     ],
                                                                     "variable": [
@@ -2674,7 +2668,7 @@
                                                                                         "type": "text/plain"
                                                                                     },
                                                                                     "key": "EndTime",
-                                                                                    "value": "639108612000000000"
+                                                                                    "value": "639108864000000000"
                                                                                 },
                                                                                 {
                                                                                     "disabled": false,
@@ -2683,7 +2677,7 @@
                                                                                         "type": "text/plain"
                                                                                     },
                                                                                     "key": "Metrics",
-                                                                                    "value": "numberofcreates;numberofreads;numberofupdates;numberofdeletes"
+                                                                                    "value": "activeusers"
                                                                                 },
                                                                                 {
                                                                                     "disabled": false,
@@ -2701,7 +2695,7 @@
                                                                                         "type": "text/plain"
                                                                                     },
                                                                                     "key": "StartTime",
-                                                                                    "value": "639107747999990000"
+                                                                                    "value": "639107999999990000"
                                                                                 }
                                                                             ],
                                                                             "variable": [
@@ -2724,8 +2718,7 @@
                                                                     "code": 200,
                                                                     "header": [],
                                                                     "cookie": [],
-                                                                    "_postman_previewlanguage": "text",
-                                                                    "body": "{\n  \"Success\": true,\n  \"Message\": \"Request is processed successfully.\",\n  \"Data\": {\n    \"Results\": [\n      {\n        \"Dates\": [\n          {\n            \"key_0\": 1381.1079554821415,\n            \"key_1\": \"string\",\n            \"key_2\": 1206.4086434866417,\n            \"key_3\": 8313\n          },\n          {\n            \"key_0\": false,\n            \"key_1\": 9377,\n            \"key_2\": false\n          }\n        ],\n        \"Metrics\": [\n          {\n            \"key_0\": 3986\n          },\n          {\n            \"key_0\": \"string\",\n            \"key_1\": 5679.657922734502,\n            \"key_2\": 4385.705729279263\n          }\n        ],\n        \"Rollup\": \"PT1H\",\n        \"ValueCount\": 100,\n        \"TableRowsRetrieved\": 25,\n        \"TableRequestsExecuted\": 1\n      },\n      {\n        \"Dates\": [\n          {\n            \"key_0\": 4892,\n            \"key_1\": \"string\",\n            \"key_2\": 1788\n          },\n          {\n            \"key_0\": 9051.637888690482,\n            \"key_1\": \"string\"\n          }\n        ],\n        \"Metrics\": [\n          {\n            \"key_0\": \"string\"\n          },\n          {\n            \"key_0\": 7789.774163411551,\n            \"key_1\": \"string\"\n          }\n        ],\n        \"Rollup\": \"PT1H\",\n        \"ValueCount\": 100,\n        \"TableRowsRetrieved\": 25,\n        \"TableRequestsExecuted\": 1\n      }\n    ],\n    \"ValueCount\": 100,\n    \"TableRowsRetrieved\": 25,\n    \"TableRequestsExecuted\": 1\n  },\n  \"ErrorCode\": \"\"\n}"
+                                                                    "_postman_previewlanguage": "text"
                                                                 }
                                                             ],
                                                             "event": [],
@@ -2797,7 +2790,7 @@
                                                                                 "method": "POST",
                                                                                 "body": {
                                                                                     "mode": "raw",
-                                                                                    "raw": "{\n  \"metricName\": \"copilotstudio.agent_session\",\n  \"metricType\": \"DailyAvailabilityMetric\",\n  \"startTime\": \"2026-03-21T10:30:25.755Z\",\n  \"endTime\": \"2026-04-04T10:30:25.755Z\",\n  \"limit\": 1000,\n  \"offset\": 0,\n  \"preAggregateName\": \"\",\n  \"dimensionFilters\": [\n    {\n      \"key_0\": \"string\",\n      \"key_1\": 7107.40786870655,\n      \"key_2\": 8077\n    },\n    {\n      \"key_0\": \"string\"\n    }\n  ],\n  \"excludeToday\": true,\n  \"includePreviousMetricValue\": true\n}",
+                                                                                    "raw": "{\n  \"metricName\": \"copilotstudio.agent_session\",\n  \"metricType\": \"DailyAvailabilityMetric\",\n  \"startTime\": \"2026-03-21T10:30:25.755Z\",\n  \"endTime\": \"2026-04-04T10:30:25.755Z\",\n  \"limit\": 1000,\n  \"offset\": 0,\n  \"preAggregateName\": \"\",\n  \"dimensionFilters\": [\n    {\n      \"key_0\": \"string\"\n    },\n    {\n      \"key_0\": 2530.573635609156\n    }\n  ],\n  \"excludeToday\": true,\n  \"includePreviousMetricValue\": true\n}",
                                                                                     "options": {
                                                                                         "raw": {
                                                                                             "headerFamily": "json",
@@ -2838,7 +2831,7 @@
                                                                                         "method": "POST",
                                                                                         "body": {
                                                                                             "mode": "raw",
-                                                                                            "raw": "{\n  \"metricName\": \"copilotstudio.agent_session\",\n  \"metricType\": \"DailyAvailabilityMetric\",\n  \"startTime\": \"2026-03-21T10:30:25.755Z\",\n  \"endTime\": \"2026-04-04T10:30:25.755Z\",\n  \"limit\": 1000,\n  \"offset\": 0,\n  \"preAggregateName\": \"\",\n  \"dimensionFilters\": [\n    {\n      \"key_0\": \"string\",\n      \"key_1\": 7107.40786870655,\n      \"key_2\": 8077\n    },\n    {\n      \"key_0\": \"string\"\n    }\n  ],\n  \"excludeToday\": true,\n  \"includePreviousMetricValue\": true\n}",
+                                                                                            "raw": "{\n  \"metricName\": \"copilotstudio.agent_session\",\n  \"metricType\": \"DailyAvailabilityMetric\",\n  \"startTime\": \"2026-03-21T10:30:25.755Z\",\n  \"endTime\": \"2026-04-04T10:30:25.755Z\",\n  \"limit\": 1000,\n  \"offset\": 0,\n  \"preAggregateName\": \"\",\n  \"dimensionFilters\": [\n    {\n      \"key_0\": \"string\"\n    },\n    {\n      \"key_0\": 2530.573635609156\n    }\n  ],\n  \"excludeToday\": true,\n  \"includePreviousMetricValue\": true\n}",
                                                                                             "options": {
                                                                                                 "raw": {
                                                                                                     "headerFamily": "json",
@@ -2915,7 +2908,7 @@
                                                                                 "method": "POST",
                                                                                 "body": {
                                                                                     "mode": "raw",
-                                                                                    "raw": "{\n  \"metricName\": \"cloudflow.run\",\n  \"metricType\": \"DailyAvailabilityMetric\",\n  \"startTime\": \"2026-03-21T09:16:34.299Z\",\n  \"endTime\": \"2026-04-04T09:16:34.299Z\",\n  \"limit\": 25000,\n  \"offset\": 0,\n  \"preAggregateName\": \"\",\n  \"dimensionFilters\": [\n    {\n      \"key_0\": \"string\"\n    },\n    {\n      \"key_0\": \"string\",\n      \"key_1\": 2376.362575271481\n    }\n  ],\n  \"excludeToday\": true,\n  \"includePreviousMetricValue\": true\n}",
+                                                                                    "raw": "{\n  \"metricName\": \"cloudflow.run\",\n  \"metricType\": \"DailyAvailabilityMetric\",\n  \"startTime\": \"2026-03-21T09:16:34.299Z\",\n  \"endTime\": \"2026-04-04T09:16:34.299Z\",\n  \"limit\": 25000,\n  \"offset\": 0,\n  \"preAggregateName\": \"\",\n  \"dimensionFilters\": [\n    {\n      \"key_0\": 5374.257413379037,\n      \"key_1\": \"string\",\n      \"key_2\": 7297.476803556773,\n      \"key_3\": 8007\n    },\n    {\n      \"key_0\": 651.9387292917532\n    }\n  ],\n  \"excludeToday\": true,\n  \"includePreviousMetricValue\": true\n}",
                                                                                     "options": {
                                                                                         "raw": {
                                                                                             "headerFamily": "json",
@@ -2956,7 +2949,7 @@
                                                                                         "method": "POST",
                                                                                         "body": {
                                                                                             "mode": "raw",
-                                                                                            "raw": "{\n  \"metricName\": \"cloudflow.run\",\n  \"metricType\": \"DailyAvailabilityMetric\",\n  \"startTime\": \"2026-03-21T09:16:34.299Z\",\n  \"endTime\": \"2026-04-04T09:16:34.299Z\",\n  \"limit\": 25000,\n  \"offset\": 0,\n  \"preAggregateName\": \"\",\n  \"dimensionFilters\": [\n    {\n      \"key_0\": \"string\"\n    },\n    {\n      \"key_0\": \"string\",\n      \"key_1\": 2376.362575271481\n    }\n  ],\n  \"excludeToday\": true,\n  \"includePreviousMetricValue\": true\n}",
+                                                                                            "raw": "{\n  \"metricName\": \"cloudflow.run\",\n  \"metricType\": \"DailyAvailabilityMetric\",\n  \"startTime\": \"2026-03-21T09:16:34.299Z\",\n  \"endTime\": \"2026-04-04T09:16:34.299Z\",\n  \"limit\": 25000,\n  \"offset\": 0,\n  \"preAggregateName\": \"\",\n  \"dimensionFilters\": [\n    {\n      \"key_0\": 5374.257413379037,\n      \"key_1\": \"string\",\n      \"key_2\": 7297.476803556773,\n      \"key_3\": 8007\n    },\n    {\n      \"key_0\": 651.9387292917532\n    }\n  ],\n  \"excludeToday\": true,\n  \"includePreviousMetricValue\": true\n}",
                                                                                             "options": {
                                                                                                 "raw": {
                                                                                                     "headerFamily": "json",
@@ -3021,7 +3014,7 @@
                                                                                 "method": "POST",
                                                                                 "body": {
                                                                                     "mode": "raw",
-                                                                                    "raw": "{\n  \"metricName\": \"desktopflow.run\",\n  \"metricType\": \"DailyAvailabilityMetric\",\n  \"startTime\": \"2026-03-21T09:16:34.300Z\",\n  \"endTime\": \"2026-04-04T09:16:34.300Z\",\n  \"limit\": 25000,\n  \"offset\": 0,\n  \"preAggregateName\": \"\",\n  \"dimensionFilters\": [\n    {\n      \"key_0\": 2424,\n      \"key_1\": false\n    },\n    {\n      \"key_0\": 1421.7561061784422,\n      \"key_1\": 2104\n    }\n  ],\n  \"excludeToday\": true,\n  \"includePreviousMetricValue\": true\n}",
+                                                                                    "raw": "{\n  \"metricName\": \"desktopflow.run\",\n  \"metricType\": \"DailyAvailabilityMetric\",\n  \"startTime\": \"2026-03-21T09:16:34.300Z\",\n  \"endTime\": \"2026-04-04T09:16:34.300Z\",\n  \"limit\": 25000,\n  \"offset\": 0,\n  \"preAggregateName\": \"\",\n  \"dimensionFilters\": [\n    {\n      \"key_0\": true,\n      \"key_1\": 6824.942322832039,\n      \"key_2\": \"string\"\n    },\n    {\n      \"key_0\": \"string\"\n    }\n  ],\n  \"excludeToday\": true,\n  \"includePreviousMetricValue\": true\n}",
                                                                                     "options": {
                                                                                         "raw": {
                                                                                             "headerFamily": "json",
@@ -3062,7 +3055,7 @@
                                                                                         "method": "POST",
                                                                                         "body": {
                                                                                             "mode": "raw",
-                                                                                            "raw": "{\n  \"metricName\": \"desktopflow.run\",\n  \"metricType\": \"DailyAvailabilityMetric\",\n  \"startTime\": \"2026-03-21T09:16:34.300Z\",\n  \"endTime\": \"2026-04-04T09:16:34.300Z\",\n  \"limit\": 25000,\n  \"offset\": 0,\n  \"preAggregateName\": \"\",\n  \"dimensionFilters\": [\n    {\n      \"key_0\": 2424,\n      \"key_1\": false\n    },\n    {\n      \"key_0\": 1421.7561061784422,\n      \"key_1\": 2104\n    }\n  ],\n  \"excludeToday\": true,\n  \"includePreviousMetricValue\": true\n}",
+                                                                                            "raw": "{\n  \"metricName\": \"desktopflow.run\",\n  \"metricType\": \"DailyAvailabilityMetric\",\n  \"startTime\": \"2026-03-21T09:16:34.300Z\",\n  \"endTime\": \"2026-04-04T09:16:34.300Z\",\n  \"limit\": 25000,\n  \"offset\": 0,\n  \"preAggregateName\": \"\",\n  \"dimensionFilters\": [\n    {\n      \"key_0\": true,\n      \"key_1\": 6824.942322832039,\n      \"key_2\": \"string\"\n    },\n    {\n      \"key_0\": \"string\"\n    }\n  ],\n  \"excludeToday\": true,\n  \"includePreviousMetricValue\": true\n}",
                                                                                             "options": {
                                                                                                 "raw": {
                                                                                                     "headerFamily": "json",
@@ -3127,7 +3120,7 @@
                                                                                 "method": "POST",
                                                                                 "body": {
                                                                                     "mode": "raw",
-                                                                                    "raw": "{\n  \"metricName\": \"workqueue.out_of_sla\",\n  \"metricType\": \"DailyAvailabilityMetric\",\n  \"startTime\": \"2026-03-21T09:17:10.412Z\",\n  \"endTime\": \"2026-04-04T09:17:10.412Z\",\n  \"limit\": 25000,\n  \"offset\": 0,\n  \"preAggregateName\": \"\",\n  \"dimensionFilters\": [\n    {\n      \"key_0\": \"string\",\n      \"key_1\": 903\n    },\n    {\n      \"key_0\": 4542,\n      \"key_1\": 2596,\n      \"key_2\": 5987\n    }\n  ],\n  \"excludeToday\": true,\n  \"includePreviousMetricValue\": false\n}",
+                                                                                    "raw": "{\n  \"metricName\": \"workqueue.out_of_sla\",\n  \"metricType\": \"DailyAvailabilityMetric\",\n  \"startTime\": \"2026-03-21T09:17:10.412Z\",\n  \"endTime\": \"2026-04-04T09:17:10.412Z\",\n  \"limit\": 25000,\n  \"offset\": 0,\n  \"preAggregateName\": \"\",\n  \"dimensionFilters\": [\n    {\n      \"key_0\": 6960\n    },\n    {\n      \"key_0\": \"string\",\n      \"key_1\": 1174,\n      \"key_2\": 5539\n    }\n  ],\n  \"excludeToday\": true,\n  \"includePreviousMetricValue\": false\n}",
                                                                                     "options": {
                                                                                         "raw": {
                                                                                             "headerFamily": "json",
@@ -3168,7 +3161,7 @@
                                                                                         "method": "POST",
                                                                                         "body": {
                                                                                             "mode": "raw",
-                                                                                            "raw": "{\n  \"metricName\": \"workqueue.out_of_sla\",\n  \"metricType\": \"DailyAvailabilityMetric\",\n  \"startTime\": \"2026-03-21T09:17:10.412Z\",\n  \"endTime\": \"2026-04-04T09:17:10.412Z\",\n  \"limit\": 25000,\n  \"offset\": 0,\n  \"preAggregateName\": \"\",\n  \"dimensionFilters\": [\n    {\n      \"key_0\": \"string\",\n      \"key_1\": 903\n    },\n    {\n      \"key_0\": 4542,\n      \"key_1\": 2596,\n      \"key_2\": 5987\n    }\n  ],\n  \"excludeToday\": true,\n  \"includePreviousMetricValue\": false\n}",
+                                                                                            "raw": "{\n  \"metricName\": \"workqueue.out_of_sla\",\n  \"metricType\": \"DailyAvailabilityMetric\",\n  \"startTime\": \"2026-03-21T09:17:10.412Z\",\n  \"endTime\": \"2026-04-04T09:17:10.412Z\",\n  \"limit\": 25000,\n  \"offset\": 0,\n  \"preAggregateName\": \"\",\n  \"dimensionFilters\": [\n    {\n      \"key_0\": 6960\n    },\n    {\n      \"key_0\": \"string\",\n      \"key_1\": 1174,\n      \"key_2\": 5539\n    }\n  ],\n  \"excludeToday\": true,\n  \"includePreviousMetricValue\": false\n}",
                                                                                             "options": {
                                                                                                 "raw": {
                                                                                                     "headerFamily": "json",
@@ -3285,8 +3278,7 @@
                                                             "code": 200,
                                                             "header": [],
                                                             "cookie": [],
-                                                            "_postman_previewlanguage": "text",
-                                                            "body": "[\n  {\n    \"homegeo\": \"unitedstates\",\n    \"defaultenvgeo\": \"unitedstates\",\n    \"settingKey\": \"tenantconsent\",\n    \"settingProperties\": {\n      \"lastUpdated\": \"12/2/2025 9:45:09 PM\",\n      \"state\": \"On\"\n    }\n  },\n  {\n    \"homegeo\": \"unitedstates\",\n    \"defaultenvgeo\": \"unitedstates\",\n    \"settingKey\": \"tenantconsent\",\n    \"settingProperties\": {\n      \"lastUpdated\": \"12/2/2025 9:45:09 PM\",\n      \"state\": \"On\"\n    }\n  }\n]"
+                                                            "_postman_previewlanguage": "text"
                                                         }
                                                     ],
                                                     "event": [],
@@ -4245,7 +4237,7 @@
                                                         "type": "text/plain"
                                                     },
                                                     "key": "geoType",
-                                                    "value": "NA"
+                                                    "value": "Na"
                                                 }
                                             ],
                                             "variable": []
@@ -4276,7 +4268,7 @@
                                                                 "type": "text/plain"
                                                             },
                                                             "key": "geoType",
-                                                            "value": "NA"
+                                                            "value": "Na"
                                                         }
                                                     ],
                                                     "variable": []
@@ -4288,8 +4280,7 @@
                                             "code": 200,
                                             "header": [],
                                             "cookie": [],
-                                            "_postman_previewlanguage": "text",
-                                            "body": "[\n  {\n    \"Id\": \"b3f60dfb-b6e8-470a-8ce3-c4ebf026b7da\",\n    \"TenantId\": \"11111111-1111-4111-8111-111111111111\",\n    \"ProductId\": \"4bbd5362-21f6-47a8-bcd9-e2a75e8242ef\",\n    \"ProductName\": \"Dynamics 365 Customer Voice\",\n    \"PublisherName\": \"Microsoft Dynamics 365\",\n    \"EntitlementId\": \"76bbce8f-acf5-4c7b-bc25-db397f1e2448\",\n    \"EntitlementType\": \"User\",\n    \"Status\": \"Enabled\",\n    \"ApplicationVisibility\": \"All\",\n    \"SinglePageApplicationUrl\": \"https://aka.ms/solutioncenter-FinancialServices\",\n    \"Description\": \"Power Platform Catalog Client\"\n  },\n  {\n    \"Id\": \"b3f60dfb-b6e8-470a-8ce3-c4ebf026b7da\",\n    \"TenantId\": \"11111111-1111-4111-8111-111111111111\",\n    \"ProductId\": \"4bbd5362-21f6-47a8-bcd9-e2a75e8242ef\",\n    \"ProductName\": \"Dynamics 365 Customer Voice\",\n    \"PublisherName\": \"Microsoft Dynamics 365\",\n    \"EntitlementId\": \"76bbce8f-acf5-4c7b-bc25-db397f1e2448\",\n    \"EntitlementType\": \"User\",\n    \"Status\": \"Enabled\",\n    \"ApplicationVisibility\": \"All\",\n    \"SinglePageApplicationUrl\": \"https://aka.ms/solutioncenter-FinancialServices\",\n    \"Description\": \"Power Platform Catalog Client\"\n  }\n]"
+                                            "_postman_previewlanguage": "text"
                                         }
                                     ],
                                     "event": [],
@@ -4551,7 +4542,7 @@
                                                 "method": "POST",
                                                 "body": {
                                                     "mode": "raw",
-                                                    "raw": "\r\n--batch_3cf7-07d0-4d92\r\nContent-Type: application/http\r\nContent-Transfer-Encoding: binary\r\n\r\nGET systemusers?fetchX...",
+                                                    "raw": "\"\\r\\n--batch_3cf7-07d0-4d92\\r\\nContent-Type: application/http\\r\\nContent-Transfer-Encoding: binary\\r\\n\\r\\nGET systemusers?fetchX...\"",
                                                     "options": {
                                                         "raw": {
                                                             "headerFamily": "json",
@@ -4598,7 +4589,7 @@
                                                         "method": "POST",
                                                         "body": {
                                                             "mode": "raw",
-                                                            "raw": "\r\n--batch_3cf7-07d0-4d92\r\nContent-Type: application/http\r\nContent-Transfer-Encoding: binary\r\n\r\nGET systemusers?fetchX...",
+                                                            "raw": "\"\\r\\n--batch_3cf7-07d0-4d92\\r\\nContent-Type: application/http\\r\\nContent-Transfer-Encoding: binary\\r\\n\\r\\nGET systemusers?fetchX...\"",
                                                             "options": {
                                                                 "raw": {
                                                                     "headerFamily": "json",
@@ -16505,7 +16496,7 @@
                                                         "method": "POST",
                                                         "body": {
                                                             "mode": "raw",
-                                                            "raw": "{\n  \"environmentIds\": [\n    {\n      \"key_0\": 6635\n    },\n    {\n      \"key_0\": false\n    }\n  ]\n}",
+                                                            "raw": "{\n  \"environmentIds\": [\n    {\n      \"key_0\": 2792.9304832559687\n    },\n    {\n      \"key_0\": 7286\n    }\n  ]\n}",
                                                             "options": {
                                                                 "raw": {
                                                                     "headerFamily": "json",
@@ -16554,7 +16545,7 @@
                                                                 "method": "POST",
                                                                 "body": {
                                                                     "mode": "raw",
-                                                                    "raw": "{\n  \"environmentIds\": [\n    {\n      \"key_0\": 6635\n    },\n    {\n      \"key_0\": false\n    }\n  ]\n}",
+                                                                    "raw": "{\n  \"environmentIds\": [\n    {\n      \"key_0\": 2792.9304832559687\n    },\n    {\n      \"key_0\": 7286\n    }\n  ]\n}",
                                                                     "options": {
                                                                         "raw": {
                                                                             "headerFamily": "json",
@@ -16567,8 +16558,7 @@
                                                             "code": 200,
                                                             "header": [],
                                                             "cookie": [],
-                                                            "_postman_previewlanguage": "text",
-                                                            "body": "[\n  {\n    \"key_0\": 663,\n    \"key_1\": false,\n    \"key_2\": 623.0414573131437,\n    \"key_3\": 7880.9671619406\n  },\n  {\n    \"key_0\": 5509.271249216366\n  }\n]"
+                                                            "_postman_previewlanguage": "text"
                                                         }
                                                     ],
                                                     "event": [],
@@ -16654,8 +16644,7 @@
                                                     "code": 200,
                                                     "header": [],
                                                     "cookie": [],
-                                                    "_postman_previewlanguage": "text",
-                                                    "body": "[\n  {\n    \"currencyType\": \"W365APAYGO\",\n    \"purchased\": 50,\n    \"allocated\": 0\n  },\n  {\n    \"currencyType\": \"W365APAYGO\",\n    \"purchased\": 50,\n    \"allocated\": 0\n  }\n]"
+                                                    "_postman_previewlanguage": "text"
                                                 }
                                             ],
                                             "event": [],
@@ -17083,8 +17072,7 @@
                                                             "code": 200,
                                                             "header": [],
                                                             "cookie": [],
-                                                            "_postman_previewlanguage": "text",
-                                                            "body": "{\n  \"isEligibleSelfServiceExtension\": false,\n  \"eligibilityFailureReason\": \"TenantIsNotOverCapacity\",\n  \"totalSelfServeExtensions\": 0,\n  \"maxSelfServeExtensions\": 3,\n  \"selfServeDuration\": 45,\n  \"selfServePercentageExtension\": 25,\n  \"entitlementExtensionDetails\": [\n    {\n      \"key_0\": false\n    },\n    {\n      \"key_0\": true\n    }\n  ]\n}"
+                                                            "_postman_previewlanguage": "text"
                                                         }
                                                     ],
                                                     "event": [],
@@ -17826,7 +17814,7 @@
                                                                                         "type": "text/plain"
                                                                                     },
                                                                                     "key": "fromDate",
-                                                                                    "value": "1955-09-09"
+                                                                                    "value": "2000-01-01"
                                                                                 },
                                                                                 {
                                                                                     "disabled": false,
@@ -17835,13 +17823,13 @@
                                                                                         "type": "text/plain"
                                                                                     },
                                                                                     "key": "toDate",
-                                                                                    "value": "1955-09-09"
+                                                                                    "value": "2000-01-01"
                                                                                 }
                                                                             ],
                                                                             "variable": [
                                                                                 {
                                                                                     "type": "any",
-                                                                                    "value": "49bfc5c6-8e98-77d2-8b7b-96e42dcf6e79",
+                                                                                    "value": "29c087fb-9d23-2140-0bf3-5ea2a66729d9",
                                                                                     "key": "tenantId",
                                                                                     "disabled": false,
                                                                                     "description": {
@@ -17881,7 +17869,7 @@
                                                                                                 "type": "text/plain"
                                                                                             },
                                                                                             "key": "fromDate",
-                                                                                            "value": "1955-09-09"
+                                                                                            "value": "2000-01-01"
                                                                                         },
                                                                                         {
                                                                                             "disabled": false,
@@ -17890,7 +17878,7 @@
                                                                                                 "type": "text/plain"
                                                                                             },
                                                                                             "key": "toDate",
-                                                                                            "value": "1955-09-09"
+                                                                                            "value": "2000-01-01"
                                                                                         }
                                                                                     ],
                                                                                     "variable": [
@@ -17901,7 +17889,7 @@
                                                                                                 "type": "text/plain"
                                                                                             },
                                                                                             "type": "any",
-                                                                                            "value": "49bfc5c6-8e98-77d2-8b7b-96e42dcf6e79",
+                                                                                            "value": "29c087fb-9d23-2140-0bf3-5ea2a66729d9",
                                                                                             "key": "tenantId"
                                                                                         }
                                                                                     ]
@@ -18503,8 +18491,7 @@
                                                     "code": 200,
                                                     "header": [],
                                                     "cookie": [],
-                                                    "_postman_previewlanguage": "text",
-                                                    "body": "{\n  \"tenantId\": \"11111111-1111-4111-8111-111111111111\",\n  \"licenseModelType\": \"StorageDriven\",\n  \"capacitySummary\": {\n    \"status\": \"Available\",\n    \"statusMessage\": \"You have available capacity across all storage types.\",\n    \"statusMessageCode\": \"AllCapacityAvailable\",\n    \"finOpsStatus\": \"None\",\n    \"finOpsStatusMessage\": \"Finance and Operations Storage Capacity Usage reporting is in preview and for information only.\",\n    \"finOpsStatusMessageCode\": \"FinOpsNotAvailable\"\n  },\n  \"tenantCapacities\": [\n    {\n      \"capacityType\": \"Database\",\n      \"capacityUnits\": \"MB\",\n      \"totalCapacity\": 5120,\n      \"maxCapacity\": 0,\n      \"consumption\": {\n        \"actual\": 1502.914,\n        \"rated\": 0,\n        \"actualUpdatedOn\": \"2026-04-03T01:37:49.6724271+00:00\",\n        \"ratedUpdatedOn\": \"2026-04-03T01:37:49.6724271+00:00\"\n      },\n      \"status\": \"Available\",\n      \"overflowCapacity\": [\n        {\n          \"key_0\": 8828\n        },\n        {\n          \"key_0\": false,\n          \"key_1\": 8752,\n          \"key_2\": 8447\n        }\n      ],\n      \"capacityEntitlements\": [\n        {\n          \"key_0\": 8535,\n          \"key_1\": \"string\"\n        },\n        {\n          \"key_0\": 5007.0267273179215\n        }\n      ]\n    },\n    {\n      \"capacityType\": \"Database\",\n      \"capacityUnits\": \"MB\",\n      \"totalCapacity\": 5120,\n      \"maxCapacity\": 0,\n      \"consumption\": {\n        \"actual\": 1502.914,\n        \"rated\": 0,\n        \"actualUpdatedOn\": \"2026-04-03T01:37:49.6724271+00:00\",\n        \"ratedUpdatedOn\": \"2026-04-03T01:37:49.6724271+00:00\"\n      },\n      \"status\": \"Available\",\n      \"overflowCapacity\": [\n        {\n          \"key_0\": 7686.530217335279,\n          \"key_1\": 2257.771421822605\n        },\n        {\n          \"key_0\": \"string\",\n          \"key_1\": true,\n          \"key_2\": 7821,\n          \"key_3\": false,\n          \"key_4\": false\n        }\n      ],\n      \"capacityEntitlements\": [\n        {\n          \"key_0\": 6826.079630698814\n        },\n        {\n          \"key_0\": false\n        }\n      ]\n    }\n  ]\n}"
+                                                    "_postman_previewlanguage": "text"
                                                 }
                                             ],
                                             "event": [],
@@ -18680,8 +18667,7 @@
                                                     "code": 200,
                                                     "header": [],
                                                     "cookie": [],
-                                                    "_postman_previewlanguage": "text",
-                                                    "body": "{\n  \"tenantId\": \"11111111-1111-4111-8111-111111111111\",\n  \"licenseModel\": \"StorageDriven\"\n}"
+                                                    "_postman_previewlanguage": "text"
                                                 }
                                             ],
                                             "event": [],
@@ -18819,8 +18805,7 @@
                                                             "code": 200,
                                                             "header": [],
                                                             "cookie": [],
-                                                            "_postman_previewlanguage": "text",
-                                                            "body": "{\n  \"responses\": [\n    {\n      \"scope\": {\n        \"tenantId\": \"00000000-0000-0000-0000-000000000000\",\n        \"environmentId\": \"Default-11111111-1111-4111-8111-111111111111\"\n      },\n      \"allocatedEntitlements\": [\n        {\n          \"key_0\": 880.1891516965366,\n          \"key_1\": true\n        },\n        {\n          \"key_0\": false\n        }\n      ]\n    },\n    {\n      \"scope\": {\n        \"tenantId\": \"00000000-0000-0000-0000-000000000000\",\n        \"environmentId\": \"Default-11111111-1111-4111-8111-111111111111\"\n      },\n      \"allocatedEntitlements\": [\n        {\n          \"key_0\": \"string\"\n        },\n        {\n          \"key_0\": 856.5245995512394\n        }\n      ]\n    }\n  ]\n}"
+                                                            "_postman_previewlanguage": "text"
                                                         }
                                                     ],
                                                     "event": [],
@@ -19050,8 +19035,7 @@
                                                             "code": 200,
                                                             "header": [],
                                                             "cookie": [],
-                                                            "_postman_previewlanguage": "text",
-                                                            "body": "{\n  \"scope\": {\n    \"tenantId\": \"11111111-1111-4111-8111-111111111111\",\n    \"environmentId\": \"Default-11111111-1111-4111-8111-111111111111\"\n  },\n  \"allocatedEntitlements\": [\n    {\n      \"allocation\": {\n        \"quantity\": 0,\n        \"autoAllocated\": 0,\n        \"unit\": \"NotSpecified\"\n      },\n      \"entitlementId\": \"Database\"\n    },\n    {\n      \"allocation\": {\n        \"quantity\": 0,\n        \"autoAllocated\": 0,\n        \"unit\": \"NotSpecified\"\n      },\n      \"entitlementId\": \"Database\"\n    }\n  ]\n}"
+                                                            "_postman_previewlanguage": "text"
                                                         }
                                                     ],
                                                     "event": [],
@@ -19427,8 +19411,7 @@
                                                     "code": 200,
                                                     "header": [],
                                                     "cookie": [],
-                                                    "_postman_previewlanguage": "text",
-                                                    "body": "[\n  {\n    \"currencyType\": \"W365APAYGO\",\n    \"purchased\": 50,\n    \"allocated\": 0\n  },\n  {\n    \"currencyType\": \"W365APAYGO\",\n    \"purchased\": 50,\n    \"allocated\": 0\n  }\n]"
+                                                    "_postman_previewlanguage": "text"
                                                 }
                                             ],
                                             "event": [],
@@ -20298,8 +20281,7 @@
                                                                     "code": 200,
                                                                     "header": [],
                                                                     "cookie": [],
-                                                                    "_postman_previewlanguage": "text",
-                                                                    "body": "[\n  {\n    \"tenantId\": \"11111111-1111-4111-8111-111111111111\",\n    \"environmentId\": null,\n    \"licenseClassification\": \"Microsoft 365\",\n    \"totalActiveUsers\": 0,\n    \"totalActiveUsers_60Days\": 0,\n    \"totalActiveUsers_90Days\": 0,\n    \"totalActiveUsers_180Days\": 0,\n    \"totalInactiveUsers\": 0,\n    \"totalAssigned\": 6,\n    \"totalPurchased\": 56,\n    \"activeUsersByPremiumApps\": 0,\n    \"activeUsersByPremiumApps_60Days\": 0,\n    \"activeUsersByPremiumApps_90Days\": 0,\n    \"activeUsersByPremiumApps_180Days\": 0,\n    \"asOfDate\": \"2026-04-04T01:38:04.9353793Z\",\n    \"classifiedTenantSkus\": [\n      {\n        \"skuId\": \"304b93a3-b1f1-427f-aa02-da21e7c7d675\",\n        \"skuPartNumber\": \"MICROSOFT_AGENT_365_TIER_3\",\n        \"capabilityStatus\": \"Enabled\",\n        \"servicePlanId\": \"9c0dab89-a30c-4117-86e7-97bda240acd2\",\n        \"servicePlanName\": \"POWERAPPS_O365_P3\",\n        \"serviceType\": \"PowerAppsService\",\n        \"isPremium\": false,\n        \"licenseClassification\": \"Microsoft 365\",\n        \"consumedUnits\": 0,\n        \"prepaidUnits\": 50,\n        \"expiryDate\": \"0001-01-01T00:00:00\"\n      },\n      {\n        \"skuId\": \"304b93a3-b1f1-427f-aa02-da21e7c7d675\",\n        \"skuPartNumber\": \"MICROSOFT_AGENT_365_TIER_3\",\n        \"capabilityStatus\": \"Enabled\",\n        \"servicePlanId\": \"9c0dab89-a30c-4117-86e7-97bda240acd2\",\n        \"servicePlanName\": \"POWERAPPS_O365_P3\",\n        \"serviceType\": \"PowerAppsService\",\n        \"isPremium\": false,\n        \"licenseClassification\": \"Microsoft 365\",\n        \"consumedUnits\": 0,\n        \"prepaidUnits\": 50,\n        \"expiryDate\": \"0001-01-01T00:00:00\"\n      }\n    ]\n  },\n  {\n    \"tenantId\": \"11111111-1111-4111-8111-111111111111\",\n    \"environmentId\": null,\n    \"licenseClassification\": \"Microsoft 365\",\n    \"totalActiveUsers\": 0,\n    \"totalActiveUsers_60Days\": 0,\n    \"totalActiveUsers_90Days\": 0,\n    \"totalActiveUsers_180Days\": 0,\n    \"totalInactiveUsers\": 0,\n    \"totalAssigned\": 6,\n    \"totalPurchased\": 56,\n    \"activeUsersByPremiumApps\": 0,\n    \"activeUsersByPremiumApps_60Days\": 0,\n    \"activeUsersByPremiumApps_90Days\": 0,\n    \"activeUsersByPremiumApps_180Days\": 0,\n    \"asOfDate\": \"2026-04-04T01:38:04.9353793Z\",\n    \"classifiedTenantSkus\": [\n      {\n        \"skuId\": \"304b93a3-b1f1-427f-aa02-da21e7c7d675\",\n        \"skuPartNumber\": \"MICROSOFT_AGENT_365_TIER_3\",\n        \"capabilityStatus\": \"Enabled\",\n        \"servicePlanId\": \"9c0dab89-a30c-4117-86e7-97bda240acd2\",\n        \"servicePlanName\": \"POWERAPPS_O365_P3\",\n        \"serviceType\": \"PowerAppsService\",\n        \"isPremium\": false,\n        \"licenseClassification\": \"Microsoft 365\",\n        \"consumedUnits\": 0,\n        \"prepaidUnits\": 50,\n        \"expiryDate\": \"0001-01-01T00:00:00\"\n      },\n      {\n        \"skuId\": \"304b93a3-b1f1-427f-aa02-da21e7c7d675\",\n        \"skuPartNumber\": \"MICROSOFT_AGENT_365_TIER_3\",\n        \"capabilityStatus\": \"Enabled\",\n        \"servicePlanId\": \"9c0dab89-a30c-4117-86e7-97bda240acd2\",\n        \"servicePlanName\": \"POWERAPPS_O365_P3\",\n        \"serviceType\": \"PowerAppsService\",\n        \"isPremium\": false,\n        \"licenseClassification\": \"Microsoft 365\",\n        \"consumedUnits\": 0,\n        \"prepaidUnits\": 50,\n        \"expiryDate\": \"0001-01-01T00:00:00\"\n      }\n    ]\n  }\n]"
+                                                                    "_postman_previewlanguage": "text"
                                                                 }
                                                             ],
                                                             "event": [],
@@ -21612,7 +21594,7 @@
                                                                                 "type": "text/plain"
                                                                             },
                                                                             "key": "fromDate",
-                                                                            "value": "1955-09-09"
+                                                                            "value": "2000-01-01"
                                                                         },
                                                                         {
                                                                             "disabled": false,
@@ -21621,7 +21603,7 @@
                                                                                 "type": "text/plain"
                                                                             },
                                                                             "key": "toDate",
-                                                                            "value": "1955-09-09"
+                                                                            "value": "2000-01-01"
                                                                         },
                                                                         {
                                                                             "disabled": false,
@@ -21630,7 +21612,7 @@
                                                                                 "type": "text/plain"
                                                                             },
                                                                             "key": "pageSize",
-                                                                            "value": "579"
+                                                                            "value": "4465"
                                                                         },
                                                                         {
                                                                             "disabled": false,
@@ -21645,7 +21627,7 @@
                                                                     "variable": [
                                                                         {
                                                                             "type": "any",
-                                                                            "value": "49bfc5c6-8e98-77d2-8b7b-96e42dcf6e79",
+                                                                            "value": "29c087fb-9d23-2140-0bf3-5ea2a66729d9",
                                                                             "key": "tenantId",
                                                                             "disabled": false,
                                                                             "description": {
@@ -21684,7 +21666,7 @@
                                                                                         "type": "text/plain"
                                                                                     },
                                                                                     "key": "fromDate",
-                                                                                    "value": "1955-09-09"
+                                                                                    "value": "2000-01-01"
                                                                                 },
                                                                                 {
                                                                                     "disabled": false,
@@ -21693,7 +21675,7 @@
                                                                                         "type": "text/plain"
                                                                                     },
                                                                                     "key": "toDate",
-                                                                                    "value": "1955-09-09"
+                                                                                    "value": "2000-01-01"
                                                                                 },
                                                                                 {
                                                                                     "disabled": false,
@@ -21702,7 +21684,7 @@
                                                                                         "type": "text/plain"
                                                                                     },
                                                                                     "key": "pageSize",
-                                                                                    "value": "579"
+                                                                                    "value": "4465"
                                                                                 },
                                                                                 {
                                                                                     "disabled": false,
@@ -21722,7 +21704,7 @@
                                                                                         "type": "text/plain"
                                                                                     },
                                                                                     "type": "any",
-                                                                                    "value": "49bfc5c6-8e98-77d2-8b7b-96e42dcf6e79",
+                                                                                    "value": "29c087fb-9d23-2140-0bf3-5ea2a66729d9",
                                                                                     "key": "tenantId"
                                                                                 }
                                                                             ]
@@ -21777,7 +21759,7 @@
                                                                                 "type": "text/plain"
                                                                             },
                                                                             "key": "fromDate",
-                                                                            "value": "1955-09-09"
+                                                                            "value": "2000-01-01"
                                                                         },
                                                                         {
                                                                             "disabled": false,
@@ -21786,13 +21768,13 @@
                                                                                 "type": "text/plain"
                                                                             },
                                                                             "key": "toDate",
-                                                                            "value": "1955-09-09"
+                                                                            "value": "2000-01-01"
                                                                         }
                                                                     ],
                                                                     "variable": [
                                                                         {
                                                                             "type": "any",
-                                                                            "value": "49bfc5c6-8e98-77d2-8b7b-96e42dcf6e79",
+                                                                            "value": "29c087fb-9d23-2140-0bf3-5ea2a66729d9",
                                                                             "key": "tenantId",
                                                                             "disabled": false,
                                                                             "description": {
@@ -21831,7 +21813,7 @@
                                                                                         "type": "text/plain"
                                                                                     },
                                                                                     "key": "fromDate",
-                                                                                    "value": "1955-09-09"
+                                                                                    "value": "2000-01-01"
                                                                                 },
                                                                                 {
                                                                                     "disabled": false,
@@ -21840,7 +21822,7 @@
                                                                                         "type": "text/plain"
                                                                                     },
                                                                                     "key": "toDate",
-                                                                                    "value": "1955-09-09"
+                                                                                    "value": "2000-01-01"
                                                                                 }
                                                                             ],
                                                                             "variable": [
@@ -21851,7 +21833,7 @@
                                                                                         "type": "text/plain"
                                                                                     },
                                                                                     "type": "any",
-                                                                                    "value": "49bfc5c6-8e98-77d2-8b7b-96e42dcf6e79",
+                                                                                    "value": "29c087fb-9d23-2140-0bf3-5ea2a66729d9",
                                                                                     "key": "tenantId"
                                                                                 }
                                                                             ]
@@ -23929,8 +23911,7 @@
                                             "code": 200,
                                             "header": [],
                                             "cookie": [],
-                                            "_postman_previewlanguage": "text",
-                                            "body": "{\n  \"numberOfNewNotifications\": 0,\n  \"numberOfNewAnnouncements\": 1\n}"
+                                            "_postman_previewlanguage": "text"
                                         }
                                     ],
                                     "event": [],
