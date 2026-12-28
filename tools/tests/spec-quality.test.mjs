@@ -197,12 +197,14 @@ test("catalog joins retain editorial titles and reject missing, extra or duplica
   const quality = {
     title: "Renamed specification", specPath: "specifications/nodoc-alpha/specification/openapi.yml", operationCount: 3,
   };
-  const [api] = buildApiCatalog([seed], [quality]);
+  const collections = new Map([["alpha", { spec: quality.specPath, output: "postman/collections/alpha.collection.json" }]]);
+  const [api] = buildApiCatalog([seed], [quality], collections);
+  assert.throws(() => buildApiCatalog([seed], [quality]), /Missing matching collection.*alpha/);
   assert.equal(api.title, seed.title);
   assert.equal(api.operations, 3);
   assert.throws(() => buildApiCatalog([seed], []), /Missing generated data.*alpha/);
   assert.throws(() => buildApiCatalog([], [quality]), /missing from catalog.*alpha/);
-  assert.throws(() => buildApiCatalog([seed, seed], [quality]), /Duplicate catalog.*alpha/);
+  assert.throws(() => buildApiCatalog([seed, seed], [quality], collections), /Duplicate catalog.*alpha/);
   assert.throws(() => buildApiCatalog([seed], [quality, quality]), /Duplicate generated.*alpha/);
   assert.throws(() => buildApiCatalog([seed], [{ ...quality, specPath: "" }]), /Invalid generated specification path/);
 });
