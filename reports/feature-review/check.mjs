@@ -1,4 +1,6 @@
 // Validate public task records offline. Scope and source relevance require editorial review.
+import { freshness } from "./guide.mjs";
+export { freshness };
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
@@ -23,29 +25,65 @@ function citation(source) {
 
 const properties = ["id", "actor", "product", "context", "goal", "outcome", "owner", "reviewedOn"];
 
+const claims = { delegated: "Delegated (work or school)", appOnly: "App-only", preview: "Preview" };
+const capabilities = ["channel", ...Object.keys(claims)];
+
 // Compare the escaped strings in the server-rendered article, including each link's role.
-export function matchesTask(task, body) {
+export function matchesTask(task, body, asOf = task.reviewedOn) {
   const escape = value => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#x27;");
-  const anchors = [...body.matchAll(/<a href="([^"]+)">([^<]+)<\/a>/gu)];
-  const linked = (label, href) => anchors.some(([, url, title]) =>
-    url === escape(href) && title === escape(label));
-  const unknown = task.automation.status === "unknown";
-  const html = body.replaceAll("<!-- -->", "");
-  return html.includes(`<small>${escape(task.product)} · ${escape(task.actor)}</small>`)
-    && html.includes(`<h2>${escape(task.goal)}</h2>`)
-    && html.includes(`<p>${escape(task.outcome)}</p>`)
-    && html.includes(`<strong>Applies to</strong> · ${escape(task.context)}</p>`)
-    && html.includes(`<time datetime="${task.reviewedOn}">${task.reviewedOn}</time>`)
-    && anchors.length === (unknown ? 1 : 2)
-    && linked("Microsoft Learn guide", task.featureSource)
-    && (unknown
-      ? html.includes("<p><strong>Automation unknown</strong><br>No official automation option verified for this task.</p>")
-      : !html.includes("Automation unknown") && linked(task.automation.interface, task.automation.source)
-        && html.includes(`<br>${escape(task.automation.scope)}</p>`));
+  const link = (label, href) => `<a href="${escape(href)}">${escape(label)}</a>`;
+  const support = task.automation;
+  const summary = support.status === "unknown"
+    ? "<strong>Automation unknown</strong><br>No official automation option verified for this task."
+    : `${link(support.interface, support.source)}<br>${escape(support.scope)}`;
+  const values = { yes: "Yes", no: "No", unknown: "Unknown" };
+  const rows = Object.entries(claims).map(([key, label]) => {
+    const { status, source } = support[key];
+    return `<dt>${source ? link(label, source) : label}</dt><dd>${values[status]}</dd>`;
+  }).join("");
+  const channel = support.channel === "unknown" ? "Unknown" : support.channel;
+  const date = task.reviewedOn;
+  const html = body.replaceAll("<!-- -->", "").replaceAll("<br/>", "<br>")
+    .replaceAll("dateTime=", "datetime=").replaceAll(/>\s+</gu, "><").trim();
+  return html === `<div><small>${escape(task.product)} · ${escape(task.actor)}</small>`
+    + `<h2>${escape(task.goal)}</h2><p>${escape(task.outcome)}</p>`
+    + `<p><strong>Applies to</strong> · ${escape(task.context)}</p></div>`
+    + `<div><p>${summary}</p><dl><dt>Channel</dt><dd>${channel}</dd>${rows}</dl>`
+    + link("Microsoft Learn guide", task.featureSource)
+    + `<small>Reviewed <time datetime="${date}">${date}</time> · ${freshness(date, asOf)}</small></div>`;
+}
+
+function validateAutomation(support, legacy) {
+  const documented = support.status === "documented";
+  if (!documented) assert.equal(support.status, "unknown");
+  const keys = documented ? ["status", "interface", "scope", "source"] : ["status"];
+  fields(support, legacy ? keys : [...keys, ...capabilities]);
+  if (documented) {
+    text(support.interface, "interface");
+    text(support.scope, "scope");
+    citation(support.source);
+  }
+  if (legacy) return;
+  const channels = documented ? ["API", "PowerShell", "CLI", "SDK"] : ["unknown"];
+  assert.ok(channels.includes(support.channel), "Invalid automation channel");
+  for (const key of Object.keys(claims)) {
+    const claim = support[key];
+    if (claim.status === "unknown") {
+      fields(claim, ["status"]);
+    } else {
+      assert.ok(documented && ["yes", "no"].includes(claim.status), "Invalid " + key);
+      fields(claim, ["status", "source"]);
+      citation(claim.source);
+    }
+  }
 }
 
 export function validate(register) {
+  return validateRegister(register, false);
+}
+
+function validateRegister(register, legacy) {
   fields(register, ["tasks"]);
   assert.ok(Array.isArray(register.tasks) && register.tasks.length, "Expected tasks");
   const ids = new Set();
@@ -60,28 +98,21 @@ export function validate(register) {
     assert.equal(new Date(task.reviewedOn).toISOString().slice(0, 10), task.reviewedOn, "Invalid review date");
     assert.ok(Number.isSafeInteger(task.criteriaVersion) && task.criteriaVersion > 0, "Invalid criteria version");
     citation(task.featureSource);
-    const support = task.automation;
-    if (support.status === "unknown") {
-      fields(support, ["status"]);
-    } else {
-      assert.equal(support.status, "documented");
-      fields(support, ["status", "interface", "scope", "source"]);
-      text(support.interface, "interface");
-      text(support.scope, "scope");
-      citation(support.source);
-      documented++;
-    }
+    validateAutomation(task.automation, legacy);
+    if (task.automation.status === "documented") documented++;
   }
   return { tasks: ids.size, documented, unknown: ids.size - documented };
 }
 
 // These are editorial differences between two curated snapshots, never product releases.
 export function compare(previous, current) {
-  function index(register) {
-    validate(register);
+  function index(register, legacy = false) {
+    validateRegister(register, legacy);
     return new Map(register.tasks.map(task => [task.id, task]));
   }
-  const before = index(previous);
+  // Only a complete pre-matrix snapshot can omit the new fields. Never infer its channel.
+  const legacy = previous.tasks.every(task => !Object.hasOwn(task.automation, "channel"));
+  const before = index(previous, legacy);
   const after = index(current);
   const review = [];
   for (const id of [...new Set([...before.keys(), ...after.keys()])].sort()) {
@@ -93,7 +124,9 @@ export function compare(previous, current) {
     }
     assert.ok(next.reviewedOn >= old.reviewedOn, "Review date moved backwards for " + id);
     assert.ok(next.criteriaVersion >= old.criteriaVersion, "Criteria version moved backwards for " + id);
-    const changed = Object.keys(old).filter(key => !isDeepStrictEqual(old[key], next[key])).sort();
+    const prior = legacy ? { ...old, automation: { ...old.automation, channel: "unknown",
+      delegated: { status: "unknown" }, appOnly: { status: "unknown" }, preview: { status: "unknown" } } } : old;
+    const changed = Object.keys(prior).filter(key => !isDeepStrictEqual(prior[key], next[key])).sort();
     if (changed.some(key => ["actor", "product", "context", "outcome"].includes(key))) {
       assert.ok(next.criteriaVersion > old.criteriaVersion, "Bump criteria version for " + id);
     }

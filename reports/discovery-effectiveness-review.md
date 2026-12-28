@@ -1,6 +1,6 @@
 # How can NoDoc tell when a task changes?
 
-28 December 2026 · [Reviewed revision](https://github.com/nathanmcnulty/nodoc/tree/032632cceff31d4e8b5c6cdcd03b0ee82e4df505) · [Ten documented tasks](feature-review/tasks.json) · [Offline browser experiment](feature-review/papergarden.html)
+28 December 2026 · [Reviewed revision](https://github.com/nathanmcnulty/nodoc/tree/032632cceff31d4e8b5c6cdcd03b0ee82e4df505) · [Current task catalog](feature-review/tasks.json) · [Release history and follow-up experiment](feature-review/README.md) · [Offline browser experiment](feature-review/papergarden.html)
 
 The revision identifies the repository baseline. The review sessions, public documentation checks and local experiments below are author-reported work on 28 December 2026, performed after that revision. The six specialist reviewers and seventh challenge reviewer used GPT-6.3 Astra with high reasoning. They reviewed repository evidence offline. The author separately consulted Microsoft Learn and ran the local checks.
 
@@ -27,7 +27,7 @@ Consider the consequences of two tempting shortcuts.
 
 ## Starter register from official documentation
 
-The [task catalog](../src/pages/tasks.tsx) at `/tasks` presents ten examples from Microsoft Learn, five with separate automation citations. The sample was selected for this experiment and has no portfolio-wide denominator. The four original examples below illustrate the evidence standard. No tenant availability was assessed and no administrative action was performed.
+The [original task catalog](https://github.com/nathanmcnulty/nodoc/blob/e201419a3ceed87af3c73526352b4cb5e0ee6d8a/reports/feature-review/tasks.json) presented ten examples from Microsoft Learn, five with separate automation citations. The sample was selected for this experiment and has no portfolio-wide denominator. The four original examples below illustrate the evidence standard. No tenant availability was assessed and no administrative action was performed.
 
 | User goal | Applicability and outcome | Automation evidence |
 |---|---|---|

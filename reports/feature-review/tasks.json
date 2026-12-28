@@ -12,7 +12,11 @@
       "outcome": "The default logo and optional label appear in the Microsoft 365 Copilot app's chat footer.",
       "featureSource": "https://learn.microsoft.com/en-us/microsoft-365/admin/setup/customize-your-organization-theme?view=o365-worldwide",
       "automation": {
-        "status": "unknown"
+        "status": "unknown",
+        "channel": "unknown",
+        "delegated": { "status": "unknown" },
+        "appOnly": { "status": "unknown" },
+        "preview": { "status": "unknown" }
       }
     },
     {
@@ -27,7 +31,11 @@
       "outcome": "The member sees the assigned theme in the Microsoft 365 header.",
       "featureSource": "https://learn.microsoft.com/en-us/microsoft-365/admin/setup/customize-your-organization-theme?view=o365-worldwide",
       "automation": {
-        "status": "unknown"
+        "status": "unknown",
+        "channel": "unknown",
+        "delegated": { "status": "unknown" },
+        "appOnly": { "status": "unknown" },
+        "preview": { "status": "unknown" }
       }
     },
     {
@@ -43,9 +51,19 @@
       "featureSource": "https://learn.microsoft.com/en-us/microsoft-365/admin/manage/message-center?view=o365-worldwide",
       "automation": {
         "status": "documented",
+        "channel": "API",
         "interface": "Microsoft Graph v1.0",
         "scope": "List service update messages. No claim about access to every UI rollout field.",
-        "source": "https://learn.microsoft.com/en-us/graph/api/serviceannouncement-list-messages?view=graph-rest-1.0"
+        "source": "https://learn.microsoft.com/en-us/graph/api/serviceannouncement-list-messages?view=graph-rest-1.0",
+        "delegated": {
+          "status": "yes",
+          "source": "https://learn.microsoft.com/en-us/graph/api/serviceannouncement-list-messages?view=graph-rest-1.0"
+        },
+        "appOnly": {
+          "status": "yes",
+          "source": "https://learn.microsoft.com/en-us/graph/api/serviceannouncement-list-messages?view=graph-rest-1.0"
+        },
+        "preview": { "status": "no", "source": "https://learn.microsoft.com/en-us/graph/api/serviceannouncement-list-messages?view=graph-rest-1.0" }
       }
     },
     {
@@ -61,9 +79,13 @@
       "featureSource": "https://learn.microsoft.com/en-us/sharepoint/dev/declarative-customization/site-theming/sharepoint-site-theming-powershell",
       "automation": {
         "status": "documented",
+        "channel": "PowerShell",
         "interface": "SharePoint Online PowerShell",
         "scope": "Create a theme in the gallery. (Add-SPOTheme)",
-        "source": "https://learn.microsoft.com/en-us/powershell/module/microsoft.online.sharepoint.powershell/add-spotheme?view=sharepoint-ps"
+        "source": "https://learn.microsoft.com/en-us/powershell/module/microsoft.online.sharepoint.powershell/add-spotheme?view=sharepoint-ps",
+        "delegated": { "status": "unknown" },
+        "appOnly": { "status": "unknown" },
+        "preview": { "status": "unknown" }
       }
     },
     {
@@ -79,9 +101,13 @@
       "featureSource": "https://learn.microsoft.com/en-us/sharepoint/dev/declarative-customization/site-theming/sharepoint-site-theming-powershell",
       "automation": {
         "status": "documented",
+        "channel": "PowerShell",
         "interface": "SharePoint Online PowerShell",
         "scope": "Control visibility of the full set of default themes on modern sites. (Set-SPOHideDefaultThemes)",
-        "source": "https://learn.microsoft.com/en-us/powershell/module/microsoft.online.sharepoint.powershell/set-spohidedefaultthemes?view=sharepoint-ps"
+        "source": "https://learn.microsoft.com/en-us/powershell/module/microsoft.online.sharepoint.powershell/set-spohidedefaultthemes?view=sharepoint-ps",
+        "delegated": { "status": "unknown" },
+        "appOnly": { "status": "unknown" },
+        "preview": { "status": "unknown" }
       }
     },
     {
@@ -97,9 +123,13 @@
       "featureSource": "https://learn.microsoft.com/en-us/sharepoint/dev/declarative-customization/site-theming/sharepoint-site-theming-powershell",
       "automation": {
         "status": "documented",
+        "channel": "PowerShell",
         "interface": "SharePoint Online PowerShell",
         "scope": "Read the settings of a named theme. (Get-SPOTheme)",
-        "source": "https://learn.microsoft.com/en-us/powershell/module/microsoft.online.sharepoint.powershell/get-spotheme?view=sharepoint-ps"
+        "source": "https://learn.microsoft.com/en-us/powershell/module/microsoft.online.sharepoint.powershell/get-spotheme?view=sharepoint-ps",
+        "delegated": { "status": "unknown" },
+        "appOnly": { "status": "unknown" },
+        "preview": { "status": "unknown" }
       }
     },
     {
@@ -115,9 +145,13 @@
       "featureSource": "https://learn.microsoft.com/en-us/sharepoint/dev/declarative-customization/site-theming/sharepoint-site-theming-overview",
       "automation": {
         "status": "documented",
+        "channel": "PowerShell",
         "interface": "SharePoint Online PowerShell",
         "scope": "Set a site's custom theme with Set-SPOWebTheme.",
-        "source": "https://learn.microsoft.com/en-us/powershell/module/microsoft.online.sharepoint.powershell/set-spowebtheme?view=sharepoint-ps"
+        "source": "https://learn.microsoft.com/en-us/powershell/module/microsoft.online.sharepoint.powershell/set-spowebtheme?view=sharepoint-ps",
+        "delegated": { "status": "unknown" },
+        "appOnly": { "status": "unknown" },
+        "preview": { "status": "unknown" }
       }
     },
     {
@@ -132,7 +166,11 @@
       "outcome": "The user's video background is blurred automatically.",
       "featureSource": "https://learn.microsoft.com/en-us/MicrosoftTeams/custom-meeting-backgrounds",
       "automation": {
-        "status": "unknown"
+        "status": "unknown",
+        "channel": "unknown",
+        "delegated": { "status": "unknown" },
+        "appOnly": { "status": "unknown" },
+        "preview": { "status": "unknown" }
       }
     },
     {
@@ -147,7 +185,11 @@
       "outcome": "The user can select the organization's image in meeting background settings.",
       "featureSource": "https://learn.microsoft.com/en-us/MicrosoftTeams/custom-meeting-backgrounds",
       "automation": {
-        "status": "unknown"
+        "status": "unknown",
+        "channel": "unknown",
+        "delegated": { "status": "unknown" },
+        "appOnly": { "status": "unknown" },
+        "preview": { "status": "unknown" }
       }
     },
     {
@@ -162,7 +204,241 @@
       "outcome": "The user sees the preset background and cannot switch to another one.",
       "featureSource": "https://learn.microsoft.com/en-us/MicrosoftTeams/custom-meeting-backgrounds",
       "automation": {
-        "status": "unknown"
+        "status": "unknown",
+        "channel": "unknown",
+        "delegated": { "status": "unknown" },
+        "appOnly": { "status": "unknown" },
+        "preview": { "status": "unknown" }
+      }
+    },
+    {
+      "id": "teams.joined",
+      "owner": "NoDoc maintainers",
+      "reviewedOn": "2026-12-28",
+      "criteriaVersion": 1,
+      "actor": "Team member",
+      "product": "Microsoft Teams",
+      "goal": "List teams I belong to",
+      "context": "Direct memberships in the organization",
+      "outcome": "A list of teams the user has joined.",
+      "featureSource": "https://learn.microsoft.com/en-us/graph/api/user-list-joinedteams?view=graph-rest-1.0",
+      "automation": {
+        "status": "documented",
+        "interface": "Microsoft Graph v1.0",
+        "scope": "Direct membership only. A shared channel alone does not establish membership.",
+        "source": "https://learn.microsoft.com/en-us/graph/api/user-list-joinedteams?view=graph-rest-1.0",
+        "channel": "API",
+        "delegated": {
+          "status": "yes",
+          "source": "https://learn.microsoft.com/en-us/graph/api/user-list-joinedteams?view=graph-rest-1.0"
+        },
+        "appOnly": {
+          "status": "yes",
+          "source": "https://learn.microsoft.com/en-us/graph/api/user-list-joinedteams?view=graph-rest-1.0"
+        },
+        "preview": {
+          "status": "no",
+          "source": "https://learn.microsoft.com/en-us/graph/api/user-list-joinedteams?view=graph-rest-1.0"
+        }
+      }
+    },
+    {
+      "id": "todo.lists",
+      "owner": "NoDoc maintainers",
+      "reviewedOn": "2026-12-28",
+      "criteriaVersion": 1,
+      "actor": "List owner",
+      "product": "Microsoft To Do",
+      "goal": "See my task lists",
+      "context": "An account with Microsoft To Do lists",
+      "outcome": "The user can see the names and properties of their lists.",
+      "featureSource": "https://learn.microsoft.com/en-us/graph/api/todo-list-lists?view=graph-rest-1.0",
+      "automation": {
+        "status": "documented",
+        "interface": "Microsoft Graph v1.0",
+        "scope": "Returns list metadata. Individual tasks have separate documentation.",
+        "source": "https://learn.microsoft.com/en-us/graph/api/todo-list-lists?view=graph-rest-1.0",
+        "channel": "API",
+        "delegated": {
+          "status": "yes",
+          "source": "https://learn.microsoft.com/en-us/graph/api/todo-list-lists?view=graph-rest-1.0"
+        },
+        "appOnly": {
+          "status": "yes",
+          "source": "https://learn.microsoft.com/en-us/graph/api/todo-list-lists?view=graph-rest-1.0"
+        },
+        "preview": {
+          "status": "no",
+          "source": "https://learn.microsoft.com/en-us/graph/api/todo-list-lists?view=graph-rest-1.0"
+        }
+      }
+    },
+    {
+      "id": "planner.assigned",
+      "owner": "NoDoc maintainers",
+      "reviewedOn": "2026-12-28",
+      "criteriaVersion": 1,
+      "actor": "Plan member",
+      "product": "Microsoft Planner",
+      "goal": "See tasks assigned to me",
+      "context": "Work or school account with Planner assignments",
+      "outcome": "The user can review their assigned tasks across plans.",
+      "featureSource": "https://learn.microsoft.com/en-us/graph/api/planneruser-list-tasks?view=graph-rest-1.0",
+      "automation": {
+        "status": "documented",
+        "interface": "Microsoft Graph v1.0",
+        "scope": "Returns tasks assigned to the selected user.",
+        "source": "https://learn.microsoft.com/en-us/graph/api/planneruser-list-tasks?view=graph-rest-1.0",
+        "channel": "API",
+        "delegated": {
+          "status": "yes",
+          "source": "https://learn.microsoft.com/en-us/graph/api/planneruser-list-tasks?view=graph-rest-1.0"
+        },
+        "appOnly": {
+          "status": "yes",
+          "source": "https://learn.microsoft.com/en-us/graph/api/planneruser-list-tasks?view=graph-rest-1.0"
+        },
+        "preview": {
+          "status": "no",
+          "source": "https://learn.microsoft.com/en-us/graph/api/planneruser-list-tasks?view=graph-rest-1.0"
+        }
+      }
+    },
+    {
+      "id": "outlook.zones",
+      "owner": "NoDoc maintainers",
+      "reviewedOn": "2026-12-28",
+      "criteriaVersion": 1,
+      "actor": "Mailbox user",
+      "product": "Outlook",
+      "goal": "Check supported time zones",
+      "context": "The signed-in user’s mailbox server",
+      "outcome": "A list of the time zones accepted by the server.",
+      "featureSource": "https://learn.microsoft.com/en-us/graph/api/outlookuser-supportedtimezones?view=graph-rest-1.0",
+      "automation": {
+        "status": "documented",
+        "interface": "Microsoft Graph v1.0",
+        "scope": "Microsoft documents delegated access only for this operation.",
+        "source": "https://learn.microsoft.com/en-us/graph/api/outlookuser-supportedtimezones?view=graph-rest-1.0",
+        "channel": "API",
+        "delegated": {
+          "status": "yes",
+          "source": "https://learn.microsoft.com/en-us/graph/api/outlookuser-supportedtimezones?view=graph-rest-1.0"
+        },
+        "appOnly": {
+          "status": "no",
+          "source": "https://learn.microsoft.com/en-us/graph/api/outlookuser-supportedtimezones?view=graph-rest-1.0"
+        },
+        "preview": {
+          "status": "no",
+          "source": "https://learn.microsoft.com/en-us/graph/api/outlookuser-supportedtimezones?view=graph-rest-1.0"
+        }
+      }
+    },
+    {
+      "id": "outlook.calendars",
+      "owner": "NoDoc maintainers",
+      "reviewedOn": "2026-12-28",
+      "criteriaVersion": 1,
+      "actor": "Mailbox user",
+      "product": "Outlook",
+      "goal": "List my calendars",
+      "context": "A mailbox with one or more calendars",
+      "outcome": "The user can see calendars across their calendar groups.",
+      "featureSource": "https://learn.microsoft.com/en-us/graph/api/user-list-calendars?view=graph-rest-1.0",
+      "automation": {
+        "status": "documented",
+        "interface": "Microsoft Graph v1.0",
+        "scope": "Includes the option to restrict the list to a calendar group.",
+        "source": "https://learn.microsoft.com/en-us/graph/api/user-list-calendars?view=graph-rest-1.0",
+        "channel": "API",
+        "delegated": {
+          "status": "yes",
+          "source": "https://learn.microsoft.com/en-us/graph/api/user-list-calendars?view=graph-rest-1.0"
+        },
+        "appOnly": {
+          "status": "yes",
+          "source": "https://learn.microsoft.com/en-us/graph/api/user-list-calendars?view=graph-rest-1.0"
+        },
+        "preview": {
+          "status": "no",
+          "source": "https://learn.microsoft.com/en-us/graph/api/user-list-calendars?view=graph-rest-1.0"
+        }
+      }
+    },
+    {
+      "id": "teams.assign-rooms",
+      "owner": "NoDoc maintainers",
+      "reviewedOn": "2026-12-28",
+      "criteriaVersion": 1,
+      "actor": "Meeting organizer",
+      "product": "Microsoft Teams",
+      "goal": "Assign breakout rooms in bulk",
+      "context": "A meeting with breakout rooms and a participant CSV file",
+      "outcome": "Participants receive room assignments from the file.",
+      "featureSource": "https://learn.microsoft.com/en-us/officeupdates/teams-admin",
+      "automation": {
+        "status": "unknown",
+        "channel": "unknown",
+        "delegated": {
+          "status": "unknown"
+        },
+        "appOnly": {
+          "status": "unknown"
+        },
+        "preview": {
+          "status": "unknown"
+        }
+      }
+    },
+    {
+      "id": "teams.pause",
+      "owner": "NoDoc maintainers",
+      "reviewedOn": "2026-12-28",
+      "criteriaVersion": 1,
+      "actor": "Teams user",
+      "product": "Microsoft Teams",
+      "goal": "Pause notifications temporarily",
+      "context": "Teams notifications already configured",
+      "outcome": "Alerts pause while the saved notification settings stay intact.",
+      "featureSource": "https://learn.microsoft.com/en-us/officeupdates/teams-admin",
+      "automation": {
+        "status": "unknown",
+        "channel": "unknown",
+        "delegated": {
+          "status": "unknown"
+        },
+        "appOnly": {
+          "status": "unknown"
+        },
+        "preview": {
+          "status": "unknown"
+        }
+      }
+    },
+    {
+      "id": "teams.mask-transcript",
+      "owner": "NoDoc maintainers",
+      "reviewedOn": "2026-12-28",
+      "criteriaVersion": 1,
+      "actor": "Teams administrator",
+      "product": "Microsoft Teams",
+      "goal": "Control masking in meeting transcripts",
+      "context": "Meeting policy assigned to the organizer",
+      "outcome": "The policy determines whether profanity is masked in live and saved transcripts. Participants choose their own caption settings.",
+      "featureSource": "https://learn.microsoft.com/en-us/officeupdates/teams-admin",
+      "automation": {
+        "status": "unknown",
+        "channel": "unknown",
+        "delegated": {
+          "status": "unknown"
+        },
+        "appOnly": {
+          "status": "unknown"
+        },
+        "preview": {
+          "status": "unknown"
+        }
       }
     }
   ]

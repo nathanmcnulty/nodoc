@@ -1,6 +1,7 @@
 import { access, readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 
+import { buildFeatureArtifacts } from "./feature-artifacts.mjs";
 import { repoRoot } from "./spec-quality-lib.mjs";
 import { buildSearchDataFiles } from "./operation-search-data.mjs";
 import { operationPreviewRoute } from "../src/utils/operation-preview-route.mjs";
@@ -114,12 +115,48 @@ const home = await readBuildFile("index.html");
 const register = JSON.parse(await readFile(path.join(repoRoot, "reports/feature-review/tasks.json"), "utf8"));
 validateTasks(register);
 const taskPage = await readBuildFile("tasks.html").catch(() => readBuildFile("tasks/index.html"));
-const articles = [...taskPage.matchAll(/<article id="([^"]+)"[^>]*>([\s\S]*?)<\/article>/gu)];
+const features = buildFeatureArtifacts("https://nodoc.nathanmcnulty.com");
+for (const [file, expected] of features) {
+  if (await readBuildFile(file) !== expected) fail("Stale feature artifact " + file);
+}
+const changePage = await readBuildFile("changes.html").catch(() => readBuildFile("changes/index.html"));
+if (!taskPage.includes('href="/changes"') || !taskPage.includes('href="/features/tasks.json"')
+  || !changePage.includes('href="/features/changes.json"') || !changePage.includes('href="/features/changes.xml"')) {
+  fail("Missing task or release navigation.");
+}
+const notices = [...changePage.matchAll(/<li id="([a-z0-9-]+)">(.*?)<\/li>/gsu)];
+const changes = JSON.parse(features.get("features/changes.json"));
+if (notices.length !== changes.length) fail("Wrong release notice count.");
+for (const [index, row] of changes.entries()) {
+  const [, id, html = ""] = notices[index] ?? [];
+  const summary = row.summary.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;").replaceAll("'", "&#x27;");
+  if (id !== row.id || !html.includes(`href="${row.citation}"`) || !html.includes(`<p>${summary}</p>`)
+    || !html.includes(`href="#${row.id}">${row.date}</a>`) || (row.version && !html.includes(row.version))) {
+    fail("Incorrect release notice " + row.id);
+  }
+}
+const articles = [...taskPage.matchAll(/<article\b[^>]*\sid="([^"]+)"[^>]*>([\s\S]*?)<\/article>/gu)];
 if (!home.includes('href="/tasks"') || articles.length !== register.tasks.length) fail("Task catalog navigation or count mismatch.");
+const reference = register.tasks.map(task => task.reviewedOn).sort().at(-1);
+const filters = taskPage.replaceAll("<!-- -->", "");
+const selects = new Map([...filters.matchAll(/<label>([^<]+)<select>(.*?)<\/select>/gsu)]
+  .map(([, label, options]) => [label, options]));
+const channels = [...new Set(register.tasks.map(task => task.automation.channel))].sort();
+const channelOptions = channels.map(name =>
+  `<option value="${name}">${name === "unknown" ? "Unknown" : name}</option>`).join("");
+if (!filters.includes(`Recent reviews are 0–90 days old as of ${reference} (UTC).`)
+  || !filters.includes(`<label>Reference date (UTC)<input type="date" value="${reference}"`)
+  || !selects.get("Channel")?.endsWith(channelOptions)
+  || !selects.get("App-only")?.endsWith('<option value="yes">Yes</option><option value="no">No</option>'
+    + '<option value="unknown">Unknown (unverified)</option>')
+  || !selects.get("Review freshness")?.endsWith("<option>Recent</option><option>Older</option><option>After reference date</option>")) {
+  fail("Missing or stale task filters or review policy.");
+}
 for (const task of register.tasks) {
   const body = articles.find(([, id]) => id === task.id)?.[2] ?? "";
-  if (!matchesTask(task, body)) {
-    fail(`Task ${task.id} has missing or stale text, citations, review date or support status.`);
+  if (!matchesTask(task, body, reference)) {
+    fail(`Task ${task.id} has missing or stale text, citations, review freshness or capabilities.`);
   }
 }
 const gettingStarted = await readBuildFile("getting-started.html").catch(() => readBuildFile("getting-started/index.html"));
