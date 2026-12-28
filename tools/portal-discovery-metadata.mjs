@@ -899,10 +899,8 @@ function normalizeRouteEntry(entry) {
   };
 }
 
-export function readRecorderPortalIds(source) {
-  return new Set(
-    Array.from(source.matchAll(/\bid:\s*'([^']+)'/gu), ([, portalId]) => portalId),
-  );
+export function readRecorderPortalIds(portalConfig) {
+  return new Set(portalConfig.map((portal) => portal.id));
 }
 
 export function hasRecorderSupport(specId, recorderPortalIds) {

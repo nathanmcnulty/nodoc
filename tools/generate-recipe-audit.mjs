@@ -5,6 +5,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { buildSpecInventory, repoRoot } from "./spec-quality-lib.mjs";
+import portalConfig from "./nodoc-recorder/portal-config.js";
 import {
   captureRecipesByTitle,
   crawlMetadataByTitle,
@@ -231,11 +232,7 @@ export function buildEvaluationStatus(summary) {
 
 async function main() {
   const specInventory = await buildSpecInventory();
-  const recorderSource = await readFile(
-    path.join(repoRoot, "tools", "nodoc-recorder", "background.js"),
-    "utf8",
-  );
-  const recorderPortalIds = readRecorderPortalIds(recorderSource);
+  const recorderPortalIds = readRecorderPortalIds(portalConfig);
   const recipePaths = Object.values(captureRecipesByTitle)
     .flat()
     .filter((value, index, values) => values.indexOf(value) === index);

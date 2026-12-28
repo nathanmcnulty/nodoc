@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import test from 'node:test';
 
+import portalConfig from '../nodoc-recorder/portal-config.js';
+
 const require = createRequire(import.meta.url);
 const recorder = require('../nodoc-recorder/evidence.js');
 const observation = (overrides = {}) => ({ id: 'req-1', url: 'https://api.example.com/api/v1/items', method: 'GET', statusCode: 200, requestBody: null, responseBody: '{"items":[{"name":"private"}]}', requestHeaders: {}, responseHeaders: { 'content-type': 'application/json' }, portal: 'test', timestamp: 1, ...overrides });
@@ -99,10 +101,31 @@ test('capture metadata normalization preserves producer enums and excludes arbit
   assert.equal(recorder.normalizeCaptureMetadata({ state: 'failed', reason: 'invalid-utf8', encoding: 'base64' }).reason, 'invalid-utf8');
 });
 
-test('copied cURL uses POSIX quoting on complete URL, method, header and body arguments', () => {
+function loadPanel(options = []) {
   const node = () => ({ appendChild() {}, addEventListener() {}, classList: { add() {}, remove() {}, toggle() {} }, dataset: {}, innerHTML: '', textContent: '', value: '' });
-  const context = vm.createContext({ NodocRecorder: recorder, URL, Map, Set, Date, TextEncoder, document: { getElementById: node, createElement: node }, chrome: { devtools: { network: { onRequestFinished: { addListener() {} } } } }, setTimeout() {} });
-  vm.runInContext(readFileSync(new URL('../nodoc-recorder/panel.js', import.meta.url), 'utf8'), context);
+  const filter = { ...node(), appendChild(option) { options.push([option.value, option.textContent]); } };
+  const context = vm.createContext({
+    URL, Map, Set, Date, TextEncoder, setTimeout() {},
+    document: { getElementById: id => id === 'filter-portal' ? filter : node(), createElement: node },
+    chrome: { devtools: { network: { onRequestFinished: { addListener() {} } } } },
+  });
+  const read = name => readFileSync(new URL(`../nodoc-recorder/${name}`, import.meta.url), 'utf8');
+  const scripts = ['evidence.js', 'portal-config.js', 'panel.js'];
+  const scriptTags = read('panel.html').split('\n').filter(line => line.includes('<script')).map(line => line.trim());
+  assert.deepEqual(scriptTags, scripts.map(name => `<script src="${name}"></script>`));
+  for (const script of scripts) vm.runInContext(read(script), context);
+  return context;
+}
+
+test('panel scripts synchronously populate the portal filter in configuration order', () => {
+  const options = [];
+  const context = loadPanel(options);
+  assert.equal(vm.runInContext('JSON.stringify(portalConfig)', context), JSON.stringify(portalConfig));
+  assert.deepEqual(options, portalConfig.map(portal => [portal.id, portal.name]));
+});
+
+test('copied cURL uses POSIX quoting on complete URL, method, header and body arguments', () => {
+  const context = loadPanel();
   const headerName = "x-'`touch${IFS}marker`'";
   context.entry = observation({ method: "POST'`marker`", url: "https://api.example.com/api/items?name'key=value", requestHeaders: { [headerName]: 'private' }, requestBody: JSON.stringify({ "field'`marker`": 'private' }) });
   const command = vm.runInContext('buildCurl(entry)', context);
@@ -180,9 +203,7 @@ test('redacted dynamic property names retain incompatible value shapes without l
 });
 
 test('panel preserves repeated immutable observations through its actual capture handler', () => {
-  const node = () => ({ appendChild() {}, addEventListener() {}, classList: { add() {}, remove() {}, toggle() {} }, dataset: {}, innerHTML: '', textContent: '', value: '' });
-  const context = vm.createContext({ NodocRecorder: recorder, URL, Map, Set, Date, TextEncoder, document: { getElementById: node, createElement: node }, chrome: { devtools: { network: { onRequestFinished: { addListener() {} } } } }, setTimeout() {} });
-  vm.runInContext(readFileSync(new URL('../nodoc-recorder/panel.js', import.meta.url), 'utf8'), context);
+  const context = loadPanel();
   context.first = observation(); context.second = observation({ id: 'req-2' });
   vm.runInContext('finishCapture(first); finishCapture(second)', context);
   assert.equal(vm.runInContext('capturedRequests.size', context), 2);
