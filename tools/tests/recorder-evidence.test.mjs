@@ -110,8 +110,9 @@ function loadPanel(options = []) {
     chrome: { devtools: { network: { onRequestFinished: { addListener() {} } } } },
   });
   const read = name => readFileSync(new URL(`../nodoc-recorder/${name}`, import.meta.url), 'utf8');
-  const scripts = Array.from(read('panel.html').matchAll(/<script src="([^"]+)"><\/script>/g), match => match[1]);
-  assert.deepEqual(scripts, ['evidence.js', 'portal-config.js', 'panel.js']);
+  const scripts = ['evidence.js', 'portal-config.js', 'panel.js'];
+  const scriptTags = read('panel.html').split('\n').filter(line => line.includes('<script')).map(line => line.trim());
+  assert.deepEqual(scriptTags, scripts.map(name => `<script src="${name}"></script>`));
   for (const script of scripts) vm.runInContext(read(script), context);
   return context;
 }
