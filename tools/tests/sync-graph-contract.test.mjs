@@ -77,6 +77,107 @@ test("an explicit specification pin skips master and materializes the exact veri
   assert.equal(verified.contractSnapshot.manifestDigest, baseline.manifestDigest);
 });
 
+test("gateway failures retry only the same immutable YAML URL and preserve the verified manifest", async t => {
+  const { root, baseline, pinnedSpec } = await pinnedFixture(t);
+  const [stable, beta] = baseline.contracts.map(entry => entry.sourceUrl);
+  const responses = [
+    new Response("unavailable", { status: 503, headers: { "Retry-After": "1" } }),
+    await fixtureFetch(stable),
+    new Response("bad gateway", { status: 502 }),
+    new Response("timeout", { status: 504 }),
+    await fixtureFetch(beta),
+  ];
+  const calls = [], waits = [];
+  const manifest = await syncGraphContracts({ outputDir: path.join(root, "retried"), pinnedSpec,
+    fetchImpl: async (url, init) => {
+      assert.equal(init.headers.Authorization, undefined);
+      calls.push(url);
+      return responses[calls.length - 1];
+    },
+    sleep: async ms => {
+      assert.ok(responses[calls.length - 1].bodyUsed);
+      waits.push(ms);
+    },
+  });
+  assert.deepEqual(calls, [stable, stable, beta, beta, beta]);
+  assert.deepEqual(waits, [1000, 500, 1000]);
+  assert.deepEqual(manifest, baseline);
+});
+
+test("exhausted gateway retries release every body and report the last HTTP status", async t => {
+  const { root, pinnedSpec } = await pinnedFixture(t);
+  const responses = [503, 503, 504].map(status => new Response("gateway", { status }));
+  const waits = [];
+  let calls = 0;
+  await assert.rejects(syncGraphContracts({ outputDir: path.join(root, "exhausted"), pinnedSpec,
+    fetchImpl: async () => responses[calls++], sleep: async ms => waits.push(ms),
+  }), { message: "Graph contract source returned HTTP 504." });
+  assert.equal(calls, 3);
+  assert.deepEqual(waits, [500, 1000]);
+  assert.ok(responses.every(response => response.bodyUsed));
+});
+
+test("non-gateway responses and excessive Retry-After fail without waiting", async t => {
+  const { root, pinnedSpec } = await pinnedFixture(t);
+  for (const status of [404, 429, 500, 503]) {
+    const response = new Response("error", { status, headers: { "Retry-After": status === 503 ? "3" : "1" } });
+    let calls = 0;
+    await assert.rejects(syncGraphContracts({ outputDir: path.join(root, String(status)), pinnedSpec,
+      fetchImpl: async () => { calls++; return response; }, sleep: assert.fail,
+    }), { message: `Graph contract source returned HTTP ${status}.` });
+    assert.equal(calls, 1);
+    assert.ok(response.bodyUsed);
+  }
+});
+
+test('Retry-After "Invalid Date" fails with the original 503 without scheduling a retry', async t => {
+  const { root, pinnedSpec } = await pinnedFixture(t);
+  const response = new Response("unavailable", { status: 503, headers: { "Retry-After": "Invalid Date" } });
+  let calls = 0;
+  await assert.rejects(syncGraphContracts({ outputDir: path.join(root, "invalid-date"), pinnedSpec,
+    fetchImpl: async () => { calls++; return response; }, sleep: assert.fail,
+  }), { message: "Graph contract source returned HTTP 503." });
+  assert.equal(calls, 1);
+  assert.ok(response.bodyUsed);
+});
+
+test("Retry-After dates and seconds share a two-second wait budget per source", async t => {
+  const { root, pinnedSpec } = await pinnedFixture(t);
+  const now = Date.UTC(2026, 0, 1);
+  t.mock.method(Date, "now", () => now);
+  const headers = [new Date(now + 1000).toUTCString(), "2"];
+  const waits = [];
+  let calls = 0;
+  await assert.rejects(syncGraphContracts({ outputDir: path.join(root, "budget"), pinnedSpec,
+    fetchImpl: async () => new Response(null, { status: 503, headers: { "Retry-After": headers[calls++] } }),
+    sleep: async ms => waits.push(ms),
+  }), { message: "Graph contract source returned HTTP 503." });
+  assert.equal(calls, 2);
+  assert.deepEqual(waits, [1000]);
+});
+
+test("fetch exceptions and empty YAML fail on the first attempt", async t => {
+  const { root, pinnedSpec } = await pinnedFixture(t);
+  for (const [fetchSource, message] of [
+    [() => { throw new Error("offline"); }, "offline"],
+    [() => new Response(""), "Graph contract source has an invalid byte length."],
+  ]) {
+    let calls = 0;
+    await assert.rejects(syncGraphContracts({ outputDir: path.join(root, "failed"), pinnedSpec,
+      fetchImpl: async () => { calls++; return fetchSource(); }, sleep: assert.fail,
+    }), { message });
+    assert.equal(calls, 1);
+  }
+});
+
+test("a 503 on commit lookup is never retried", async () => {
+  let calls = 0;
+  await assert.rejects(syncGraphContracts({ outputDir: "unused", githubToken: null,
+    fetchImpl: async () => { calls++; return new Response(null, { status: 503 }); }, sleep: assert.fail,
+  }), { message: "Graph metadata commit lookup returned HTTP 503." });
+  assert.equal(calls, 1);
+});
+
 test("invalid pin metadata fails before any fetch or output materialization", async t => {
   const { root, pin, pinnedSpec, writePin } = await pinnedFixture(t);
   const cases = [
@@ -113,8 +214,14 @@ test("pinned source bytes, operation counts and generated manifest must all matc
   }
   await writePin(pin);
   const alteredDir = path.join(root, "altered-source");
+  const waits = [];
+  let calls = 0;
   await assert.rejects(syncGraphContracts({ outputDir: alteredDir, pinnedSpec,
-    fetchImpl: async url => new Response(sourceBody(url.includes("/beta/") ? "beta" : "v1.0") + "# altered bytes\n", { status: 200 }) }), /source digest mismatch/u);
+    fetchImpl: async () => ++calls === 1 ? new Response(null, { status: 503 }) : new Response(sourceBody("v1.0") + "# altered bytes\n"),
+    sleep: async ms => waits.push(ms),
+  }), { message: "Pinned Graph v1.0 source digest mismatch." });
+  assert.equal(calls, 2);
+  assert.deepEqual(waits, [500]);
   await assert.rejects(readFile(path.join(alteredDir, "manifest.json")), { code: "ENOENT" });
 });
 
