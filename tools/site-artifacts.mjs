@@ -1,8 +1,10 @@
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { indexCollections, releaseLinks } from "../src/data/collection-definitions.mjs";
 import { authoredGaps } from "./portal-refresh-inventory.mjs";
 import { mapSpecInventory, repoRoot } from "./spec-quality-lib.mjs";
 
@@ -169,7 +171,48 @@ export function sha256(text) {
   return createHash("sha256").update(text).digest("hex");
 }
 
-export function buildSiteArtifacts({ specifications, operationIndex, siteUrl = DEFAULT_SITE_URL, baseUrl = "/" }) {
+export const releaseManifestPath = "openapi/release.json";
+
+export function buildReleaseManifest({
+  catalog, revision = null, definitions,
+  readCollection = output => readFileSync(path.join(repoRoot, output)),
+}) {
+  if (revision !== null && !/^[0-9a-f]{40}$/u.test(revision)) throw new Error("Invalid release revision.");
+  const collections = indexCollections(definitions);
+  const specifications = {};
+  for (const { specId, openapi, bytes, sha256: digest } of catalog.specifications) {
+    if (Object.hasOwn(specifications, specId)) throw new Error(`Duplicate catalog specification ${specId}.`);
+    const definition = collections.get(specId);
+    if (!definition) throw new Error(`Missing collection for ${specId}.`);
+    collections.delete(specId);
+    const collection = readCollection(definition.output);
+    const { specSourceUrl, specDownloadUrl, collectionDownloadUrl } = releaseLinks(definition, revision);
+    specifications[specId] = {
+      source: { url: specSourceUrl, download: specDownloadUrl },
+      bundle: { url: openapi, bytes, sha256: digest },
+      collection: { url: collectionDownloadUrl, bytes: collection.length, sha256: sha256(collection) },
+    };
+  }
+  if (collections.size) throw new Error(`Missing catalog specifications: ${[...collections.keys()].join(", ")}`);
+  return { schemaVersion: 1, revision, specifications };
+}
+
+export function serializeReleaseManifest(manifest) {
+  return `${JSON.stringify(manifest, null, 2)}\n`;
+}
+
+export function assertReleaseManifest(text, expected) {
+  // Canonical serialization also catches duplicate keys that JSON.parse would discard.
+  if (!text) throw new Error("Missing release manifest.");
+  if (text !== serializeReleaseManifest(expected)) {
+    throw new Error("Release manifest mismatch. Check revision, links, bundle and collection digests and lengths.");
+  }
+}
+
+export function buildSiteArtifacts({
+  specifications, operationIndex, siteUrl = DEFAULT_SITE_URL, baseUrl = "/",
+  revision = null, definitions, readCollection,
+}) {
   const files = new Map();
   const specById = new Map(operationIndex.specs.map(spec => [spec.specId, spec]));
   const catalogEntries = [];
@@ -178,6 +221,9 @@ export function buildSiteArtifacts({ specifications, operationIndex, siteUrl = D
     if (!indexed) throw new Error(`Operation index is missing ${specId}.`);
     const text = serializeOpenApiDocument(specification);
     const relativePath = `openapi/${specId}.json`;
+    if (files.has(relativePath) || specId === "index" || relativePath === releaseManifestPath) {
+      throw new Error(`Duplicate or reserved download path: ${relativePath}`);
+    }
     files.set(relativePath, text);
     catalogEntries.push({
       specId,
@@ -200,6 +246,9 @@ export function buildSiteArtifacts({ specifications, operationIndex, siteUrl = D
     specifications: catalogEntries,
   };
   files.set("openapi/index.json", `${JSON.stringify(catalog, null, 2)}\n`);
+
+  const manifest = buildReleaseManifest({ catalog, revision, definitions, readCollection });
+  files.set(releaseManifestPath, serializeReleaseManifest(manifest));
 
   const operations = {
     schemaVersion: OPERATION_INDEX_SCHEMA_VERSION,
@@ -229,6 +278,7 @@ export function buildLlmsText({ catalog, operationCount, siteUrl = DEFAULT_SITE_
     "## Machine-readable indexes",
     "",
     `- [OpenAPI catalog](${absoluteUrl(siteUrl, baseUrl, "openapi/index.json")}): every specification with its page, OpenAPI JSON download, operation count, size, and SHA-256 digest.`,
+    `- [Release manifest](${absoluteUrl(siteUrl, baseUrl, releaseManifestPath)}): source and collection links, revision when available, and bundle and collection checksums by specification ID.`,
     `- [Operation index](${absoluteUrl(siteUrl, baseUrl, "operations.json")}): every operation with method, path, summary, tags, authored gap flags, and a deep link.`,
     `- [Operation search](${absoluteUrl(siteUrl, baseUrl, "operations")}): searchable operation list for people.`,
     `- [Coverage](${absoluteUrl(siteUrl, baseUrl, "coverage")}): reviewed observation snapshots and authored gap counts.`,

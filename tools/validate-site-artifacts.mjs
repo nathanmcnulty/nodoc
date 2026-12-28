@@ -4,7 +4,12 @@ import path from "node:path";
 import { repoRoot } from "./spec-quality-lib.mjs";
 import { buildSearchDataFiles } from "./operation-search-data.mjs";
 import { operationPreviewRoute } from "../src/utils/operation-preview-route.mjs";
-import { assertOperationIndexShape, operationIndexPath, sha256 } from "./site-artifacts.mjs";
+import { collectionsTreeUrl } from "../src/data/collection-definitions.mjs";
+import { checkoutRevision } from "../plugins/nodoc-site-artifacts/revision.js";
+import {
+  assertOperationIndexShape, assertReleaseManifest, buildReleaseManifest, operationIndexPath,
+  releaseManifestPath, sha256,
+} from "./site-artifacts.mjs";
 
 const buildDir = path.resolve(repoRoot, process.argv[2] ?? "build");
 const failures = [];
@@ -30,17 +35,16 @@ async function routeHtmlExists(route) {
     || await exists(path.join(buildDir, ...segments, "index.html"));
 }
 
-function relativeFromSite(url, site) {
-  if (!url.startsWith(site)) throw new Error(`${url} is outside ${site}`);
-  return url.slice(site.length).replace(/^\/+/u, "");
-}
-
 const committed = JSON.parse(await readFile(operationIndexPath, "utf8"));
 assertOperationIndexShape(committed);
 
 const catalog = JSON.parse(await readBuildFile("openapi/index.json"));
 const site = catalog.site.replace(/\/+$/u, "");
 if (catalog.specifications.length !== committed.specs.length) fail(`Catalog lists ${catalog.specifications.length} specifications; the operation index lists ${committed.specs.length}.`);
+
+const revision = checkoutRevision(repoRoot);
+const manifest = buildReleaseManifest({ catalog, revision });
+assertReleaseManifest(await readBuildFile(releaseManifestPath).catch(() => null), manifest);
 
 for (const entry of catalog.specifications) {
   const indexed = committed.specs.find(spec => spec.specId === entry.specId);
@@ -50,16 +54,18 @@ for (const entry of catalog.specifications) {
   }
   if (entry.page !== `${site}${indexed.route}`) fail(`${entry.specId} page ${entry.page} does not match route ${indexed.route}.`);
   if (!await routeHtmlExists(indexed.route)) fail(`${entry.specId} route ${indexed.route} has no built page.`);
-  const downloadPath = relativeFromSite(entry.openapi, site);
-  let text;
+  const downloadPath = `openapi/${entry.specId}.json`;
+  if (entry.openapi !== `${site}/${downloadPath}`) fail(`Unexpected download URL for ${entry.specId}.`);
+  let bytes;
   try {
-    text = await readBuildFile(downloadPath);
+    bytes = await readFile(path.join(buildDir, downloadPath));
   } catch {
     fail(`${entry.specId} download ${downloadPath} is missing.`);
     continue;
   }
-  if (sha256(text) !== entry.sha256) fail(`${entry.specId} download digest does not match the catalog.`);
-  if (Buffer.byteLength(text, "utf8") !== entry.bytes) fail(`${entry.specId} download size does not match the catalog.`);
+  if (sha256(bytes) !== entry.sha256) fail(`${entry.specId} download digest does not match the catalog.`);
+  if (bytes.length !== entry.bytes) fail(`${entry.specId} download size does not match the catalog.`);
+  const text = bytes.toString("utf8");
   const document = JSON.parse(text);
   const operationCount = Object.values(document.paths ?? {}).reduce((sum, pathItem) => sum
     + ["get", "put", "post", "patch", "delete", "head", "options", "trace"].filter(method => pathItem?.[method]).length, 0);
@@ -104,6 +110,14 @@ if (previews.size) {
 }
 
 const home = await readBuildFile("index.html");
+const gettingStarted = await readBuildFile("getting-started.html").catch(() => readBuildFile("getting-started/index.html"));
+for (const [page, html] of [["Homepage", home], ["Getting started", gettingStarted]]) {
+  const links = new Set([...html.matchAll(/href="([^"]+)"/gu)].map(match => match[1]));
+  if (!links.has(collectionsTreeUrl(revision))) fail(`${page} is missing the collections directory link.`);
+  for (const [id, { source, collection }] of Object.entries(manifest.specifications)) {
+    if (!links.has(source.url) || !links.has(collection.url)) fail(`${page} is missing release links for ${id}.`);
+  }
+}
 for (const spec of committed.specs) {
   if (!home.includes(`href="/operations?spec=${spec.specId}"`)) {
     fail(`Homepage is missing the operations shortcut for ${spec.specId}.`);
@@ -136,13 +150,16 @@ for (const route of ["/operations", "/coverage"]) {
 }
 if (!await exists(path.join(buildDir, "_headers"))) fail("Built site is missing _headers for artifact CORS and asset caching.");
 else {
-  const headers = await readBuildFile("_headers");
+  const headers = (await readBuildFile("_headers")).replace(/\r\n/gu, "\n");
+  for (const route of ["/openapi/*", "/operations.json", "/llms.txt"]) {
+    if (!`\n${headers}\n`.includes(`\n${route}\n  Access-Control-Allow-Origin: *\n`)) fail(`Missing CORS rule for ${route}.`);
+  }
   // The Cloudflare rules apply to every asset in these directories, so fail
   // the build if a non-fingerprinted file gets added to either directory.
   for (const extension of ["js", "css"]) {
     const directory = `assets/${extension}`;
     const cacheRule = `/${directory}/*\n  Cache-Control: public, max-age=31536000, immutable`;
-    if (!headers.replace(/\r\n/gu, "\n").includes(cacheRule)) fail(`Built site is missing immutable cache rule for ${directory}.`);
+    if (!headers.includes(cacheRule)) fail(`Built site is missing immutable cache rule for ${directory}.`);
     const fingerprinted = new RegExp(`^.+\\.[a-f0-9]{8}\\.${extension}(?:\\.map|\\.LICENSE\\.txt)?$`, "u");
     const entries = await readdir(path.join(buildDir, directory), { withFileTypes: true });
     if (!entries.length) fail(`No built assets in ${directory}.`);
@@ -156,4 +173,4 @@ if (failures.length) {
   console.error(failures.map(message => `- ${message}`).join("\n"));
   process.exit(1);
 }
-console.log(`Validated ${catalog.specifications.length} OpenAPI downloads, ${published.operations.length} indexed operations, ${previews.size} static operation previews, and llms.txt in ${path.relative(repoRoot, buildDir) || "."}.`);
+console.log(`Validated ${catalog.specifications.length} OpenAPI downloads and release entries, ${published.operations.length} indexed operations, ${previews.size} static operation previews, and llms.txt in ${path.relative(repoRoot, buildDir) || "."}.`);

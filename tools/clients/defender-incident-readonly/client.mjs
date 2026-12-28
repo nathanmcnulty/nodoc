@@ -124,6 +124,9 @@ export function createOfflineReadOnlyClient({ specification, baseUrl, fetchImple
     }
 
     const url = new URL(route, localBase);
+    if (url.origin !== localBase.origin || url.username || url.password) {
+      throw new Error("The operation must stay on the loopback mock server.");
+    }
     url.search = query.toString();
     const contract = operationContract(definition.operation);
     const acceptedMediaTypes = [...new Set(contract.responses.map((response) => response.mediaType).filter(Boolean))];

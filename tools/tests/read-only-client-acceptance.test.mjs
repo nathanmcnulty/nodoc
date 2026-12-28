@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { execFile } from "node:child_process";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { promisify } from "node:util";
+import { collectionDefinitions } from "../../src/data/collection-definitions.mjs";
+import { buildOperationIndex, buildSiteArtifacts } from "../site-artifacts.mjs";
 import {
   buildAcceptanceEvidence,
   createOfflineReadOnlyClient,
@@ -102,4 +107,45 @@ test("evidence report separates documented contract, typed observations, and unk
     assert.ok(operation.unknown.includes("observed.statusMediaTypes"));
     assert.ok(operation.unknown.includes("observed.errors"));
   }
+});
+
+test("demo accepts the exported Defender bytes, reproduces source acceptance and rejects tampering before parsing", async t => {
+  const directory = await mkdtemp(path.join(tmpdir(), "nodoc-export-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const specifications = [{ ...specEntry, specification }];
+  const { files } = buildSiteArtifacts({
+    specifications, operationIndex: await buildOperationIndex(specifications),
+    definitions: collectionDefinitions.filter(row => row.spec === specEntry.specPath),
+  });
+  const catalog = path.join(directory, "index.json");
+  const bundle = path.join(directory, "defender-xdr.json");
+  await writeFile(catalog, files.get("openapi/index.json"));
+  await writeFile(bundle, files.get("openapi/defender-xdr.json"));
+  const run = (...args) => promisify(execFile)(process.execPath, [path.join(exampleDirectory, "demo.mjs"), ...args]);
+  const source = JSON.parse((await run()).stdout);
+  const exported = JSON.parse((await run("--catalog", catalog)).stdout);
+  assert.deepEqual(exported, source);
+  assert.deepEqual(exported.result.incident, examples.responses["Incidents.Get"].body);
+  const bytes = await readFile(bundle);
+  bytes[0] = 0; // Same size, invalid JSON. The digest check must fail first.
+  await writeFile(bundle, bytes);
+  await assert.rejects(run("--catalog", catalog), /bundle SHA-256 or byte length/u);
+  const index = JSON.parse(files.get("openapi/index.json"));
+  await writeFile(bundle, files.get("openapi/defender-xdr.json"));
+  index.specifications[0].bytes++;
+  await writeFile(catalog, JSON.stringify(index));
+  await assert.rejects(run("--catalog", catalog), /bundle SHA-256 or byte length/u);
+  index.specifications.push(index.specifications[0]);
+  await writeFile(catalog, JSON.stringify(index));
+  await assert.rejects(run("--catalog", catalog), /exactly one defender-xdr/u);
+  await assert.rejects(run("--catalog", "https://example.invalid/index.json"), /local file path/u);
+});
+
+test("a route from a bundle cannot redirect the client away from its loopback server", async () => {
+  const client = createOfflineReadOnlyClient({
+    specification: { paths: { "//example.invalid/incident": { get: { operationId: "Incidents.Get" } } } },
+    baseUrl: "http://127.0.0.1:1/",
+    fetchImplementation: () => assert.fail("unexpected fetch"),
+  });
+  await assert.rejects(client.get("Incidents.Get"), /loopback mock server/u);
 });

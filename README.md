@@ -81,10 +81,11 @@ The latest site published from this repository is accessible at [https://nodoc.n
 
 - [Operation index](https://nodoc.nathanmcnulty.com/operations): search every documented operation by path, summary, operation ID, tag or portal, filter by method and authored gaps, and jump to the API reference. Results open a JavaScript-free operation page first, with a link to the full reference.
 - [OpenAPI catalog](https://nodoc.nathanmcnulty.com/openapi/index.json): one bundled OpenAPI JSON download per spec (`/openapi/<specId>.json`, no external `$ref`s) with page URL, operation count, byte size and SHA-256 digest.
+- [Release manifest](https://nodoc.nathanmcnulty.com/openapi/release.json) lists the source and Postman links plus the byte length and SHA-256 of each bundle and collection. Look up a stable spec ID such as `specifications["defender-xdr"]`.
 - [operations.json](https://nodoc.nathanmcnulty.com/operations.json): every operation with its authored gap flags and an absolute deep link.
 - [llms.txt](https://nodoc.nathanmcnulty.com/llms.txt): a short guide to these artifacts and every spec page for language models and agents.
 
-These downloads are served with `Access-Control-Allow-Origin: *`, so browser extensions and web tools can fetch them directly.
+The site serves these downloads with `Access-Control-Allow-Origin: *`. When the manifest has a `revision`, source and collection links point to that commit. With a null revision they follow `main` and may differ from the build inputs. Bundle URLs always serve the latest deployment. Save the catalog and bundle together and check the bytes before use, as in the [offline Defender demo](tools/clients/defender-incident-readonly/README.md).
 
 ### Postman
 

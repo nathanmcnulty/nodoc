@@ -1,22 +1,36 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import test from "node:test";
 
+import { checkoutRevision } from "../../plugins/nodoc-site-artifacts/revision.js";
 import { buildSpecInventory } from "../spec-quality-lib.mjs";
 import {
   assertOperationIndexShape,
+  assertReleaseManifest,
   buildLlmsText,
   buildOperationIndex,
   buildOperationIndexForSpecification,
+  buildReleaseManifest,
   buildSiteArtifacts,
   loadOperationIndex,
   loadSiteSpecifications,
   operationFields,
   operationIndexPath,
   serializeOperationIndex,
+  serializeReleaseManifest,
   sha256,
   toSingleDocumentAnchor,
 } from "../site-artifacts.mjs";
+
+const syntheticRelease = {
+  definitions: [{
+    spec: "specifications/nodoc-synthetic/specification/openapi.yml",
+    output: "postman/collections/synthetic.collection.json",
+  }],
+  readCollection: () => Buffer.from("{}\n"),
+};
 
 const syntheticSpecification = {
   openapi: "3.0.1",
@@ -112,8 +126,8 @@ test("site artifacts publish digests that match the served bytes and stay determ
   const specifications = [{ specId: "synthetic", title: "Synthetic Portal", specification: syntheticSpecification }];
   const operationIndex = await buildOperationIndex(specifications);
   assertOperationIndexShape(operationIndex);
-  const first = buildSiteArtifacts({ specifications, operationIndex, siteUrl: "https://example.test/", baseUrl: "/" });
-  const second = buildSiteArtifacts({ specifications, operationIndex: await buildOperationIndex(specifications), siteUrl: "https://example.test/", baseUrl: "/" });
+  const first = buildSiteArtifacts({ ...syntheticRelease, specifications, operationIndex, siteUrl: "https://example.test/", baseUrl: "/" });
+  const second = buildSiteArtifacts({ ...syntheticRelease, specifications, operationIndex: await buildOperationIndex(specifications), siteUrl: "https://example.test/", baseUrl: "/" });
   assert.deepEqual([...first.files], [...second.files]);
   assert.equal(serializeOperationIndex(operationIndex), serializeOperationIndex(JSON.parse(serializeOperationIndex(operationIndex))));
 
@@ -148,4 +162,103 @@ test("operation index rejects fields outside the public allowlist", () => {
   assert.equal(assertOperationIndexShape(index), true);
   index.specs[0].operationCount = 2;
   assert.throws(() => assertOperationIndexShape(index), /count mismatch/u);
+});
+
+test("only a clean checkout supplies a revision, including detached CI checkouts", async t => {
+  const directory = await mkdtemp(path.join(tmpdir(), "nodoc-revision-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const hash = "a".repeat(40);
+  const status = `# branch.oid ${hash}\n# branch.head (detached)\n`;
+  const clean = () => status;
+  // Archives must not inherit the enclosing repository's HEAD or CI variables.
+  assert.equal(checkoutRevision(directory, clean), null);
+  await mkdir(path.join(directory, ".git"));
+  assert.equal(checkoutRevision(directory, clean), hash);
+  for (const change of ["1 .M tracked", "1 M. staged", "? untracked"]) {
+    assert.equal(checkoutRevision(directory, () => status + change), null);
+  }
+  assert.equal(checkoutRevision(directory, () => "# branch.oid main\n"), null);
+  assert.equal(checkoutRevision(directory, () => { throw new Error("no git"); }), null);
+});
+
+test("a saved release still selects A's exact bytes after main advances to B", async () => {
+  const a = "a".repeat(40);
+  const b = "b".repeat(40);
+  const revisions = new Map();
+  const [{ output, spec }] = syntheticRelease.definitions;
+  async function publish(revision, version) {
+    const files = new Map([[output, Buffer.from(`{"name":"π ${version}"}\r\n`)], [spec, Buffer.from(version)]]);
+    revisions.set(revision, files);
+    revisions.set("main", files);
+    const specification = structuredClone(syntheticSpecification);
+    specification.info.version = version;
+    const specifications = [{ specId: "synthetic", title: "Synthetic Portal", specification }];
+    const built = buildSiteArtifacts({
+      specifications, operationIndex: await buildOperationIndex(specifications), revision,
+      definitions: syntheticRelease.definitions, readCollection: file => files.get(file),
+    });
+    const manifest = JSON.parse(built.files.get("openapi/release.json"));
+    assert.equal(manifest.revision, revision);
+    const entry = manifest.specifications.synthetic;
+    const bundle = Buffer.from(built.files.get("openapi/synthetic.json"));
+    assert.deepEqual(entry.bundle, { url: built.catalog.specifications[0].openapi, bytes: bundle.length, sha256: sha256(bundle) });
+    return entry;
+  }
+  const first = await publish(a, "A");
+  const second = await publish(b, "B");
+  function readRaw(url) {
+    const [, owner, repo, ref, ...parts] = new URL(url).pathname.split("/");
+    assert.equal(`${owner}/${repo}`, "nathanmcnulty/nodoc");
+    return revisions.get(ref).get(parts.join("/"));
+  }
+  assert.equal(first.source.url, `https://github.com/nathanmcnulty/nodoc/tree/${a}/specifications/nodoc-synthetic/specification`);
+  assert.equal(readRaw(first.source.download).toString(), "A");
+  assert.equal(first.collection.url, `https://raw.githubusercontent.com/nathanmcnulty/nodoc/${a}/${output}`);
+  const bytes = readRaw(first.collection.url);
+  assert.equal(bytes.toString(), '{"name":"π A"}\r\n');
+  assert.equal(bytes.length, first.collection.bytes);
+  assert.equal(sha256(bytes), first.collection.sha256);
+  assert.notEqual(first.collection.sha256, second.collection.sha256);
+  assert.notEqual(first.bundle.sha256, second.bundle.sha256);
+  assert.equal(first.bundle.url, second.bundle.url);
+  assert.equal(readRaw(first.collection.url.replace(a, "main")), revisions.get(b).get(output));
+});
+
+test("release joins require one distinct collection and catalog row per ID", () => {
+  const entry = { specId: "synthetic", openapi: "https://example.test/openapi/synthetic.json", bytes: 3, sha256: sha256("{}\n") };
+  const [definition] = syntheticRelease.definitions;
+  const build = (specifications, overrides = {}) => buildReleaseManifest({
+    ...syntheticRelease, catalog: { specifications }, ...overrides,
+  });
+  const fallback = build([entry]);
+  assert.equal(fallback.revision, null);
+  assert.match(fallback.specifications.synthetic.collection.url, /\/main\//u);
+  assert.match(fallback.specifications.synthetic.source.url, /\/tree\/main\//u);
+  assert.throws(() => build([]), /Missing catalog/u);
+  assert.throws(() => build([entry, entry]), /Duplicate catalog/u);
+  assert.throws(() => build([entry], { definitions: [] }), /Missing collection/u);
+  assert.throws(() => build([entry], { revision: "main" }), /Invalid release revision/u);
+  assert.throws(() => build([entry], { definitions: [definition, definition] }), /Duplicate collection/u);
+  const wrong = { ...definition, spec: definition.spec.replace("synthetic", "other") };
+  assert.throws(() => build([entry], { definitions: [wrong] }), /Missing collection/u);
+  assert.throws(() => build([entry], { definitions: [definition, wrong] }), /Duplicate collection/u);
+});
+
+test("release validation rejects missing, duplicate and mismatched published entries", () => {
+  const catalog = { specifications: [{
+    specId: "synthetic", openapi: "https://example.test/openapi/synthetic.json", bytes: 3, sha256: sha256("{}\n"),
+  }] };
+  const expected = buildReleaseManifest({ ...syntheticRelease, catalog, revision: "a".repeat(40) });
+  const text = serializeReleaseManifest(expected);
+  assertReleaseManifest(text, expected);
+  assert.throws(() => assertReleaseManifest(null, expected), /Missing release manifest/u);
+  for (const changed of [
+    text.replace('"synthetic":', '"synthetic": {}, "synthetic":'),
+    text.replace('"synthetic":', '"other":'),
+    text.replaceAll("a".repeat(40), "b".repeat(40)),
+    text.replace("/tree/", "/blob/"),
+    text.replace("synthetic.collection.json", "other.collection.json"),
+    text.replaceAll(sha256("{}\n"), sha256("[]\n")),
+    text.replaceAll('"bytes": 3', '"bytes": 4'),
+  ]) assert.throws(() => assertReleaseManifest(changed, expected), /manifest mismatch/u);
 });

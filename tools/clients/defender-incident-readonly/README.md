@@ -1,11 +1,10 @@
 # Offline Defender incident read client
 
-This example completes a read-only task from the published, bundled Defender
-XDR contract: fetch an incident by `IncidentId`, then fetch its associated
-alerts using the documented `incidentId` query parameter. It loads the spec via
-`buildSpecInventory()` and `loadBundledSpecification()`; request paths,
-parameters, response status/media checks, and response-shape validation come
-from that contract.
+This example uses the Defender XDR contract to fetch an incident by
+`IncidentId`, then its associated alerts using the documented `incidentId`
+query parameter. Request paths, parameters, status and media checks, and
+response validation come from the contract. By default the demo bundles the
+local sources with `buildSpecInventory()` and `loadBundledSpecification()`.
 
 Run the end-to-end acceptance against the loopback mock server:
 
@@ -19,6 +18,19 @@ report:
 ```powershell
 node tools/clients/defender-incident-readonly/demo.mjs
 ```
+
+To run the same task with the site export, run `npm run build` first or use
+an existing local export. Pass the path to the trusted catalog file.
+
+```powershell
+node tools/clients/defender-incident-readonly/demo.mjs --catalog build/openapi/index.json
+```
+
+The demo requires exactly one `defender-xdr` catalog row and reads only
+`defender-xdr.json` beside the catalog. It checks the SHA-256 and byte length
+before parsing the bundle. No catalog URL is fetched. The check detects
+changes relative to the catalog. It cannot authenticate a replacement of both
+files. The acceptance test compares both modes and rejects an altered bundle.
 
 `synthetic-examples.json` is authored synthetic data, not a capture. The mock
 server binds only to `127.0.0.1`; the client accepts only an HTTP loopback base

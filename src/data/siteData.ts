@@ -1,5 +1,9 @@
 import { generatedSpecDataByTitle } from "../generated/specQuality";
 import { specIdFromPath } from "../utils/operation-preview-route.mjs";
+import { collectionsTreeUrl, indexCollections, releaseLinks } from "./collection-definitions.mjs";
+
+declare const __NODOC_REVISION__: string | null;
+const revision = typeof __NODOC_REVISION__ === "undefined" ? null : __NODOC_REVISION__;
 
 type QualityMaturity = {
   label: string;
@@ -66,14 +70,13 @@ export type GettingStartedGuide = {
   pitfalls: string[];
 };
 
-export const gitHubRepositoryUrl = "https://github.com/nathanmcnulty/nodoc";
-export const checkedInCollectionsTreeUrl =
-  "https://github.com/nathanmcnulty/nodoc/tree/main/postman/collections";
+export { gitHubRepositoryUrl } from "./collection-definitions.mjs";
+export const checkedInCollectionsTreeUrl = collectionsTreeUrl(revision);
 export const publishedSiteUrl = "https://nodoc.nathanmcnulty.com";
 
 type ApiCatalogSeed = Omit<
   ApiCatalogItem,
-  "operations" | "quality" | "qualitySummary" | "specPath" | "specSourceUrl" | "specDownloadUrl"
+  "operations" | "quality" | "qualitySummary" | "specPath" | "specSourceUrl" | "specDownloadUrl" | "collectionPath" | "collectionDownloadUrl"
 >;
 
 const apiCatalogSeed: ApiCatalogSeed[] = [
@@ -92,9 +95,6 @@ const apiCatalogSeed: ApiCatalogSeed[] = [
       "Cloud Apps discovery, App Governance policies, entity resolution, and device/file-page pivots",
       "Threat Analytics detail pivots, Attack simulation training, XSPM connectors, and Sentinel graph/data lake routes",
     ],
-    collectionPath: "postman/collections/defender.collection.json",
-    collectionDownloadUrl:
-      "https://raw.githubusercontent.com/nathanmcnulty/nodoc/main/postman/collections/defender.collection.json",
   },
   {
     specId: "defender-mto",
@@ -110,9 +110,6 @@ const apiCatalogSeed: ApiCatalogSeed[] = [
       "MTO-wrapped incidents, endpoint RBAC, hunting, cases, and identity inventory",
       "Explicit links between MTO wrapper contracts and shared native Defender semantics",
     ],
-    collectionPath: "postman/collections/defender-mto.collection.json",
-    collectionDownloadUrl:
-      "https://raw.githubusercontent.com/nathanmcnulty/nodoc/main/postman/collections/defender-mto.collection.json",
   },
   {
     specId: "graph-research",
@@ -128,9 +125,6 @@ const apiCatalogSeed: ApiCatalogSeed[] = [
       "Successful live evidence and corroborated request or response shapes",
       "Direct Graph paths only; portal proxies remain evidence transports",
     ],
-    collectionPath: "postman/collections/graph-research.collection.json",
-    collectionDownloadUrl:
-      "https://raw.githubusercontent.com/nathanmcnulty/nodoc/main/postman/collections/graph-research.collection.json",
   },
   {
     specId: "m365-admin",
@@ -146,9 +140,6 @@ const apiCatalogSeed: ApiCatalogSeed[] = [
       "User, group, tenant, and billing operations",
       "Custom portal header requirements modeled in-spec",
     ],
-    collectionPath: "postman/collections/m365-admin.collection.json",
-    collectionDownloadUrl:
-      "https://raw.githubusercontent.com/nathanmcnulty/nodoc/main/postman/collections/m365-admin.collection.json",
   },
   {
     specId: "exchange-beta",
@@ -164,9 +155,6 @@ const apiCatalogSeed: ApiCatalogSeed[] = [
       "Accepted domains, connectors, transport rules, alert policies, and mail flow reports",
       "Recipient, role group, migration, and public folder inventory surfaces",
     ],
-    collectionPath: "postman/collections/exchange-beta.collection.json",
-    collectionDownloadUrl:
-      "https://raw.githubusercontent.com/nathanmcnulty/nodoc/main/postman/collections/exchange-beta.collection.json",
   },
   {
     specId: "sharepoint-admin",
@@ -182,9 +170,6 @@ const apiCatalogSeed: ApiCatalogSeed[] = [
       "Site inventory, site-detail membership/settings helpers, deletion checks, and CSV export coverage",
       "Storage quota, migration-center, OneDrive policy, branding, and internal tenant settings coverage",
     ],
-    collectionPath: "postman/collections/sharepoint-admin.collection.json",
-    collectionDownloadUrl:
-      "https://raw.githubusercontent.com/nathanmcnulty/nodoc/main/postman/collections/sharepoint-admin.collection.json",
   },
   {
     specId: "teams",
@@ -200,9 +185,6 @@ const apiCatalogSeed: ApiCatalogSeed[] = [
       "Distinct Teams families now include policy configs, telephony, user analytics, Frontline, devices, CQD data, and add-on licensing",
       "Feature- and tenant-gated surfaces such as Silent Tests, hierarchy operations, and inactive Teams insights are called out explicitly",
     ],
-    collectionPath: "postman/collections/teams.collection.json",
-    collectionDownloadUrl:
-      "https://raw.githubusercontent.com/nathanmcnulty/nodoc/main/postman/collections/teams.collection.json",
   },
   {
     specId: "viva-engage",
@@ -219,9 +201,6 @@ const apiCatalogSeed: ApiCatalogSeed[] = [
       "Cross-host `GET /api/v1/oauth2/aad_access_token` plus transient `*.rt.yammer.com/cometd/handshake`, `/cometd/`, and `/cometd/connect` relay endpoints documented from the live admin session",
       "Live capture confirmed bearer auth on GraphQL and token-helper requests, while realtime relay auth moved into redacted Bayeux payload fields without cookie headers",
     ],
-    collectionPath: "postman/collections/viva-engage.collection.json",
-    collectionDownloadUrl:
-      "https://raw.githubusercontent.com/nathanmcnulty/nodoc/main/postman/collections/viva-engage.collection.json",
   },
   {
     specId: "m365-apps-config",
@@ -237,9 +216,6 @@ const apiCatalogSeed: ApiCatalogSeed[] = [
       "Policy settings catalog and Office Customization Tool save flows",
       "Browser bearer tokens with portal diagnostic headers modeled in-spec",
     ],
-    collectionPath: "postman/collections/m365-apps-config.collection.json",
-    collectionDownloadUrl:
-      "https://raw.githubusercontent.com/nathanmcnulty/nodoc/main/postman/collections/m365-apps-config.collection.json",
   },
   {
     specId: "m365-apps-services",
@@ -255,9 +231,6 @@ const apiCatalogSeed: ApiCatalogSeed[] = [
       "Release catalogs, setup state, and component mappings",
       "Shared services host used across Cloud Update, Device Configuration, and OneDrive Sync",
     ],
-    collectionPath: "postman/collections/m365-apps-services.collection.json",
-    collectionDownloadUrl:
-      "https://raw.githubusercontent.com/nathanmcnulty/nodoc/main/postman/collections/m365-apps-services.collection.json",
   },
   {
     specId: "m365-apps-inventory",
@@ -273,9 +246,6 @@ const apiCatalogSeed: ApiCatalogSeed[] = [
       "Add-ins, languages, Office applications, and onboarding state",
       "Setup and security-currency write flows captured from portal saves",
     ],
-    collectionPath: "postman/collections/m365-apps-inventory.collection.json",
-    collectionDownloadUrl:
-      "https://raw.githubusercontent.com/nathanmcnulty/nodoc/main/postman/collections/m365-apps-inventory.collection.json",
   },
   {
     specId: "intune-autopatch",
@@ -291,9 +261,6 @@ const apiCatalogSeed: ApiCatalogSeed[] = [
       "Autopatch roles, permissions, scope tags, and role assignments",
       "Messages, support flows, and quality/feature update reporting summaries, details, distinct filters, and export helpers",
     ],
-    collectionPath: "postman/collections/intune-autopatch.collection.json",
-    collectionDownloadUrl:
-      "https://raw.githubusercontent.com/nathanmcnulty/nodoc/main/postman/collections/intune-autopatch.collection.json",
   },
   {
     specId: "intune-portal",
@@ -309,9 +276,6 @@ const apiCatalogSeed: ApiCatalogSeed[] = [
       "Persistent storage namespace reads via `Settings/Select`",
       "Portal settings writes via `Settings/Update`",
     ],
-    collectionPath: "postman/collections/intune-portal.collection.json",
-    collectionDownloadUrl:
-      "https://raw.githubusercontent.com/nathanmcnulty/nodoc/main/postman/collections/intune-portal.collection.json",
   },
   {
     specId: "power-platform",
@@ -327,9 +291,6 @@ const apiCatalogSeed: ApiCatalogSeed[] = [
       "Same-origin crawl coverage from left-nav, list/detail drill-ins, read-only pivots, and safe report interactions across manage, security, monitor, deployment, licensing, and support blades",
       "Tenant-dependent no-data, feature-limited, missing-link, and permission-limited surfaces called out from the live crawl",
     ],
-    collectionPath: "postman/collections/power-platform.collection.json",
-    collectionDownloadUrl:
-      "https://raw.githubusercontent.com/nathanmcnulty/nodoc/main/postman/collections/power-platform.collection.json",
   },
   {
     specId: "purview",
@@ -345,9 +306,6 @@ const apiCatalogSeed: ApiCatalogSeed[] = [
       "Information Protection settings, DLP devices, insider risk settings, and Exchange-backed admin commands",
       "Compliance exports, billing/license usage, and shared Purview backend prefixes",
     ],
-    collectionPath: "postman/collections/purview.collection.json",
-    collectionDownloadUrl:
-      "https://raw.githubusercontent.com/nathanmcnulty/nodoc/main/postman/collections/purview.collection.json",
   },
   {
     specId: "purview-portal",
@@ -363,9 +321,6 @@ const apiCatalogSeed: ApiCatalogSeed[] = [
       "Role cache and batch role-evaluation helpers used during startup",
       "Admin audit settings, user picker lookups, and label activity charts",
     ],
-    collectionPath: "postman/collections/purview-portal.collection.json",
-    collectionDownloadUrl:
-      "https://raw.githubusercontent.com/nathanmcnulty/nodoc/main/postman/collections/purview-portal.collection.json",
   },
   {
     specId: "security-copilot",
@@ -381,9 +336,6 @@ const apiCatalogSeed: ApiCatalogSeed[] = [
       "Security Platform provisioning, policy, session, promptbook, agent, and skillset reads across global and regional control planes",
       "Security Store client configuration and catalog search, plus a safe what-if capture for the create-capacity flow",
     ],
-    collectionPath: "postman/collections/security-copilot.collection.json",
-    collectionDownloadUrl:
-      "https://raw.githubusercontent.com/nathanmcnulty/nodoc/main/postman/collections/security-copilot.collection.json",
   },
   {
     specId: "ibiza-iam",
@@ -399,9 +351,6 @@ const apiCatalogSeed: ApiCatalogSeed[] = [
       "Azure Portal and Azure CLI pre-consent guidance included",
       "Largest modeled surface in the repository",
     ],
-    collectionPath: "postman/collections/entra-iam.collection.json",
-    collectionDownloadUrl:
-      "https://raw.githubusercontent.com/nathanmcnulty/nodoc/main/postman/collections/entra-iam.collection.json",
   },
   {
     specId: "entra-pim",
@@ -417,9 +366,6 @@ const apiCatalogSeed: ApiCatalogSeed[] = [
       "Role activation, assignment, and removal requests",
       "Feature- and permission-gated surfaces called out in descriptions",
     ],
-    collectionPath: "postman/collections/entra-pim.collection.json",
-    collectionDownloadUrl:
-      "https://raw.githubusercontent.com/nathanmcnulty/nodoc/main/postman/collections/entra-pim.collection.json",
   },
   {
     specId: "entra-iga",
@@ -435,9 +381,6 @@ const apiCatalogSeed: ApiCatalogSeed[] = [
       "Entitlement management, billing, and governance admin endpoints",
       "License-gated behavior noted in descriptions",
     ],
-    collectionPath: "postman/collections/entra-iga.collection.json",
-    collectionDownloadUrl:
-      "https://raw.githubusercontent.com/nathanmcnulty/nodoc/main/postman/collections/entra-iga.collection.json",
   },
   {
     specId: "entra-idgov",
@@ -453,9 +396,6 @@ const apiCatalogSeed: ApiCatalogSeed[] = [
       "Access review instances and configuration surfaces",
       "Partner settings and feature-flag endpoints included",
     ],
-    collectionPath: "postman/collections/entra-idgov.collection.json",
-    collectionDownloadUrl:
-      "https://raw.githubusercontent.com/nathanmcnulty/nodoc/main/postman/collections/entra-idgov.collection.json",
   },
   {
     specId: "entra-b2c",
@@ -471,9 +411,6 @@ const apiCatalogSeed: ApiCatalogSeed[] = [
       "Required `tenantId` context documented",
       "Feature-gated behavior described for non-B2C tenants",
     ],
-    collectionPath: "postman/collections/entra-b2c.collection.json",
-    collectionDownloadUrl:
-      "https://raw.githubusercontent.com/nathanmcnulty/nodoc/main/postman/collections/entra-b2c.collection.json",
   },
 ];
 
@@ -503,7 +440,7 @@ function buildQualitySummary(quality: GeneratedSpecData): string {
   ].join(" · ");
 }
 
-export function buildApiCatalog(seeds: ApiCatalogSeed[], generated: GeneratedSpecData[]): ApiCatalogItem[] {
+export function buildApiCatalog(seeds: ApiCatalogSeed[], generated: GeneratedSpecData[], collections = indexCollections()): ApiCatalogItem[] {
   const byId = new Map<string, GeneratedSpecData>();
   for (const quality of generated) {
     const id = specIdFromPath(quality.specPath);
@@ -519,12 +456,14 @@ export function buildApiCatalog(seeds: ApiCatalogSeed[], generated: GeneratedSpe
     const quality = byId.get(api.specId);
     if (!quality) throw new Error(`Missing generated data for catalog spec ID: ${api.specId}`);
     byId.delete(api.specId);
+    const definition = collections.get(api.specId);
+    if (definition?.spec !== quality.specPath) throw new Error(`Missing matching collection for ${api.specId}`);
     return {
       ...api,
       operations: quality.operationCount,
       specPath: quality.specPath,
-      specSourceUrl: quality.specSourceUrl,
-      specDownloadUrl: quality.specDownloadUrl,
+      collectionPath: definition.output,
+      ...releaseLinks(definition, revision),
       quality,
       qualitySummary: buildQualitySummary(quality),
     };
