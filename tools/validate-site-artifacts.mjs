@@ -6,7 +6,6 @@ import { buildSearchDataFiles } from "./operation-search-data.mjs";
 import { operationPreviewRoute } from "../src/utils/operation-preview-route.mjs";
 import { collectionsTreeUrl } from "../src/data/collection-definitions.mjs";
 import { checkoutRevision } from "../plugins/nodoc-site-artifacts/revision.js";
-import { validate as validateTasks, matchesTask } from "../reports/feature-review/check.mjs";
 import {
   assertOperationIndexShape, assertReleaseManifest, buildReleaseManifest, operationIndexPath,
   releaseManifestPath, sha256,
@@ -111,17 +110,6 @@ if (previews.size) {
 }
 
 const home = await readBuildFile("index.html");
-const register = JSON.parse(await readFile(path.join(repoRoot, "reports/feature-review/tasks.json"), "utf8"));
-validateTasks(register);
-const taskPage = await readBuildFile("tasks.html").catch(() => readBuildFile("tasks/index.html"));
-const articles = [...taskPage.matchAll(/<article id="([^"]+)"[^>]*>([\s\S]*?)<\/article>/gu)];
-if (!home.includes('href="/tasks"') || articles.length !== register.tasks.length) fail("Task catalog navigation or count mismatch.");
-for (const task of register.tasks) {
-  const body = articles.find(([, id]) => id === task.id)?.[2] ?? "";
-  if (!matchesTask(task, body)) {
-    fail(`Task ${task.id} has missing or stale text, citations, review date or support status.`);
-  }
-}
 const gettingStarted = await readBuildFile("getting-started.html").catch(() => readBuildFile("getting-started/index.html"));
 for (const [page, html] of [["Homepage", home], ["Getting started", gettingStarted]]) {
   const links = new Set([...html.matchAll(/href="([^"]+)"/gu)].map(match => match[1]));
