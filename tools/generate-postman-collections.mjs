@@ -562,8 +562,9 @@ function applyRequestExamples(openapi, operation, request) {
       if (example?.value && Object.hasOwn(example.value, field.key)) {
         field.value = String(example.value[field.key]);
       } else if (schema?.type === "boolean") {
-        // Never opt into an action like overwrite via a random placeholder.
-        field.value = String(schema.example ?? schema.default ?? schema.enum?.[0] ?? false);
+        // Enum order must never opt into an action like overwrite.
+        const requiresTrue = Array.isArray(schema.enum) && schema.enum.includes(true) && !schema.enum.includes(false);
+        field.value = String(schema.example ?? schema.default ?? schema.const ?? requiresTrue);
       }
     }
   }

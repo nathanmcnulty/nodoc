@@ -288,8 +288,30 @@ test("multipart migration keeps files and safe flags while respecting authored f
   const legacy = generate();
   assert.deepEqual(fields(legacy).map(f => f.value), [undefined, "false", "false", "current"]);
   fields(legacy)[3].value = "obsolete";
+
+  const override = req => req.body.formdata.find(field => field.key === "overrideIfExists").value;
+  for (const [constraints, expected] of [
+    [{ enum: [true, false] }, "false"],
+    [{ enum: [false, true] }, "false"],
+    [{ enum: [true] }, "true"],
+    [{ enum: [false] }, "false"],
+    [{ const: true }, "true"],
+    [{ const: false }, "false"],
+    [{ enum: [false, true], default: true }, "true"],
+    [{ enum: [true, false], default: false }, "false"],
+    [{ enum: [false, true], default: false, example: true }, "true"],
+    [{ enum: [true, false], default: true, example: false }, "false"],
+  ]) {
+    properties.overrideIfExists = { type: "boolean", ...constraints };
+    const [item] = generate(legacy).item;
+    assert.deepEqual({
+      request: override(item.request),
+      originalRequest: override(item.response[0].originalRequest),
+    }, { request: expected, originalRequest: expected }, JSON.stringify(constraints));
+  }
+
   properties.hasParameters.example = true;
-  properties.overrideIfExists.default = true;
+  properties.overrideIfExists = { type: "boolean", enum: [false, true], default: true, example: true };
   assert.deepEqual(fields(generate(legacy)).map(f => f.value), [undefined, "true", "true", "current"]);
   media.example = { overrideIfExists: false, description: "authored" };
   assert.deepEqual(fields(generate(legacy)).map(f => f.value), [undefined, "true", "false", "authored"]);
