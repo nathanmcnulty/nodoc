@@ -65,6 +65,7 @@ export default function Monthly(): ReactElement {
         <p className={styles.intro}>
           Compare what each portal capture observed and validated. These aggregate counts are separate
           from the <Link to="/coverage">reviewed documentation coverage assessment</Link>.
+          For documented user goals and official automation options, see the <Link to="/tasks">task catalog</Link>.
         </p>
         <details className={styles.readingGuide}>
           <summary>How to read these results</summary>
@@ -78,6 +79,12 @@ export default function Monthly(): ReactElement {
         {results.map(report => (
           <section key={report.month} className={styles.report}>
             <Heading as="h2">{report.month}</Heading>
+            <p>
+              {report.portals.filter(row => row.status === "complete").length} of {report.portals.length} captures complete
+              {" · "}{report.portals.filter(row => row.recipeNeedsRepair).length} flagged for review
+              {" · "}{report.portals.filter(row => row.new !== null).length} comparable with the prior month.
+              Completion does not establish that every step succeeded.
+            </p>
             <p id={`monthly-note-${report.month}`} className={styles.note}>
               {report.previousMonth
                 ? `Compared with ${report.previousMonth}; changes require complete captures in both months.`
