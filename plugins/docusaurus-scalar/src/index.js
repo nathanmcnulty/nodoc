@@ -4,6 +4,7 @@
  */
 const fg = require("fast-glob");
 const path = require("path");
+const { bundleSpecification } = require("../../../tools/specification-resolver.mjs");
 const {
   splitPathSegments,
   getSpecificationRouteSegments,
@@ -62,144 +63,8 @@ function getRouteSegments(config, specification) {
   return getSpecificationRouteSegments(specification);
 }
 
-function cloneObject(value) {
-  return value === undefined ? undefined : JSON.parse(JSON.stringify(value));
-}
-
-function decodePointerToken(token) {
-  return token.replace(/~1/g, "/").replace(/~0/g, "~");
-}
-
-function getByPointer(root, pointer) {
-  if (!pointer || pointer === "#") {
-    return root;
-  }
-
-  const normalized = pointer.startsWith("#") ? pointer.slice(1) : pointer;
-  if (!normalized) {
-    return root;
-  }
-
-  return normalized.split("/").slice(1).reduce((current, part) => {
-    if (current === undefined || current === null) {
-      return undefined;
-    }
-
-    return current[decodePointerToken(part)];
-  }, root);
-}
-
-function splitReference(value) {
-  const [filePart, fragmentPart] = value.split("#");
-  return {
-    filePart: filePart || "",
-    fragment: fragmentPart ? `#${fragmentPart}` : "#",
-  };
-}
-
 function isHttpUrl(value) {
   return /^https?:\/\//i.test(value || "");
-}
-
-function resolveReferenceFile(currentFile, refFile) {
-  if (!refFile) {
-    return currentFile;
-  }
-
-  if (isHttpUrl(refFile)) {
-    return refFile;
-  }
-
-  if (isHttpUrl(currentFile)) {
-    return new URL(refFile, currentFile).toString();
-  }
-
-  const currentDir =
-    currentFile && currentFile.includes("/")
-      ? currentFile.slice(0, currentFile.lastIndexOf("/"))
-      : ".";
-
-  return path.posix.normalize(path.posix.join(currentDir, refFile));
-}
-
-function createSpecificationMap(fileSystem) {
-  return new Map(
-    fileSystem.filesystem
-      .filter((entry) => entry.isEntrypoint || entry.filename)
-      .map((entry) => [entry.filename || ".", entry.specification])
-  );
-}
-
-function bundleSpecification(fileSystem) {
-  const entry =
-    fileSystem.filesystem.find((item) => item.isEntrypoint) || fileSystem;
-  const specificationMap = createSpecificationMap(fileSystem);
-  const cache = new Map();
-
-  function expandNode(node, currentFile, stack = []) {
-    if (Array.isArray(node)) {
-      return node.map((item) => expandNode(item, currentFile, stack));
-    }
-
-    if (!node || typeof node !== "object") {
-      return node;
-    }
-
-    if (typeof node.$ref === "string") {
-      const { filePart, fragment } = splitReference(node.$ref);
-      const targetFile = resolveReferenceFile(currentFile, filePart);
-      const cacheKey = `${targetFile}|${fragment}`;
-
-      if (stack.includes(cacheKey)) {
-        return cloneObject(node);
-      }
-
-      if (cache.has(cacheKey)) {
-        const siblings = Object.fromEntries(
-          Object.entries(node).filter(([key]) => key !== "$ref")
-        );
-        return Object.keys(siblings).length > 0
-          ? {
-              ...cloneObject(cache.get(cacheKey)),
-              ...expandNode(siblings, currentFile, stack),
-            }
-          : cloneObject(cache.get(cacheKey));
-      }
-
-      const root = specificationMap.get(targetFile);
-      if (!root) {
-        throw new Error(
-          `Unable to resolve external reference "${node.$ref}" from "${currentFile}"`
-        );
-      }
-
-      const target = getByPointer(root, fragment);
-      if (typeof target === "undefined") {
-        throw new Error(
-          `Unable to resolve pointer "${fragment}" in "${targetFile}"`
-        );
-      }
-
-      const expanded = expandNode(target, targetFile, [...stack, cacheKey]);
-      cache.set(cacheKey, cloneObject(expanded));
-
-      const siblings = Object.fromEntries(
-        Object.entries(node).filter(([key]) => key !== "$ref")
-      );
-      return Object.keys(siblings).length > 0
-        ? { ...cloneObject(expanded), ...expandNode(siblings, currentFile, stack) }
-        : cloneObject(expanded);
-    }
-
-    return Object.fromEntries(
-      Object.entries(node).map(([key, value]) => [
-        key,
-        expandNode(value, currentFile, stack),
-      ])
-    );
-  }
-
-  return expandNode(entry.specification, ".");
 }
 
 async function loadSpecsFromPath(paths, baseConfig) {
@@ -251,7 +116,7 @@ async function loadSpecContent(specPath) {
   const fileSystem = await load(specPath, {
     plugins: [readFilesPlugin(), fetchUrlsPlugin()],
   });
-  return bundleSpecification(fileSystem);
+  return bundleSpecification(fileSystem, isHttpUrl);
 }
 
 async function loadSpecFromFile(source, file) {
