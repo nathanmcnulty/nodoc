@@ -9,6 +9,8 @@ import {
   buildOperationIndex,
   buildOperationIndexForSpecification,
   buildSiteArtifacts,
+  loadOperationIndex,
+  loadSiteSpecifications,
   operationFields,
   operationIndexPath,
   serializeOperationIndex,
@@ -83,6 +85,7 @@ test("operation entries use the first navigable tag, keep hidden operations unan
 
 test("the committed operation index is current, allowlisted, and consistent with the specification inventory", async () => {
   const [committedText, inventory] = await Promise.all([readFile(operationIndexPath, "utf8"), buildSpecInventory()]);
+  assert.ok(inventory.every(entry => !Object.hasOwn(entry, "specification")));
   const committed = JSON.parse(committedText);
   assertOperationIndexShape(committed);
   assert.deepEqual(committed.specs.map(spec => spec.specId), inventory.map(spec => spec.specId));
@@ -96,6 +99,13 @@ test("the committed operation index is current, allowlisted, and consistent with
   }
   const teams = committed.operations.filter(operation => operation.specId === "teams" && operation.anchor);
   assert.ok(teams.length > 0 && teams.every(operation => operation.anchor.startsWith("tag/")), "x-tagGroups specs link through their tags");
+});
+
+test("indexing one bundle at a time matches the site publisher and the committed bytes", async () => {
+  const generated = serializeOperationIndex(await loadOperationIndex());
+  assert.equal(generated, await readFile(operationIndexPath, "utf8"));
+  const specifications = await loadSiteSpecifications();
+  assert.equal(serializeOperationIndex(await buildOperationIndex(specifications)), generated);
 });
 
 test("site artifacts publish digests that match the served bytes and stay deterministic", async () => {

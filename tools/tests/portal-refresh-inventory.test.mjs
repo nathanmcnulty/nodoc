@@ -106,6 +106,8 @@ test("portfolio inventory includes every specification and partitions every oper
   const inventory = await buildRefreshInventory({ asOf: "2026-11-06" });
   const specDirectories = (await readdir(path.resolve(import.meta.dirname, "../../specifications"), { withFileTypes: true })).filter(entry => entry.isDirectory());
   assert.equal(inventory.summary.specCount, specDirectories.length);
+  const titles = inventory.specs.map(spec => spec.title);
+  assert.deepEqual(titles, titles.toSorted((left, right) => left.localeCompare(right)));
   assert.equal(inventory.summary.recipeCount, new Set(inventory.specs.flatMap(spec => spec.recipes.map(recipe => recipe.recipePath))).size);
   assert.ok(inventory.summary.recipeCount > 0);
   assert.equal(inventory.specs.reduce((sum, spec) => sum + spec.operationCount, 0), inventory.summary.operationCount);
