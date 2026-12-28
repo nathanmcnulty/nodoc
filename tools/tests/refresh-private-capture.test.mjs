@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { load } from "js-yaml";
 import { parsePortfolioVariables, refreshPrivateCapture, validatePublishedImage } from "../refresh-private-capture.mjs";
 import { jsonBytes, sha256 } from "../private-capture-store.mjs";
 import { readConfiguredCapture } from "../start-private-capture.mjs";
@@ -9,6 +11,11 @@ const serviceUrl = "https://synthetic.blob.core.windows.net";
 const container = "capture-private";
 const revision = "a".repeat(40);
 const image = `ghcr.io/synthetic/nodoc-capture@sha256:${"b".repeat(64)}`;
+const context = { repository: "synthetic/nodoc", revision };
+const published = (reference = image, sourceRevision = revision) => ({
+  schemaVersion: 1, image: reference, sourceRevision,
+  verification: { result: "success", image: reference, sourceRevision },
+});
 const plan = {
   schemaVersion: 2, portfolioId: "monthly", sourceRevision: revision,
   tenantId: "00000000-0000-0000-0000-000000000000", targetId: "job-local",
@@ -74,8 +81,9 @@ test("refresh stages canonical portfolio before one template-only PATCH and veri
   assert.deepEqual(options.checks, [revision, revision]);
 });
 
-test("matching image and plan skip all writes; an absent immutable plan is repaired without redeploy", async () => {
+test("verified matching image and plan skip all writes; an absent immutable plan is repaired without redeploy", async () => {
   const options = harness({ unchanged: true });
+  options.image = validatePublishedImage(published(), context);
   assert.deepEqual(await refreshPrivateCapture(options), { changed: false, planDigest: digest });
   assert.equal(options.calls.length, 1);
   assert.equal(options.writes.length, 0);
@@ -143,15 +151,55 @@ test("failed, uncertain and timed-out updates never retry PATCH or start capture
   assert.ok(options.calls.every(call => call.method === "get"));
 });
 
-test("published metadata must bind the image namespace and full immutable digest to checked-out main", () => {
-  const context = { repository: "synthetic/nodoc", revision };
-  assert.equal(validatePublishedImage({ image, sourceRevision: revision }, context), image);
+test("CI and main publication share the image checks, with the pushed digest verified before upload", async () => {
+  const workflow = async name => load(await readFile(new URL(`../../.github/workflows/${name}.yml`, import.meta.url), "utf8"));
+  const ci = await workflow("ci");
+  const { publish } = (await workflow("publish-capture-image")).jobs;
+  const script = "bash infra/azure-capture/verify-image.sh";
+  const checks = job => job.steps.find(step => step.run?.includes(script));
+  assert.equal(ci.permissions.contents, "read");
+  assert.equal(checks(ci.jobs["capture-image"]).run, `${script} nodoc-capture:test "$GITHUB_SHA"`);
+  assert.equal(publish.if, "github.ref == 'refs/heads/main'");
+  const push = publish.steps.find(step => step.id === "push");
+  const verify = checks(publish);
+  const upload = publish.steps.find(step => step.with?.path === "capture-image.json");
+  assert.ok(publish.steps.indexOf(push) < publish.steps.indexOf(verify));
+  assert.ok(publish.steps.indexOf(verify) < publish.steps.indexOf(upload));
+  assert.ok(push.run.includes('docker pull "$digest"'));
+  assert.ok(push.run.includes('echo "image=$digest" >> "$GITHUB_OUTPUT"'));
+  assert.deepEqual(verify.env, { IMAGE: "${{ steps.push.outputs.image }}" });
+  assert.ok(!verify.if && !verify["continue-on-error"] && !upload.if);
+  const run = verify.run.indexOf(`${script} "$IMAGE" "$GITHUB_SHA"`);
+  assert.ok(run >= 0 && run < verify.run.indexOf("> capture-image.json"));
+});
+
+test("verification of one digest cannot authorize another build of the same revision", () => {
+  const first = published();
+  const second = published(`ghcr.io/synthetic/nodoc-capture@sha256:${"c".repeat(64)}`);
+  assert.equal(validatePublishedImage(first, context), first.image);
+  assert.throws(() => validatePublishedImage({ ...second, verification: first.verification }, context), /Published image/u);
+  assert.equal(validatePublishedImage(second, context), second.image);
+});
+
+test("published metadata requires the current format and successful verification for checked-out main", () => {
+  const { verification, ...metadata } = published();
   for (const manifest of [
-    { image, sourceRevision: "e".repeat(40) },
-    { image: image.replace("synthetic", "other"), sourceRevision: revision },
-    { image: `${image}extra`, sourceRevision: revision },
-    { image: "ghcr.io/synthetic/nodoc-capture:latest", sourceRevision: revision },
+    null, { image, sourceRevision: revision }, metadata,
+    { ...published(), schemaVersion: "1" },
+    { ...published(), schemaVersion: 2 },
+    { ...published(), sourceRevision: "e".repeat(40) },
+    published(image, "e".repeat(40)),
+    published(image.replace("synthetic", "other")),
+    published(`${image}extra`),
+    published("ghcr.io/synthetic/nodoc-capture:latest"),
   ]) assert.throws(() => validatePublishedImage(manifest, context), /Published image/u);
+  for (const receipt of [
+    null, true, "success", [], {}, { ...verification, result: "failure" },
+    { ...verification, result: true }, { ...verification, image: [image] },
+    { ...verification, sourceRevision: "e".repeat(40) },
+    { image, sourceRevision: revision }, { result: "success", image },
+    { result: "success", sourceRevision: revision },
+  ]) assert.throws(() => validatePublishedImage({ ...metadata, verification: receipt }, context), /Published image/u);
 });
 
 test("optional private portfolio bindings parse as an entry-keyed object without echoing values", () => {

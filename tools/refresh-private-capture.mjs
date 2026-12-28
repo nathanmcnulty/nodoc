@@ -12,10 +12,14 @@ const execute = promisify(execFile);
 
 export function validatePublishedImage(manifest, { repository, revision }) {
   const prefix = `ghcr.io/${repository.toLowerCase().split("/")[0]}/nodoc-capture@sha256:`;
-  if (!/^[a-f0-9]{40}$/u.test(revision ?? "") || manifest?.sourceRevision !== revision
+  const verification = manifest?.verification;
+  if (manifest?.schemaVersion !== 1 || typeof revision !== "string" || !/^[a-f0-9]{40}$/u.test(revision)
+    || manifest.sourceRevision !== revision
     || typeof manifest.image !== "string" || !manifest.image.startsWith(prefix)
-    || !/^[a-f0-9]{64}$/u.test(manifest.image.slice(prefix.length))) {
-    throw new Error("Published image does not match the main checkout and approved registry.");
+    || !/^[a-f0-9]{64}$/u.test(manifest.image.slice(prefix.length))
+    || verification?.result !== "success" || verification.image !== manifest.image
+    || verification.sourceRevision !== revision) {
+    throw new Error("Published image requires successful verification for the exact digest and main revision in the approved registry.");
   }
   return manifest.image;
 }
