@@ -10,10 +10,16 @@ const execute = promisify(execFile);
 const digestPattern = /^[a-f0-9]{64}$/u;
 const perEntryBudgetMs = 66 * 60 * 1000;
 
+function pendingStatus(eventName, period, nowMs) {
+  if (eventName !== "schedule") return "manual";
+  // private-capture.yml runs at 09:17 UTC on days 1–3. A delayed run can finish in a later month.
+  return nowMs >= Date.parse(`${period}-03T09:17:00Z`) ? "incomplete" : "deferred";
+}
+
 // Runs portfolio entries one execution at a time until this month's portfolio is fully claimed or the
 // budget is spent. The job selects the entry itself; the runner only checks that each execution claimed it.
 export async function runCaptureRotation({
-  jobId, planDigest, store, period = capturePeriod(), budgetMs, now = Date.now,
+  jobId, planDigest, store, budgetMs, now = Date.now, period = capturePeriod(new Date(now())), eventName,
   start = startPrivateCapture, refreshLogin = async () => {}, log = console.log,
 }) {
   if (!digestPattern.test(planDigest ?? "")) throw new Error("Supply the configured portfolio plan SHA-256.");
@@ -26,7 +32,7 @@ export async function runCaptureRotation({
     const next = (await portfolioStatus({ portfolio, store, period })).find(entry => !entry.claimed);
     if (!next) break;
     if (deadline - now() < perEntryBudgetMs) {
-      log(`Budget exhausted before ${next.id}; the next scheduled run continues the ${period} rotation.`);
+      log(`Budget exhausted before ${next.id} in the ${period} rotation.`);
       break;
     }
     log(`Starting ${next.id} (${next.runId}).`);
@@ -42,15 +48,26 @@ export async function runCaptureRotation({
     if (!after?.claimed) throw new Error(`${next.id} was not claimed by the execution; stopping to avoid a loop.`);
   }
   const entries = await portfolioStatus({ portfolio, store, period });
-  return { period, failed, entries: entries.map(({ id, specId, runId, claimed, outcome }) => ({ id, specId, runId, claimed, outcome })) };
+  const pending = entries.filter(entry => !entry.claimed).length;
+  return { period, failed, pending, pendingStatus: pending ? pendingStatus(eventName, period, now()) : null,
+    entries: entries.map(({ id, specId, runId, claimed, outcome }) => ({ id, specId, runId, claimed, outcome })) };
 }
 
-export function rotationSummary({ period, entries }) {
+export function rotationSummary({ period, entries, pending, pendingStatus }) {
   const rows = entries.map(entry => {
     const state = !entry.claimed ? "pending" : entry.outcome ? entry.outcome.status : "interrupted";
     return `| ${entry.id} | ${state} | ${entry.outcome?.reason ?? ""} |`;
   });
-  return [`### Private capture rotation ${period}`, "", "| Entry | Status | Reason |", "| --- | --- | --- |", ...rows, ""].join("\n");
+  return [`### Private capture rotation ${period}`, "", `Pending: ${pending}${pendingStatus ? ` (${pendingStatus})` : ""}`, "",
+    "| Entry | Status | Reason |", "| --- | --- | --- |", ...rows, ""].join("\n");
+}
+
+export function rotationExitCode({ entries, period, pending, pendingStatus }, reportError = console.error) {
+  const unhealthy = entries.filter(entry => entry.claimed && entry.outcome?.status !== "capture-completed");
+  const incomplete = pendingStatus === "incomplete";
+  if (unhealthy.length) reportError(`Entries needing private review (blocked or interrupted): ${unhealthy.length}.`);
+  if (incomplete) reportError(`Incomplete ${period} rotation at the final scheduled window. Pending: ${pending}.`);
+  return unhealthy.length || incomplete ? 1 : 0;
 }
 
 // azure/login federated sessions expire after about an hour; mint a fresh GitHub OIDC token per entry.
@@ -72,18 +89,15 @@ async function main() {
   if (!Number.isFinite(budgetMinutes) || budgetMinutes < 1) throw new Error("Invalid rotation budget.");
   const { planDigest } = await readConfiguredCapture({ jobId: process.env.CAPTURE_JOB_ID });
   const result = await runCaptureRotation({
-    jobId: process.env.CAPTURE_JOB_ID, planDigest,
+    jobId: process.env.CAPTURE_JOB_ID, planDigest, eventName: process.env.GITHUB_EVENT_NAME,
     store: await openPrivateBlobStore({ ...process.env, CAPTURE_AUTH: "azure-cli" }),
     budgetMs: budgetMinutes * 60 * 1000, refreshLogin: refreshGitHubOidcLogin,
   });
   const summary = rotationSummary(result);
   console.log(summary);
   if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, summary);
-  const unhealthy = result.entries.filter(entry => entry.claimed && entry.outcome?.status !== "capture-completed");
-  if (unhealthy.length) {
-    console.error(`${unhealthy.length} entries need private review (blocked or interrupted).`);
-    process.exitCode = 1;
-  }
+  const exitCode = rotationExitCode(result);
+  if (exitCode) process.exitCode = exitCode;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

@@ -96,14 +96,20 @@ claim/archive/restore semantics are unchanged. Restore or recover one entry with
 `--plan-digest <portfolio> --restore --entry <id> --period YYYY-MM`.
 
 `tools/run-capture-rotation.mjs` starts executions one at a time until the month
-is fully claimed or less than 66 minutes of its 330-minute budget remains; the
-day-2 and day-3 runs continue an unfinished rotation and are no-ops otherwise.
-A terminal failed execution (blocked capture) moves on to the next entry; an
-uncertain start response or an execution that did not claim its entry stops
-the run. It re-mints a GitHub OIDC token before every entry because federated
-Azure CLI sessions expire after about an hour. The step summary lists each
-entry's status and reason, and the run fails if any entry is blocked or
-interrupted so it can be reviewed privately.
+is fully claimed or less than 66 minutes of its 330-minute budget remains.
+It re-mints a GitHub OIDC token before every entry because federated Azure CLI
+sessions expire after about an hour. A terminal failed execution (blocked
+capture) moves on to the next entry. An uncertain start response or an
+execution that did not claim its entry stops the run.
+
+The step summary lists each entry's status and reason and counts pending
+(unclaimed) entries, including zero. For scheduled runs, pending work is
+**deferred** until the last scheduled time, 09:17 UTC on day 3 of the rotation's
+starting month. At or after that time, a scheduled run that finishes with
+pending entries reports **incomplete** and exits nonzero, even if delayed.
+Manual runs report pending work without failing for that reason. Blocked and
+interrupted entries are already claimed and always fail the run for private
+review. A rerun in the same month attempts only unclaimed entries.
 
 The entries live in `infra/azure-capture/monthly-portfolio.json`. Recipes must
 be job-local (no `${...}` template variables, since the job passes none) and

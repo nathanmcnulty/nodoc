@@ -4,7 +4,7 @@ import path from "node:path";
 import test from "node:test";
 import { jsonBytes, sha256 } from "../private-capture-store.mjs";
 import { captureArguments, portfolioEntryPlan, selectPortfolioPlan, validatePortfolioPlan } from "../private-capture-job.mjs";
-import { runCaptureRotation, rotationSummary } from "../run-capture-rotation.mjs";
+import { rotationExitCode, rotationSummary, runCaptureRotation } from "../run-capture-rotation.mjs";
 import { buildPortfolioPlan, entryTimeoutSeconds } from "../build-capture-portfolio.mjs";
 import { repoRoot } from "../spec-quality-lib.mjs";
 
@@ -61,12 +61,16 @@ test("rotation runs every unclaimed entry once, continues past failed executions
   const result = await runCaptureRotation({ jobId: "job", planDigest: digest, store, period, budgetMs: 10 * 60 * 60 * 1000, start, log() {} });
   assert.equal(starts, 3);
   assert.equal(result.failed, 1);
+  assert.equal(result.pending, 0);
+  assert.equal(rotationExitCode(result, () => {}), 1);
   assert.deepEqual(result.entries.map(entry => entry.outcome.status), ["capture-completed", "blocked", "capture-completed"]);
   assert.match(rotationSummary(result), /\| teams \| blocked \| authentication-required \|/u);
 
   const again = await runCaptureRotation({ jobId: "job", planDigest: digest, store, period, budgetMs: 10 * 60 * 60 * 1000, start, log() {} });
   assert.equal(starts, 3, "a completed month is a no-op");
   assert.equal(again.entries.length, 3);
+  assert.equal(again.failed, 0);
+  assert.equal(rotationExitCode(again, () => {}), 1, "an earlier blocked outcome still needs review");
 });
 
 test("a mid-month redeploy at a new revision keeps earlier outcomes and runs only unclaimed entries", async () => {
@@ -85,15 +89,81 @@ test("a mid-month redeploy at a new revision keeps earlier outcomes and runs onl
   assert.deepEqual(result.entries.map(entry => entry.outcome.status), ["capture-completed", "capture-completed"]);
 });
 
-test("rotation stops on budget, uncertain starts and unclaimed executions", async () => {
-  const value = portfolio(), period = "2026-12";
-  let store = memoryStore(), digest = stage(store, value), clock = 0;
-  const job = fakeJob(store, value, period);
-  const timed = await runCaptureRotation({ jobId: "job", planDigest: digest, store, period, budgetMs: 100 * 60 * 1000,
-    now: () => clock, start: async () => { clock += 40 * 60 * 1000; await job(); }, log() {} });
-  assert.deepEqual(timed.entries.map(entry => entry.claimed), [true, false, false]);
+for (const [eventName, date, expected] of [
+  ["schedule", "2026-12-01T09:17:00Z", "deferred"],
+  ["schedule", "2026-12-02T09:17:00Z", "deferred"],
+  // A delayed run finishes 40 minutes later, just before or at the last scheduled time.
+  ["schedule", "2026-12-03T08:36:59Z", "deferred"],
+  ["schedule", "2026-12-03T08:37:00Z", "incomplete"],
+  ["schedule", "2026-12-03T09:17:00Z", "incomplete"],
+  ["schedule", "2026-12-04T00:00:00Z", "incomplete"],
+  ["workflow_dispatch", "2026-12-03T09:17:00Z", "manual"],
+  [undefined, "2026-12-04T00:00:00Z", "manual"],
+]) {
+  test(`partial rotation on ${eventName} at ${date} reports ${expected} work`, async () => {
+    const value = portfolio(), store = memoryStore(), planDigest = stage(store, value);
+    const job = fakeJob(store, value, "2026-12"), logs = [];
+    let clock = Date.parse(date);
+    const timed = await runCaptureRotation({ jobId: "job", planDigest, store, eventName, budgetMs: 100 * 60 * 1000,
+      now: () => clock, start: async () => { clock += 40 * 60 * 1000; await job(); }, log: line => logs.push(line) });
+    assert.deepEqual(timed.entries.map(entry => entry.claimed), [true, false, false]);
+    assert.doesNotMatch(logs.join("\n"), /next scheduled run/u);
+    assert.equal(timed.pending, 2);
+    assert.equal(timed.pendingStatus, expected);
+    assert.ok(rotationSummary(timed).includes(`Pending: 2 (${expected})`));
+    const errors = [];
+    assert.equal(rotationExitCode(timed, message => errors.push(message)), expected === "incomplete" ? 1 : 0);
+    if (expected === "incomplete") assert.match(errors.join("\n"), /Incomplete 2026-12 rotation.*Pending: 2/u);
+    else assert.deepEqual(errors, []);
+  });
+}
 
-  store = memoryStore(); digest = stage(store, value);
+test("a delayed schedule keeps the original UTC period across year rollover", async () => {
+  const value = portfolio(), store = memoryStore(), planDigest = stage(store, value);
+  const job = fakeJob(store, value, "2025-12");
+  let clock = Date.parse("2025-12-31T23:50:00Z");
+  const result = await runCaptureRotation({ jobId: "job", planDigest, store, eventName: "schedule",
+    budgetMs: 75 * 60 * 1000, now: () => clock, log() {},
+    start: async () => { await job(); clock += 20 * 60 * 1000; } });
+  assert.equal(result.period, "2025-12");
+  assert.equal(result.pending, 2);
+  assert.equal(result.pendingStatus, "incomplete");
+  assert.equal(rotationExitCode(result, () => {}), 1);
+});
+
+test("an interrupted claim needs review separately from pending work, including on manual runs", async () => {
+  const store = memoryStore({ "runs/monthly-2026-12-teams/started.json": Buffer.from("{}") });
+  const planDigest = stage(store, portfolio());
+  for (const eventName of ["workflow_dispatch", "schedule"]) {
+    const result = await runCaptureRotation({ jobId: "job", planDigest, store, eventName, budgetMs: 60_000,
+      now: () => Date.parse("2026-12-03T09:17:00Z"), start: assert.fail, log() {} });
+    assert.equal(result.pending, 2);
+    assert.match(rotationSummary(result), /\| teams \| interrupted \|/u);
+    const errors = [];
+    assert.equal(rotationExitCode(result, message => errors.push(message)), 1);
+    assert.match(errors[0], /private review \(blocked or interrupted\): 1\./u);
+    assert.equal(errors.length, eventName === "schedule" ? 2 : 1);
+  }
+});
+
+test("a retry can clear all pending work and a no-op still reports zero", async () => {
+  const value = portfolio(), store = memoryStore(), planDigest = stage(store, value);
+  const options = { jobId: "job", planDigest, store, eventName: "schedule", log() {},
+    now: () => Date.parse("2026-12-03T09:17:00Z"), start: assert.fail, budgetMs: 60_000 };
+  const exhausted = await runCaptureRotation(options);
+  assert.equal(exhausted.pending, 3);
+  assert.equal(rotationExitCode(exhausted, () => {}), 1);
+  const retry = await runCaptureRotation({ ...options, start: fakeJob(store, value, "2026-12"), budgetMs: 1e9 });
+  const unchanged = await runCaptureRotation({ ...options, budgetMs: 1e9 });
+  assert.deepEqual(unchanged, retry);
+  assert.equal(retry.pending, 0);
+  assert.equal(retry.pendingStatus, null);
+  assert.match(rotationSummary(retry), /^Pending: 0$/mu);
+  assert.equal(rotationExitCode(retry, assert.fail), 0);
+});
+
+test("rotation stops on uncertain starts, unclaimed executions and invalid plans", async () => {
+  const value = portfolio(), period = "2026-12", store = memoryStore(), digest = stage(store, value);
   await assert.rejects(runCaptureRotation({ jobId: "job", planDigest: digest, store, period, budgetMs: 1e9,
     start: async () => { throw new Error("uncertain"); }, log() {} }), /uncertain/u);
   await assert.rejects(runCaptureRotation({ jobId: "job", planDigest: digest, store, period, budgetMs: 1e9,
