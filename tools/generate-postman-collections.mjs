@@ -267,26 +267,33 @@ function getResponseContentType(response) {
   return contentTypeHeader?.value?.split(";")[0]?.trim().toLowerCase() ?? null;
 }
 
-export function getMediaTypeExample(mediaType) {
+function selectMediaTypeExample(mediaType) {
   if (!mediaType || typeof mediaType !== "object") {
     return undefined;
   }
 
   if (Object.hasOwn(mediaType, "example")) {
-    return mediaType.example;
+    return { value: mediaType.example };
   }
 
-  for (const example of Object.values(mediaType.examples ?? {})) {
+  for (const [name, example] of Object.entries(mediaType.examples ?? {})) {
     if (example && typeof example === "object" && Object.hasOwn(example, "value")) {
-      return example.value;
+      return {
+        value: example.value,
+        synthetic: name === "syntheticRefresh" || /^\s*synthetic\b/iu.test(example.summary ?? ""),
+      };
     }
   }
 
   if (mediaType.schema && Object.hasOwn(mediaType.schema, "example")) {
-    return mediaType.schema.example;
+    return { value: mediaType.schema.example };
   }
 
   return undefined;
+}
+
+export function getMediaTypeExample(mediaType) {
+  return selectMediaTypeExample(mediaType)?.value;
 }
 
 function formatExampleBody(exampleValue, contentType) {
@@ -341,12 +348,21 @@ function getItemKey(ancestors, item) {
   return `folder:${lineage}`;
 }
 
-function getResponseKey(itemKey, itemRequest, response) {
+function syntheticResponseName(response) {
+  const prefix = "Synthetic example — ";
+  const name = response.name ?? "";
+  if (name.startsWith(prefix)) return name;
+  // The converter may describe a captured response even when the values are invented.
+  const description = !name || /\b(?:observed|captured)\b/iu.test(name) ? `HTTP ${response.code}` : name;
+  return prefix + description;
+}
+
+function getResponseKey(itemKey, itemRequest, response, name = response.name) {
   const request = response.originalRequest ?? itemRequest;
   const method = request?.method?.toUpperCase() ?? "";
   const pathname = getCollectionPath(request) ?? "";
 
-  return `${itemKey} :: ${response.code ?? ""} :: ${response.name ?? ""} :: ${method} ${pathname}`;
+  return `${itemKey} :: ${response.code ?? ""} :: ${name ?? ""} :: ${method} ${pathname}`;
 }
 
 function buildExistingCollectionIndex(collection) {
@@ -357,7 +373,9 @@ function buildExistingCollectionIndex(collection) {
     items.set(getItemKey(ancestors, item), item);
 
     for (const response of item.response ?? []) {
-      responses.set(getResponseKey(getItemKey(ancestors, item), item.request, response), response);
+      const key = getResponseKey(getItemKey(ancestors, item), item.request, response);
+      if (responses.has(key)) throw new Error(`Ambiguous Postman response: ${key}`);
+      responses.set(key, response);
     }
   });
 
@@ -583,7 +601,7 @@ function applyOperationServer(request, operation) {
   };
 }
 
-function getSpecExampleBody(operations, itemRequest, response) {
+function getSpecExample(operations, itemRequest, response) {
   const request = response.originalRequest ?? itemRequest;
   const operation = getOperationForRequest(operations, request, { matchOrigin: true });
 
@@ -602,8 +620,12 @@ function getSpecExampleBody(operations, itemRequest, response) {
     return undefined;
   }
 
-  const exampleValue = getMediaTypeExample(mediaTypes[mediaTypeKey]);
-  return formatExampleBody(exampleValue, mediaTypeKey.toLowerCase());
+  const example = selectMediaTypeExample(mediaTypes[mediaTypeKey]);
+  if (!example) return undefined;
+  return {
+    body: formatExampleBody(example.value, mediaTypeKey.toLowerCase()),
+    synthetic: example.synthetic,
+  };
 }
 
 // Preserve stable Postman metadata from the checked-in collection and normalize line endings.
@@ -617,6 +639,7 @@ export function stabilizeCollection(
   const collection = JSON.parse(readFileSync(collectionPath, "utf8"));
   const operations = buildOperationIndex(openapi);
   const previousIndex = previousCollection ? buildExistingCollectionIndex(previousCollection) : null;
+  const responseKeys = new Set();
 
   if (previousIndex?.postmanId) {
     collection.info._postman_id = previousIndex.postmanId;
@@ -656,9 +679,18 @@ export function stabilizeCollection(
     }
 
     for (const response of item.response ?? []) {
-      const previousResponse = previousIndex?.responses.get(
-        getResponseKey(itemKey, item.request, response),
-      );
+      // Match either spelling so adding or removing the qualifier preserves identity.
+      const key = getResponseKey(itemKey, item.request, response);
+      const syntheticName = syntheticResponseName(response);
+      const qualifiedKey = getResponseKey(itemKey, item.request, response, syntheticName);
+      const legacy = previousIndex?.responses.get(key);
+      const qualified = previousIndex?.responses.get(qualifiedKey);
+      if ((legacy && qualified && legacy !== qualified) || responseKeys.has(key) || responseKeys.has(qualifiedKey)) {
+        throw new Error(`Ambiguous Postman response: ${key}`);
+      }
+      responseKeys.add(key);
+      responseKeys.add(qualifiedKey);
+      const previousResponse = legacy ?? qualified;
 
       if (previousResponse?.id) {
         response.id = previousResponse.id;
@@ -682,15 +714,17 @@ export function stabilizeCollection(
         );
       }
 
-      const body = getSpecExampleBody(operations, item.request, response);
+      const example = getSpecExample(operations, item.request, response);
 
-      if (body !== undefined) {
-        response.body = body;
+      if (example?.body !== undefined) {
+        response.body = example.body;
+        if (example.synthetic) response.name = syntheticName;
         continue;
       }
 
       if (previousResponse && previousResponse.body !== undefined) {
         response.body = previousResponse.body;
+        if (qualified) response.name = syntheticName;
       }
     }
   });

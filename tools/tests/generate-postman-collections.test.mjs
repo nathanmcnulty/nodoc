@@ -12,6 +12,7 @@ import {
   mergeRequestExamples,
   parseCollectionOptions,
   runPostmanTool,
+  stabilizeCollection,
 } from "../generate-postman-collections.mjs";
 
 test("Postman tools preserve literal Windows metacharacters and all temporary path arguments", t => {
@@ -116,6 +117,67 @@ test("preserves single media-type example priority and ignores externalValue", (
     examples: { external: { externalValue: "https://example.invalid/example.json" } },
     schema: { example: "schema" },
   }), "schema");
+});
+
+function responseFixture(t, name = "Observed JSON response.") {
+  const root = mkdtempSync(path.join(os.tmpdir(), "nodoc-postman-example-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const spec = path.join(root, "spec.json");
+  const output = path.join(root, "collection.json");
+  return (media, previous = null, id = "generated") => {
+    const response = { description: name, content: { "application/json": media } };
+    writeFileSync(spec, JSON.stringify({ paths: { "/things": { get: { responses: { 200: response } } } } }));
+    const request = { method: "GET", url: { path: ["things"] } };
+    const generated = { name, id, code: 200, originalRequest: request, body: "converter" };
+    writeFileSync(output, JSON.stringify({ info: {}, item: [{ request, response: [generated] }] }));
+    stabilizeCollection(spec, output, previous);
+    return JSON.parse(readFileSync(output, "utf8"));
+  };
+}
+
+test("synthetic examples retain legacy and qualified response IDs and switch back without a stale label", t => {
+  const generate = responseFixture(t);
+  const legacy = generate({ example: true }, null, "stable");
+  const media = { examples: { illustrated: { summary: "Synthetic values illustrating a response shape", value: false } } };
+  const labeled = generate(media, legacy);
+  const [response] = labeled.item[0].response;
+  assert.equal(response.id, "stable");
+  assert.equal(response.body, "false");
+  assert.match(response.name, /^Synthetic example\b/u);
+  assert.doesNotMatch(response.name, /observed|captured/iu);
+  assert.deepEqual(generate(media, labeled), labeled);
+  // The existing fallback still retains the old body if the spec supplies no example.
+  assert.deepEqual(generate({}, labeled), labeled);
+  assert.deepEqual(generate({ ...media, example: true }, labeled), legacy);
+});
+
+test("only the selected inline example determines the synthetic label", t => {
+  const generate = responseFixture(t, "List results");
+  const external = { summary: "Synthetic values", externalValue: "https://example.invalid/sample" };
+  const syntheticRefresh = { value: null };
+  const labeled = generate({ examples: { external, syntheticRefresh } });
+  const [response] = labeled.item[0].response;
+  assert.equal(response.name, "Synthetic example — List results");
+  assert.equal(response.body, "null");
+  assert.deepEqual(responseFixture(t, response.name)({ examples: { syntheticRefresh } }, labeled), labeled);
+  const first = generate({ examples: { external, regular: { value: true }, syntheticRefresh } }, labeled);
+  assert.equal(first.item[0].response[0].name, "List results");
+  assert.equal(first.item[0].response[0].body, "true");
+  const fallback = generate({ examples: { external }, schema: { example: [] } }, labeled);
+  assert.equal(fallback.item[0].response[0].name, "List results");
+  assert.equal(fallback.item[0].response[0].body, "[]");
+});
+
+test("ambiguous legacy and synthetic response names cannot silently reuse an ID", t => {
+  const generate = responseFixture(t, "200 captured response");
+  const legacy = generate({ example: true }, null, "legacy");
+  const media = { examples: { syntheticRefresh: { value: true } } };
+  const labeled = generate(media);
+  assert.doesNotMatch(labeled.item[0].response[0].name, /captured/iu);
+  legacy.item[0].response.push(labeled.item[0].response[0]);
+  assert.throws(() => generate(media, legacy), /Ambiguous Postman response/u);
+  legacy.item[0].response[1].name = legacy.item[0].response[0].name;
+  assert.throws(() => generate(media, legacy), /Ambiguous Postman response/u);
 });
 
 test("preserves matching collection variable values while retaining current-only values", () => {
