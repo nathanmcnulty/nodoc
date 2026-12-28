@@ -65,7 +65,6 @@ export default function Monthly(): ReactElement {
         <p className={styles.intro}>
           Compare what each portal capture observed and validated. These aggregate counts are separate
           from the <Link to="/coverage">reviewed documentation coverage assessment</Link>.
-          For documented user goals and official automation options, see the <Link to="/tasks">task catalog</Link>.
         </p>
         <details className={styles.readingGuide}>
           <summary>How to read these results</summary>

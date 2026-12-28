@@ -201,11 +201,6 @@ const config: Config = {
           position: "left",
         },
         {
-          to: "/tasks",
-          label: "Tasks",
-          position: "left",
-        },
-        {
           to: "/monthly",
           label: "Monthly results",
           position: "left",
