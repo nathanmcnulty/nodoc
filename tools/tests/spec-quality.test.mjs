@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { registerHooks } from "node:module";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -140,6 +140,20 @@ test("M365 Admin keeps SetTheme on its canonical company theme path", async () =
   );
 });
 
+// Node strips TypeScript but needs the extension that Docusaurus resolves implicitly.
+async function loadCatalog() {
+  const hooks = registerHooks({
+    resolve(name, context, next) {
+      return next(name === "../generated/specQuality" ? `${name}.ts` : name, context);
+    },
+  });
+  try {
+    return await import("../../src/data/siteData.ts");
+  } finally {
+    hooks.deregister();
+  }
+}
+
 test("Teams catalog and quality count operations rather than path keys", async () => {
   const specification = await loadBundledSpecification(
     fileURLToPath(new URL(
@@ -148,17 +162,49 @@ test("Teams catalog and quality count operations rather than path keys", async (
     )),
   );
   const qualityByTitle = await buildSpecQuality();
-  const siteDataSource = await readFile(
-    fileURLToPath(new URL("../../src/data/siteData.ts", import.meta.url)),
-    "utf8",
-  );
-  const teamsCatalogSeed = siteDataSource.match(
-    /title: "Teams",[\s\S]*?collectionPath: "postman\/collections\/teams\.collection\.json"/u,
-  )?.[0];
+  const { apiCatalog } = await loadCatalog();
+  const teams = apiCatalog.find(api => api.specId === "teams");
 
   assert.equal(Object.keys(specification.paths).length, 99);
   assert.equal(qualityByTitle.Teams.operationCount, 100);
-  assert.match(teamsCatalogSeed ?? "", /operations: 100/u);
+  assert.equal(teams.operations, qualityByTitle.Teams.operationCount);
+  assert.equal(teams.collectionPath, "postman/collections/teams.collection.json");
+});
+
+test("catalog and current coverage agree with the operation index for every stable ID", async () => {
+  const { apiCatalog } = await loadCatalog();
+  const { publicCoverage } = await import("../../src/generated/publicCoverage.ts");
+  const { default: index } = await import("../../src/generated/operationIndex.json", { with: { type: "json" } });
+  const ids = rows => rows.map(row => row.specId).sort();
+  assert.deepEqual(ids(apiCatalog), ids(index.specs));
+  assert.deepEqual(ids(publicCoverage.specs), ids(index.specs));
+  for (const spec of index.specs) {
+    const api = apiCatalog.find(item => item.specId === spec.specId);
+    assert.equal(api.operations, spec.operationCount, spec.specId);
+    assert.equal(api.slug, spec.route, spec.specId);
+  }
+  for (const { specId, current } of [...publicCoverage.specs, { current: publicCoverage.currentSource }]) {
+    const rows = index.operations.filter(op => !specId || op.specId === specId);
+    assert.equal(current.operations, rows.length, specId);
+    assert.equal(current.schemaGaps, rows.filter(op => op.schemaGap).length, specId);
+    assert.equal(current.exampleGaps, rows.filter(op => op.exampleGap).length, specId);
+  }
+});
+
+test("catalog joins retain editorial titles and reject missing, extra or duplicate IDs", async () => {
+  const { buildApiCatalog } = await loadCatalog();
+  const seed = { specId: "alpha", title: "Editorial label" };
+  const quality = {
+    title: "Renamed specification", specPath: "specifications/nodoc-alpha/specification/openapi.yml", operationCount: 3,
+  };
+  const [api] = buildApiCatalog([seed], [quality]);
+  assert.equal(api.title, seed.title);
+  assert.equal(api.operations, 3);
+  assert.throws(() => buildApiCatalog([seed], []), /Missing generated data.*alpha/);
+  assert.throws(() => buildApiCatalog([], [quality]), /missing from catalog.*alpha/);
+  assert.throws(() => buildApiCatalog([seed, seed], [quality]), /Duplicate catalog.*alpha/);
+  assert.throws(() => buildApiCatalog([seed], [quality, quality]), /Duplicate generated.*alpha/);
+  assert.throws(() => buildApiCatalog([seed], [{ ...quality, specPath: "" }]), /Invalid generated specification path/);
 });
 
 test("Defender sibling specs separate native and MTO wrapper ownership under one category", async () => {

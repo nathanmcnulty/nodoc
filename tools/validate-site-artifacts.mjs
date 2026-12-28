@@ -113,9 +113,18 @@ for (const spec of committed.specs) {
   }
 }
 
+const coverage = await readBuildFile("coverage.html").catch(() => readBuildFile("coverage/index.html"));
 for (const [file, expected] of buildSearchDataFiles(committed)) {
   const actual = await readBuildFile(file).catch(() => null);
   if (actual !== expected) fail(`Missing or stale operation search data: ${file}.`);
+  const { scope, operations } = JSON.parse(expected);
+  for (const gap of ["schema", "example"]) {
+    const query = scope ? `spec=${scope}&amp;gap=${gap}` : `gap=${gap}`;
+    const count = operations.filter(operation => operation[`${gap}Gap`]).length.toLocaleString("en-US");
+    if (!coverage.includes(`href="/operations?${query}">${count}</a>`)) {
+      fail(`Coverage must link ${count} current ${gap} gaps to the ${scope || "global"} operation search.`);
+    }
+  }
 }
 
 const llms = await readBuildFile("llms.txt");

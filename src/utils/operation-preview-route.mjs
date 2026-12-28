@@ -11,7 +11,11 @@ export function operationPreviewRoute({ specId, method, path }) {
 }
 
 // Select the same IDs that the site inventory assigns to specification folders.
+export function specIdFromPath(specPath) {
+  return /^specifications\/nodoc-([a-z0-9]+(?:-[a-z0-9]+)*)\/specification\/openapi\.(?:ya?ml|json)$/u.exec(specPath)?.[1] ?? null;
+}
+
 export function operationSearchRoute(specPath) {
-  const id = /^specifications\/nodoc-([a-z0-9]+(?:-[a-z0-9]+)*)\/specification\/openapi\.(?:ya?ml|json)$/u.exec(specPath)?.[1];
+  const id = specIdFromPath(specPath);
   return id ? `/operations?spec=${id}` : null;
 }

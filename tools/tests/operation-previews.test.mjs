@@ -123,3 +123,50 @@ test("catalog shortcuts use the inventory ID, not the title or Scalar slug", () 
   assert.equal(operationSearchRoute("specifications/nodoc-teams/../openapi.json"), null);
   assert.equal(operationSearchRoute(""), null);
 });
+
+test("a request-only gap identifies the affected media without blaming the response", () => {
+  const doc = spec();
+  const operation = doc.paths[op.path].get;
+  operation.requestBody = { content: {
+    "application/json": { schema: { type: "object" } },
+    "text/plain": { schema: { type: "string", examples: ["ok"] } },
+  } };
+  operation.responses = { 200: { content: { "text/plain": { schema: { type: "string" }, example: "" } } } };
+
+  const html = renderOperationPreview(doc, op, options);
+  assert.match(html, /Schema gap.*Request body.*application\/json/);
+  assert.match(html, /Example gap.*Request body.*application\/json/);
+  assert.doesNotMatch(html, /(?:Schema|Example) gap.*(?:text\/plain|Response 200)/);
+});
+
+test("a missing example on an error response identifies its status and media", () => {
+  const doc = spec();
+  doc.paths[op.path].get.responses = {
+    200: { content: { "application/json": { schema: { type: "boolean" }, example: false } } },
+    400: { content: { "application/problem+json": { schema: { type: "string" } } } },
+  };
+  const html = renderOperationPreview(doc, op, options);
+  assert.match(html, /Example gap.*Response 400.*application\/problem\+json/);
+  assert.doesNotMatch(html, /Schema gap|Example gap.*Response 200/);
+});
+
+test("preview gaps distinguish absent responses, unknown content and exempt statuses", () => {
+  const doc = spec();
+  const operation = doc.paths[op.path].get;
+  const render = () => renderOperationPreview(doc, op, options);
+  assert.doesNotMatch(render(), /Authored gaps/); // Response references are not expanded by the index.
+  operation.responses = { 204: {}, 205: {}, 304: {} };
+  assert.doesNotMatch(render(), /Authored gaps/);
+  operation.responses[200] = {};
+  assert.match(render(), /Schema gap.*Response 200.*content unknown/);
+  operation.responses = {};
+  assert.match(render(), /Schema gap.*No responses documented/);
+});
+
+test("gap locations decode JSON pointer escapes and keep media names inert", () => {
+  const doc = spec();
+  doc.paths[op.path].get.requestBody = { content: { "application/a~b+<test>": {} } };
+  const html = renderOperationPreview(doc, op, options);
+  assert.ok(html.includes("Request body <code>application/a~b+&lt;test&gt;</code>"));
+  assert.doesNotMatch(html, /<test>|~0b|~1a/);
+});
